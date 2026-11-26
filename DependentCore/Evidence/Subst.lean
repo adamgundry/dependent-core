@@ -43,7 +43,7 @@ def Tm.ren (ρ : Nat → Nat) : Tm → Tm
   | .congApp p γ η => .congApp p (γ.ren ρ) (η.ren ρ)
   | .congAppPrf γ η₁ η₂ => .congAppPrf (γ.ren ρ) (η₁.ren ρ) (η₂.ren ρ)
   | .congQuant p η γ => .congQuant p (η.ren ρ) (γ.ren ρ)
-  | .congCase d γ ηs => .congCase d (γ.ren ρ) (ηs.ren ρ)
+  | .congCase d γ as as' ηs => .congCase d (γ.ren ρ) (as.ren ρ) (as'.ren ρ) (ηs.ren ρ)
   | .inst γ η => .inst (γ.ren ρ) (η.ren ρ)
   | .instPrf γ η₁ η₂ => .instPrf (γ.ren ρ) (η₁.ren ρ) (η₂.ren ρ)
   | .coh γ η => .coh (γ.ren ρ) (η.ren ρ)
@@ -106,7 +106,7 @@ def Tm.subst (σ : Nat → Tm) : Tm → Tm
   | .congApp p γ η => .congApp p (γ.subst σ) (η.subst σ)
   | .congAppPrf γ η₁ η₂ => .congAppPrf (γ.subst σ) (η₁.subst σ) (η₂.subst σ)
   | .congQuant p η γ => .congQuant p (η.subst σ) (γ.subst σ)
-  | .congCase d γ ηs => .congCase d (γ.subst σ) (ηs.subst σ)
+  | .congCase d γ as as' ηs => .congCase d (γ.subst σ) (as.subst σ) (as'.subst σ) (ηs.subst σ)
   | .inst γ η => .inst (γ.subst σ) (η.subst σ)
   | .instPrf γ η₁ η₂ => .instPrf (γ.subst σ) (η₁.subst σ) (η₂.subst σ)
   | .coh γ η => .coh (γ.subst σ) (η.subst σ)
@@ -204,21 +204,28 @@ end Tm
 
 `ω : Γ ≪ δ : Δ` (Subsection "The push rule for scrutinees").  If `ω` is a
 telescoped coercion in `Γ` and `δ` is a vector in `[lefts ω/Γ] Δ`, then the
-result `ω'` is such that `ω, ω'` is a telescoped coercion in `Γ, Δ` with
-`lefts ω' = δ`.  Here `Γ` and `Δ` are telescopes relative to the ambient
-context, while `ω` and `δ` live in the ambient context. -/
-def tcext (ω : Telco) (Γ : Tele) : Vec → Tele → Telco
+result `ω'` is such that `ω, ω'` is a telescoped coercion in `Γ, Δ`.  Here `Γ`
+and `Δ` are telescopes relative to the ambient context, while `ω` and `δ` live
+in the ambient context.
+
+In the repaired system runtime pairs in telescoped coercions are always
+`(*, *)`, so the coerced runtime arguments cannot be read off `rights ω'`.
+Instead the coerced arguments `δ'` are returned alongside `ω'`; for type and
+proof bindings they coincide with `rights ω'`. -/
+def tcext (ω : Telco) (Γ : Tele) : Vec → Tele → Telco × List Tm
   | .snoc δ τ, .snoc Δ p κ =>
-    let ω' := tcext ω Γ δ Δ
-    let γ := Tm.resp (ω.append ω') (Γ.append Δ) κ
+    let r := tcext ω Γ δ Δ
+    let γ := Tm.resp (ω.append r.1) (Γ.append Δ) κ
     match p with
     | .all | .pi =>
       -- `(τ, τ ▷ γ, sym (coh ⟨τ⟩ γ))`, where `coh ⟨τ⟩ γ : (τ ▷ γ) ~ τ`
-      let κl := κ.subst (ω.append ω').lefts.toSubst
-      let κr := κ.subst (ω.append ω').rights.toSubst
-      .snocTy ω' τ (.cast τ γ) (Tm.sym κr κl (.cast τ γ) τ (.coh (Tm.refl τ) γ))
-    | .prf | .dyn => .snocNon ω' τ (.cast τ γ)
-  | _, _ => .nil
+      let κl := κ.subst (ω.append r.1).lefts.toSubst
+      let κr := κ.subst (ω.append r.1).rights.toSubst
+      (.snocTy r.1 τ (.cast τ γ) (Tm.sym κr κl (.cast τ γ) τ (.coh (Tm.refl τ) γ)),
+       r.2 ++ [.cast τ γ])
+    | .prf => (.snocNon r.1 τ (.cast τ γ), r.2 ++ [.cast τ γ])
+    | .dyn => (.snocNon r.1 .star .star, r.2 ++ [.cast τ γ])
+  | _, _ => (.nil, [])
 
 /-! ## Equality of case branches (figure "Evidence for equality of case branches") -/
 

@@ -1,7 +1,44 @@
 import DependentCore.Evidence.Syntax
-
-
-
 import DependentCore.Evidence.Subst
+import DependentCore.Evidence.SubstLemmas
 import DependentCore.Evidence.Typing
 import DependentCore.Evidence.Examples
+import DependentCore.Evidence.Thesis
+import DependentCore.Evidence.Counterexample
+import DependentCore.Evidence.Meta.Basic
+import DependentCore.Evidence.Meta.Wf
+import DependentCore.Evidence.Meta.Occ
+import DependentCore.Evidence.Meta.Scope
+import DependentCore.Evidence.Meta.Sig
+import DependentCore.Evidence.Meta.Commute
+import DependentCore.Evidence.Meta.Substitution
+import DependentCore.Evidence.Meta.Weakening
+import DependentCore.Evidence.Meta.Unique
+import DependentCore.Evidence.Meta.Derived
+import DependentCore.Evidence.Meta.Sanity
+import DependentCore.Evidence.Meta.Spine
+import DependentCore.Evidence.Meta.KPush
+import DependentCore.Evidence.Meta.Inversion
+import DependentCore.Evidence.Meta.Reducts
+import DependentCore.Evidence.Meta.SubjectReduction
+
+/-!
+# A formalisation of the evidence language
+
+The "evidence" language of Chapter 6 of Adam Gundry's PhD thesis
+(`thesis/evidence.lhs`, grammar and rules in `thesis/inch.ott`).
+
+* `Evidence.Syntax`, `Evidence.Subst`: syntax (de Bruijn indices), renaming,
+  substitution and the meta-level operations used by the rules.
+* `Evidence.Thesis`: the typing rules and operational semantics exactly as in
+  the thesis; `Evidence.Counterexample` shows that subject reduction fails for
+  them.
+* `Evidence.Typing`: the repaired rules (the differences are listed there).
+* `Evidence.Meta.*`: metatheory of the repaired rules, culminating in
+  `Evidence.Meta.SubjectReduction`.  Along the way: context validity, scoping
+  (runtime variables do not occur in types), signature weakening, a single
+  generalised substitution lemma (`Meta.Substitution`) with weakening, phase
+  inclusion and instantiation as corollaries (`Meta.Weakening`), uniqueness of
+  types and determinism of reduction (`Meta.Unique`), and the sanity conditions
+  (`Meta.Sanity`).
+-/

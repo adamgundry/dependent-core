@@ -65,11 +65,11 @@ theorem nat_kind {S' : Sig} {Γ : Tele} (h : .tycon "Nat" .nil ∈ S') (hΓ : Wf
   .tycon hΓ h
 
 theorem S₁_ok : WfSig S₁ :=
-  .con S₀_ok (by simp [Sig.Fresh, SigEnt.decl, S₀]) (by simp) trivial
+  .con S₀_ok (by simp [Sig.Fresh, SigEnt.decl, S₀]) (by simp) trivial (by simp [S₀])
     (nat_kind (by simp [S₀]) (.empty S₀_ok))
 
 theorem S_ok : WfSig S :=
-  .con S₁_ok (by simp [Sig.Fresh, SigEnt.decl, S₁, S₀]) (by simp) trivial
+  .con S₁_ok (by simp [Sig.Fresh, SigEnt.decl, S₁, S₀]) (by simp) trivial (by simp [S₁, S₀])
     (nat_kind (by simp [S₁, S₀])
       (.ty (nat_kind (by simp [S₁, S₀]) (.empty S₁_ok)) (by simp)))
 
@@ -98,12 +98,12 @@ theorem refl_nat : HasType S .nil .prf (Tm.refl Nat') (Tm.eqTy .star .star Nat' 
 
 /-- `case Suc Zero of { Zero → Zero ; Suc (dyn x : Nat) → x }` reduces to `Zero`. -/
 theorem case_step :
-    Step S
+    Step S .nil
       (.case .case (.app suc .dyn zero)
         (.cons (.mk "Zero" .nil zero) (.cons (.mk "Suc" (.snoc .nil .dyn Nat') (.var 0)) .nil)))
       zero :=
   .case (K := "Suc") (Δ := .snoc .nil .dyn Nat') (b := .var 0) (tys := []) (args := [(.dyn, zero)])
-    (.tail _ (.head _)) rfl
+    rfl rfl
 
 /-- `case Suc Zero of { Zero → Zero ; Suc (dyn x : Nat) → x } : Nat`. -/
 theorem case_ty :

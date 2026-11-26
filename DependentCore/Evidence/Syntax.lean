@@ -118,8 +118,11 @@ inductive Tm where
   | congAppPrf (γ η₁ η₂ : Tm)
   /-- congruence of quantification `cong^φ η γ` -/
   | congQuant (p : Phase) (η γ : Tm)
-  /-- congruence of case analysis `cong^(d)case γ η̄` -/
-  | congCase (d : CaseKind) (γ : Tm) (ηs : Vec)
+  /-- congruence of case analysis `cong^(d)case γ η̄`.  The branches of the two
+  case expressions being related are recorded (they are only implicit in the
+  thesis, where they are determined by the types of the `η̄` up to the names of
+  the constructors). -/
+  | congCase (d : CaseKind) (γ : Tm) (as as' : Alts) (ηs : Vec)
   /-- congruence of type-phase instantiation `γ @ η` -/
   | inst (γ η : Tm)
   /-- congruence of proof instantiation `γ @ (η₁, η₂)` -/
@@ -256,6 +259,11 @@ def toList : Alts → List Alt
 def map (f : Alt → Alt) : Alts → Alts
   | nil => nil
   | cons a as => cons (f a) (as.map f)
+
+/-- The first branch for constructor `K`. -/
+def find? (K : Name) : Alts → Option (Tele × Tm)
+  | nil => none
+  | cons (.mk K' Δ b) as => if K' = K then some (Δ, b) else as.find? K
 
 end Alts
 

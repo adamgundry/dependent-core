@@ -19,8 +19,8 @@ coercion depends:
 | `VecTy S Γ δ Δ`              | `Γ ⊢ δ : Δ`                             |
 | `TelcoTy S Γ ω Δ`            | `Γ ⊢tc ω : Δ`                           |
 | `CongAlts S Γ η̄ ā ā'`        | premises `Γ ⊢ ηᵢ :^prf altᵢ ≈ alt'ᵢ`     |
-| `Step S t t'`                | `ρ ⟶ ρ'`                                |
-| `KStep S t t'`               | `ρ ⟶ᵏᵖᵘˢʰ ρ'`                           |
+| `Step S Γ t t'`              | `ρ ⟶ ρ'`                                |
+| `KStep S Γ t t'`             | `ρ ⟶ᵏᵖᵘˢʰ ρ'`                           |
 
 All judgments other than `WfSig` are implicitly parameterised by a signature in
 the thesis; here the signature `S` is an explicit index.  Since well-formedness
@@ -54,6 +54,44 @@ defined as a single mutual inductive family.
   the thesis).
 * The reduction rules for `case` and function definitions require the vector
   lengths to match the telescope (implicit in the thesis's use of `[δ/Δ]`).
+* The case congruence coercion records the branches of the two case
+  expressions it relates (`cong^(d)case γ ā ā' η̄`); otherwise its type would
+  not be determined by its syntax, as the names of the constructors are not
+  determined by the types of the `η̄`.
+* Coercion of dependent case branches `alt ▷ γ` is a relation (`DCastAlt`),
+  since, as in the thesis, it is only defined for branches of a certain form.
+
+## Repairs
+
+Subject reduction fails for the rules as given in the thesis (see
+`DependentCore.Evidence.Counterexample`; the rules exactly as in the thesis are
+kept in `DependentCore.Evidence.Thesis`).  The rules below differ as follows.
+
+1. *Telescoped coercions.*  In the thesis, an entry `(τ, υ, γ)` for a binding
+   `φ a : κ` is checked at phase `φ`, and a runtime pair `(e, e')` is checked
+   at phase `dyn`.  Hence `Π` and `dyn` variables may occur inside types and
+   proofs (through `resp`), and substituting a promoted argument (checked only
+   at `∀`) for them breaks typing.  Here type entries are checked at `∀` (that
+   is, `ω : Δ ⊘ ∀`, as needed to substitute `lefts ω` into the body of `resp`)
+   and runtime pairs are always `(*, *)`, so that runtime variables genuinely
+   cannot occur in types, as the thesis intends.  Since runtime pairs no
+   longer carry the coerced arguments, `kpush` computes the new runtime
+   arguments directly (see `tcext`).
+2. *The push rules.*  The typing premises of `tpush`, `cpush`, `push` and `coe`
+   refer to the context in which the redex is typed, so the reduction
+   relations are indexed by a context.
+3. *Determinism.*  Subject reduction for the push rules needs types to be
+   unique, and the type of `step τ` mentions the reduct of `τ`, so reduction
+   must be deterministic: a signature may define a function at most once, and
+   a case expression reduces using the first branch for the constructor.
+4. *Data constructor parameters.*  A data constructor declares the same
+   parameter telescope as its type constructor.  (In the thesis these are
+   only required to be compatible, via the premise `ā : κ̄, Δ ⊢ D ā :^∀ *`.)
+5. *Case congruence.*  The case congruence coercion records its branches (see
+   above), so that types are unique.
+
+The metatheory of these rules, including subject reduction, is in
+`DependentCore.Evidence.Meta`.
 -/
 
 namespace DependentCore.Evidence
@@ -105,20 +143,68 @@ def congQuantTele (p : Phase) (κ₁ κ₂ : Tm) : Tele :=
   .snoc (.snoc (.snoc .nil p κ₁) p (κ₂.shift 1)) .prf
     (Tm.eqTy (κ₁.shift 2) (κ₂.shift 2) (.var 1) (.var 0))
 
-/-- The telescoped coercion `(τᵢ, υᵢ, nthⁱ γ)ᵢ` of rule `kpush`. -/
-def kpushTelco (γ : Tm) (τs υs : List Tm) : Telco :=
-  let n := τs.length
-  Telco.ofTriples
-    (((List.range n).zip (τs.zip υs)).map fun (j, τ, υ) => (τ, υ, Tm.nth n j γ))
+/-- Renamings used in rules `quant_ty` and `quant_prf` to place the bodies of two
+quantifiers in the telescope binding both of their variables. -/
+def quantRen₁ : Nat → Nat
+  | 0 => 2
+  | i + 1 => i + 3
 
-/-- The result `K ῡ (rights ω)` of rule `kpush`, where
-`ω = (τᵢ, υᵢ, nthⁱ γ)ᵢ : (∀ aᵢ : κᵢ)ᵢ ≪ δ : Δ`.  The phase annotations of the
-field arguments are preserved. -/
+@[inherit_doc quantRen₁]
+def quantRen₂ : Nat → Nat
+  | 0 => 1
+  | i + 1 => i + 3
+
+@[inherit_doc quantRen₁]
+def quantPrfRen₁ : Nat → Nat
+  | 0 => 1
+  | i + 1 => i + 2
+
+@[inherit_doc quantRen₁]
+def quantPrfRen₂ : Nat → Nat
+  | 0 => 0
+  | i + 1 => i + 2
+
+/-- The telescoped coercion `(τᵢ, υᵢ, nthⁱ γ)ᵢ` of rule `kpush`, where `n` is the
+number of parameters. -/
+def kpushTelcoV (n : Nat) (γ : Tm) : Vec → Vec → Telco
+  | .snoc τs τ, .snoc υs υ => .snocTy (kpushTelcoV n γ τs υs) τ υ (Tm.nth n τs.length γ)
+  | _, _ => .nil
+
+@[inherit_doc kpushTelcoV]
+def kpushTelco (γ : Tm) (τs υs : List Tm) : Telco :=
+  kpushTelcoV τs.length γ (Vec.ofList τs) (Vec.ofList υs)
+
+/-- The result `K ῡ δ'` of rule `kpush`, where `δ'` are the coerced arguments
+computed by `(τᵢ, υᵢ, nthⁱ γ)ᵢ : (∀ aᵢ : κᵢ)ᵢ ≪ δ : Δ`.  The phase annotations of
+the field arguments are preserved. -/
 def kpushResult (K : Name) (params fields : Tele) (γ : Tm) (τs υs : List Tm)
     (args : List (Phase × Tm)) : Tm :=
-  let ω := tcext (kpushTelco γ τs υs) params (Vec.ofList (args.map Prod.snd)) fields
+  let r := tcext (kpushTelco γ τs υs) params (Vec.ofList (args.map Prod.snd)) fields
   Tm.apps (.rigid (.con K))
-    (υs.map (.all, ·) ++ (args.map Prod.fst).zip ω.rights.toList)
+    (υs.map (.all, ·) ++ (args.map Prod.fst).zip r.2)
+
+/-- The substitution `[γ ; c' / c]` used when coercing a dependent case branch
+`K (Δ, prf c : ε ~ ρ) → ρ'` along `γ : ε ~ ε'` (here `n = |Δ|`, and the kinds of `ε`
+and `ρ` are `κ₁` and `κ₂`). -/
+def dcastSubst (n : Nat) (κ₁ κ₂ s s' r γ : Tm) : Nat → Tm
+  | 0 => Tm.trans (κ₁.shift 1) (s.shift 1) (κ₁.shift 1) (s'.shift (n + 1)) (κ₂.shift 1)
+      (r.shift 1) (γ.shift (n + 1)) (.var 0)
+  | i + 1 => .var (i + 1)
+
+/-- Coercion of a dependent case branch `alt ▷ γ`, where `γ : ε ~ ε'`:
+`(K (Δ, prf c : ε ~ ρ) → ρ') ▷ γ = K (Δ, prf c' : ε' ~ ρ) → [γ ; c' / c] ρ'`.
+As in the thesis, this is only defined on branches of this form. -/
+inductive DCastAlt (γ s' : Tm) : Alt → Alt → Prop where
+  | mk {K : Name} {Δ : Tele} {κ₁ κ₂ s r b : Tm} :
+      DCastAlt γ s' (.mk K (.snoc Δ .prf (Tm.eqTy κ₁ κ₂ s r)) b)
+        (.mk K (.snoc Δ .prf (Tm.eqTy κ₁ κ₂ (s'.shift Δ.length) r))
+          (b.subst (dcastSubst Δ.length κ₁ κ₂ s s' r γ)))
+
+/-- Pointwise coercion of a list of dependent case branches. -/
+inductive DCastAlts (γ s' : Tm) : Alts → Alts → Prop where
+  | nil : DCastAlts γ s' .nil .nil
+  | cons {a a' : Alt} {as as' : Alts} :
+      DCastAlt γ s' a a' → DCastAlts γ s' as as' → DCastAlts γ s' (.cons a as) (.cons a' as')
 
 /-! ## The judgments -/
 
@@ -133,7 +219,7 @@ inductive WfSig : Sig → Prop where
       WfSig (.tycon D params :: S)
   | con {S : Sig} {p : Phase} {K D : Name} {params fields : Tele} :
       WfSig S → S.Fresh .con K → p ≠ .prf →
-      params.AllAt .all →
+      params.AllAt .all → .tycon D params ∈ S →
       HasType S (params.append fields) .all
         (Tm.apps (.rigid (.tycon D)) (params.vars fields.length)) .star →
       WfSig (.con p K D params fields :: S)
@@ -142,7 +228,7 @@ inductive WfSig : Sig → Prop where
       WfSig S → HasType S Δ .all κ .star →
       WfSig (.fn p F Δ κ :: S)
   | fndef {S : Sig} {p : Phase} {F : Name} {Δ : Tele} {κ t : Tm} :
-      .fn p F Δ κ ∈ S →
+      .fn p F Δ κ ∈ S → (∀ p' Δ' κ' t', .fndef p' F Δ' κ' t' ∉ S) →
       WfSig S → HasType S Δ p t κ →
       WfSig (.fndef p F Δ κ t :: S)
   | ax {S : Sig} {C : Name} {φ : Tm} :
@@ -238,8 +324,7 @@ inductive HasType : Sig → Tele → Phase → Tm → Tm → Prop where
       HasType S Γ .prf η (Tm.eqTy .star .star κ₁ κ₂) →
       HasType S Γ .prf γ ((congQuantTele p κ₁ κ₂).discharge
         (Tm.eqTy .star .star
-          (τ₁.ren fun | 0 => 2 | i + 1 => i + 3)
-          (τ₂.ren fun | 0 => 1 | i + 1 => i + 3))) →
+          (τ₁.ren quantRen₁) (τ₂.ren quantRen₂))) →
       HasType S Γ .prf (.congQuant p η γ)
         (Tm.eqTy .star .star (.quant p κ₁ τ₁) (.quant p κ₂ τ₂))
   | quant_prf {S : Sig} {Γ : Tele} {η γ φ₁ φ₂ τ₁ τ₂ : Tm} :
@@ -247,8 +332,7 @@ inductive HasType : Sig → Tele → Phase → Tm → Tm → Prop where
       HasType S Γ .prf η (Tm.eqTy .star .star φ₁ φ₂) →
       HasType S Γ .prf γ ((Tele.snoc (.snoc .nil .prf φ₁) .prf (φ₂.shift 1)).discharge
         (Tm.eqTy .star .star
-          (τ₁.ren fun | 0 => 1 | i + 1 => i + 2)
-          (τ₂.ren fun | 0 => 0 | i + 1 => i + 2))) →
+          (τ₁.ren quantPrfRen₁) (τ₂.ren quantPrfRen₂))) →
       HasType S Γ .prf (.congQuant .prf η γ)
         (Tm.eqTy .star .star (.quant .prf φ₁ τ₁) (.quant .prf φ₂ τ₂))
   | dcase_cong {S : Sig} {Γ : Tele} {d : CaseKind} {γ k₁ k₂ s s' κ κ' : Tm} {ηs : Vec}
@@ -256,7 +340,7 @@ inductive HasType : Sig → Tele → Phase → Tm → Tm → Prop where
       HasType S Γ .prf γ (Tm.eqTy k₁ k₂ s s') →
       CongAlts S Γ ηs.toList as.toList as'.toList →
       HasType S Γ .all (.case d s as) κ → HasType S Γ .all (.case d s' as') κ' →
-      HasType S Γ .prf (.congCase d γ ηs) (Tm.eqTy κ κ' (.case d s as) (.case d s' as'))
+      HasType S Γ .prf (.congCase d γ as as' ηs) (Tm.eqTy κ κ' (.case d s as) (.case d s' as'))
   | cast_prf {S : Sig} {Γ : Tele} {γ η φ φ' : Tm} :
       HasType S Γ .prf γ φ → HasType S Γ .prf η (Tm.eqTy .star .star φ φ') → IsProp φ' →
       HasType S Γ .prf (.cast γ η) φ'
@@ -274,7 +358,7 @@ inductive HasType : Sig → Tele → Phase → Tm → Tm → Prop where
       HasType S Γ .prf η (Tm.eqTy .star .star κ₁ υ) →
       HasType S Γ .prf (.coh γ η) (Tm.eqTy υ κ₂ (.cast τ₁ η) τ₂)
   | step {S : Sig} {Γ : Tele} {τ τ' κ : Tm} :
-      HasType S Γ .all τ κ → HasType S Γ .all τ' κ → KStep S τ τ' →
+      HasType S Γ .all τ κ → HasType S Γ .all τ' κ → KStep S Γ τ τ' →
       HasType S Γ .prf (.step τ) (Tm.eqTy κ κ τ τ')
   | kind {S : Sig} {Γ : Tele} {γ κ₁ κ₂ τ₁ τ₂ : Tm} :
       HasType S Γ .prf γ (Tm.eqTy κ₁ κ₂ τ₁ τ₂) →
@@ -312,19 +396,17 @@ inductive TelcoTy : Sig → Tele → Telco → Tele → Prop where
       TelcoTy S Γ ω Δ → p.IsTy →
       HasType S Γ .prf γ
         (Tm.eqTy (κ.subst ω.lefts.toSubst) (κ.subst ω.rights.toSubst) τ υ) →
-      HasType S Γ p τ (κ.subst ω.lefts.toSubst) →
-      HasType S Γ p υ (κ.subst ω.rights.toSubst) →
+      HasType S Γ .all τ (κ.subst ω.lefts.toSubst) →
+      HasType S Γ .all υ (κ.subst ω.rights.toSubst) →
       TelcoTy S Γ (.snocTy ω τ υ γ) (.snoc Δ p κ)
   | prf {S : Sig} {Γ Δ : Tele} {ω : Telco} {η η' φ : Tm} :
       TelcoTy S Γ ω Δ →
       HasType S Γ .prf η (φ.subst ω.lefts.toSubst) →
       HasType S Γ .prf η' (φ.subst ω.rights.toSubst) →
       TelcoTy S Γ (.snocNon ω η η') (.snoc Δ .prf φ)
-  | dyn {S : Sig} {Γ Δ : Tele} {ω : Telco} {e e' τ : Tm} :
+  | dyn {S : Sig} {Γ Δ : Tele} {ω : Telco} {τ : Tm} :
       TelcoTy S Γ ω Δ →
-      HasType S Γ .dyn e (τ.subst ω.lefts.toSubst) →
-      HasType S Γ .dyn e' (τ.subst ω.rights.toSubst) →
-      TelcoTy S Γ (.snocNon ω e e') (.snoc Δ .dyn τ)
+      TelcoTy S Γ (.snocNon ω .star .star) (.snoc Δ .dyn τ)
 
 /-- The premises `Γ ⊢ ηᵢ :^prf altᵢ ≈ alt'ᵢ` of the case congruence rule, where
 `(K Δ → τ) ≈ (K Δ' → τ') = (Δ ⋈ Δ') ⊳ (τ ~ τ')`. -/
@@ -340,79 +422,73 @@ inductive CongAlts : Sig → Tele → List Tm → List Alt → List Alt → Prop
       CongAlts S Γ (η :: ηs) (.mk K Δ b :: as) (.mk K Δ' b' :: as')
 
 /-- `ρ ⟶ ρ'`: small-step operational semantics (figure "Operational semantics for shared terms"). -/
-inductive Step : Sig → Tm → Tm → Prop where
-  | cx_cast {S : Sig} {t t' η : Tm} :
-      Step S t t' → Step S (.cast t η) (.cast t' η)
-  | cx_app {S : Sig} {t t' s : Tm} {p : Phase} :
-      Step S t t' → Step S (.app t p s) (.app t' p s)
-  | cx_case {S : Sig} {t t' : Tm} {as : Alts} :
-      KStep S t t' → Step S (.case .case t as) (.case .case t' as)
-  | cx_dcase {S : Sig} {s s' : Tm} {as : Alts} :
-      KStep S s s' →
-      Step S (.case .dcase s as) (.case .dcase s' (as.map (Alt.dcast (.step s) s')))
-  | case {S : Sig} {K : Name} {Δ : Tele} {b : Tm} {as : Alts}
+inductive Step : Sig → Tele → Tm → Tm → Prop where
+  | cx_cast {S : Sig} {Γ : Tele} {t t' η : Tm} :
+      Step S Γ t t' → Step S Γ (.cast t η) (.cast t' η)
+  | cx_app {S : Sig} {Γ : Tele} {t t' s : Tm} {p : Phase} :
+      Step S Γ t t' → Step S Γ (.app t p s) (.app t' p s)
+  | cx_case {S : Sig} {Γ : Tele} {t t' : Tm} {as : Alts} :
+      KStep S Γ t t' → Step S Γ (.case .case t as) (.case .case t' as)
+  | cx_dcase {S : Sig} {Γ : Tele} {s s' : Tm} {as as' : Alts} :
+      KStep S Γ s s' → DCastAlts (.step s) s' as as' →
+      Step S Γ (.case .dcase s as) (.case .dcase s' as')
+  | case {S : Sig} {Γ : Tele} {K : Name} {Δ : Tele} {b : Tm} {as : Alts}
       {tys args : List (Phase × Tm)} :
-      .mk K Δ b ∈ as.toList → args.length = Δ.length →
-      Step S (.case .case (Tm.apps (.rigid (.con K)) (tys ++ args)) as)
+      as.find? K = some (Δ, b) → args.length = Δ.length →
+      Step S Γ (.case .case (Tm.apps (.rigid (.con K)) (tys ++ args)) as)
         (b.subst (Vec.ofList (args.map Prod.snd)).toSubst)
-  | dcase {S : Sig} {K : Name} {Δ : Tele} {b : Tm} {as : Alts}
+  | dcase {S : Sig} {Γ : Tele} {K : Name} {Δ : Tele} {b : Tm} {as : Alts}
       {tys args : List (Phase × Tm)} :
-      .mk K Δ b ∈ as.toList → args.length + 1 = Δ.length →
-      Step S (.case .dcase (Tm.apps (.rigid (.con K)) (tys ++ args)) as)
+      as.find? K = some (Δ, b) → args.length + 1 = Δ.length →
+      Step S Γ (.case .dcase (Tm.apps (.rigid (.con K)) (tys ++ args)) as)
         (b.subst (Vec.snoc (Vec.ofList (args.map Prod.snd))
           (Tm.refl (Tm.apps (.rigid (.con K)) (tys ++ args)))).toSubst)
-  | defn {S : Sig} {p : Phase} {F : Name} {Δ : Tele} {κ t : Tm} {δ : Vec} :
+  | defn {S : Sig} {Γ : Tele} {p : Phase} {F : Name} {Δ : Tele} {κ t : Tm} {δ : Vec} :
       .fndef p F Δ κ t ∈ S → δ.length = Δ.length →
-      Step S (.fn F δ) (t.subst δ.toSubst)
-  | beta {S : Sig} {p : Phase} {κ e s : Tm} :
-      Step S (.app (.lam p κ e) p s) (e.subst1 s)
+      Step S Γ (.fn F δ) (t.subst δ.toSubst)
+  | beta {S : Sig} {Γ : Tele} {p : Phase} {κ e s : Tm} :
+      Step S Γ (.app (.lam p κ e) p s) (e.subst1 s)
   | tpush {S : Sig} {Γ : Tele} {p : Phase} {v γ τ k₁ k₂ κ₁ κ₂ τ₁ τ₂ : Tm} :
       p.IsTy → IsVal v →
       HasType S Γ .prf γ (Tm.eqTy k₁ k₂ (.quant p κ₁ τ₁) (.quant p κ₂ τ₂)) →
-      Step S (.app (.cast v γ) p τ)
+      Step S Γ (.app (.cast v γ) p τ)
         (.cast (.app v p (.cast τ (Tm.sym .star .star κ₁ κ₂ (.left γ))))
           (.inst γ (.coh (Tm.refl τ) (Tm.sym .star .star κ₁ κ₂ (.left γ)))))
   | cpush {S : Sig} {Γ : Tele} {v γ η k₁ k₂ φ₁ φ₂ τ₁ τ₂ : Tm} :
       IsVal v →
       HasType S Γ .prf γ (Tm.eqTy k₁ k₂ (.quant .prf φ₁ τ₁) (.quant .prf φ₂ τ₂)) →
-      Step S (.app (.cast v γ) .prf η)
+      Step S Γ (.app (.cast v γ) .prf η)
         (.cast (.app v .prf (.cast η (Tm.sym .star .star φ₁ φ₂ (.left γ))))
           (.instPrf γ (.cast η (Tm.sym .star .star φ₁ φ₂ (.left γ))) η))
   | push {S : Sig} {Γ : Tele} {v γ t k₁ k₂ κ₁ κ₂ τ₁ τ₂ : Tm} :
       IsVal v →
       HasType S Γ .prf γ (Tm.eqTy k₁ k₂ (.quant .dyn κ₁ τ₁) (.quant .dyn κ₂ τ₂)) →
-      Step S (.app (.cast v γ) .dyn t)
+      Step S Γ (.app (.cast v γ) .dyn t)
         (.cast (.app v .dyn (.cast t (Tm.sym .star .star κ₁ κ₂ (.left γ)))) (.right γ))
   | coe {S : Sig} {Γ : Tele} {v γ γ' κ₁ κ₂ κ₃ τ₁ τ₂ τ₃ : Tm} :
       IsVal v →
       HasType S Γ .prf γ (Tm.eqTy κ₁ κ₂ τ₁ τ₂) →
       HasType S Γ .prf γ' (Tm.eqTy κ₂ κ₃ τ₂ τ₃) →
-      Step S (.cast (.cast v γ) γ') (.cast v (Tm.trans κ₁ τ₁ κ₂ τ₂ κ₃ τ₃ γ γ'))
+      Step S Γ (.cast (.cast v γ) γ') (.cast v (Tm.trans κ₁ τ₁ κ₂ τ₂ κ₃ τ₃ γ γ'))
 
 /-- `ρ ⟶ᵏᵖᵘˢʰ ρ'`: reduction of the scrutinee of a case expression, which may
 additionally push a coercion into the arguments of a data constructor. -/
-inductive KStep : Sig → Tm → Tm → Prop where
+inductive KStep : Sig → Tele → Tm → Tm → Prop where
   | kpush {S : Sig} {Γ : Tele} {p : Phase} {K D : Name} {params fields : Tele}
       {γ : Tm} {τs υs : List Tm} {args : List (Phase × Tm)} :
       HasType S Γ .prf γ (Tm.eqTy .star .star (dtApp D τs) (dtApp D υs)) →
       .con p K D params fields ∈ S →
       τs.length = params.length → υs.length = params.length →
       args.length = fields.length →
-      KStep S (.cast (Tm.apps (.rigid (.con K)) (τs.map (.all, ·) ++ args)) γ)
+      KStep S Γ (.cast (Tm.apps (.rigid (.con K)) (τs.map (.all, ·) ++ args)) γ)
         (kpushResult K params fields γ τs υs args)
-  | on {S : Sig} {t t' : Tm} : Step S t t' → KStep S t t'
+  | on {S : Sig} {Γ : Tele} {t t' : Tm} : Step S Γ t t' → KStep S Γ t t'
 
 end
 
 /-- Reflexive-transitive closure `ρ ⟶* ρ'`. -/
-inductive Steps (S : Sig) : Tm → Tm → Prop where
-  | refl (t : Tm) : Steps S t t
-  | trans {t t' t'' : Tm} : Step S t t' → Steps S t' t'' → Steps S t t''
-
-/-! ## Notation -/
-
-@[inherit_doc] scoped notation:40 S " ; " Γ " ⊢ " t " :[" q "] " κ:40 => HasType S Γ q t κ
-@[inherit_doc] scoped notation:40 S " ; " Γ " ⊢ctx" => WfCtx S Γ
-@[inherit_doc] scoped notation:40 S " ⊢sig" => WfSig S
+inductive Steps (S : Sig) (Γ : Tele) : Tm → Tm → Prop where
+  | refl (t : Tm) : Steps S Γ t t
+  | trans {t t' t'' : Tm} : Step S Γ t t' → Steps S Γ t' t'' → Steps S Γ t t''
 
 end DependentCore.Evidence
