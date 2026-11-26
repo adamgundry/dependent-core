@@ -1,0 +1,5 @@
+name = "dependent-core"
+defaultTargets = ["DependentCore"]
+
+[[lean_lib]]
+name = "DependentCore"
