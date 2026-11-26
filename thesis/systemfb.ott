@@ -1,0 +1,695 @@
+grammar
+
+H                               :: 'H_' ::= {{ com rigid head }}
+  | DT                          ::  :: TyCon      {{ com type constructor }}
+  | K                           ::  :: DataCon    {{ com data constructor }}
+  | ( -> )                      ::  :: Arr        {{ com arrow }}
+  | ( ~ )                       ::  :: Eq         {{ com equality type }}
+  | *                           ::  :: Star
+
+w                               :: 'w_' ::=
+  | DT                          ::  :: Ty
+  | K                           ::  :: K
+  | F                           ::  :: F
+
+tau {{ tex \tau }}, upsilon {{ tex \upsilon }}, kap {{ tex \kappa }} :: 'tau_' ::=  {{ com type }}
+  | a                           ::  :: Var    {{ com variable }}
+  | tau upsilon                 ::  :: App    {{ com type application }}
+  | tau gam                     ::  :: AppGam {{ com coercion application }}
+  | all a : kap . tau           ::  :: All    {{ com type quantification }}
+                                              {{ tex \forall [[a]] \!:\! [[kap]] .\, [[tau]] }}
+  | all c : phi . tau           ::  :: AllC   {{ com coercion quantification }}
+                                              {{ tex \forall [[c]] \!:\! [[phi]] .\, [[tau]] }}
+  | DT                          ::  :: TyCon      {{ com type constructor }}
+  | K                           ::  :: DataCon    {{ com data constructor }}
+  | F                           ::  :: TyFam      {{ com type family }}
+  | ( -> )                      ::  :: Arr        {{ com arrow }}
+  | ( ~ )                       ::  :: Eq         {{ com equality type }}
+  | *                           ::  :: Star
+  | tau |> gam                  ::  :: Cast
+  | ( phi )                     :: S:: paren
+  | phi1 -> phi2                :: S:: arr
+  | phi1 ~ phi2                 :: S:: eq
+  | phi1 ~ ( kap ) phi2         :: S:: eqk    {{ tex [[phi1]] \sim_{[[kap]]} [[phi2]] }}
+  | subs phi                   :: M:: subst
+  | [ del / Tel ] tau           :: M:: subst_Tel
+  | _                           :: M:: infer
+  | tau del                     :: S:: AppDel
+  | allTel Tel . tau            :: S:: AllTel 
+  | FAKE H psi                  :: S:: FakeHPsi
+
+gam {{ tex \gamma }}, eta {{ tex \eta }} :: 'gam_' ::=  {{ com evidence for constraint }}
+  | c                           ::  :: Var     {{ com variable }}
+  | C del                       ::  :: Ax      {{ com axiom }}
+  | gam eta                     ::  :: App     {{ com congruence of application }}
+  | < phi >                     ::  :: Refl    {{ tex \langle [[phi]] \rangle }} {{ com reflexivity }}
+  | gam1 ; gam2                 ::  :: Trans   {{ com transitivity }}
+  | sym gam                     ::  :: Sym     {{ com symmetry }}
+  | nth i gam                   ::  :: Nth     {{ com injectivity }} {{ tex \systemfbkw{nth}^{[[i]]}\, [[gam]] }}
+  | nth k gam                   :: S:: NthK    {{ tex \systemfbkw{nth}^{[[k]]}\, [[gam]] }}
+  | all c eta . gam       ::  :: All     {{ com congruence of universal quantification }}
+  | all eta . gam         ::  :: AllC    {{ com congruence of universal quantification }}
+  | gam @ gam'                  ::  :: At      {{ com congruence of instantiation }}
+  | gam @( gam' , gam'' )       ::  :: At2     {{ com congruence of coercion instantiation }}
+  | gam |> gam'                 ::  :: Coh
+  | ( gam )                     :: S:: paren   
+  | subs gam                   :: M:: subst
+  | lift del1 del2 gamvec Gam tau :: M:: lift
+
+
+e                               :: 'e_' ::= {{ com evidence language term }}
+  | x                           ::  :: Var     {{ com variable }}
+  | \ x : tau . e               ::  :: Lam     {{ com lambda abstraction }}
+                                               {{ tex \lambda [[x]] \!:\! [[tau]] .\, [[e]] }}
+  | /\ a : kap . e              ::  :: BigLam  {{ com type lambda }}
+                                               {{ tex \Lambda [[a]] \!:\! [[kap]] .\, [[e]] }}
+  | /\ c : phi . e              ::  :: CoeLam  {{ com coercion lambda }}
+                                               {{ tex \Lambda [[c]] \!:\! [[phi]] .\, [[e]] }}
+  | e del                       ::  :: App     {{ com application }}
+  | case e0 of </ pati -> ei // i />  ::  :: Case  {{ com case }}
+  | e |> gam                    ::  :: Cast    {{ com type cast }}
+  | K                           ::  :: DataCon {{ com data constructor }}
+  | E [ e ]                     :: M:: Context {{ com evaluation context }}
+  | ( e )                       :: S:: paren
+  | subs e                     :: M:: subst
+  | [ del / Tel ] e             :: M:: subst_Tel
+  | \Tel Tel . e                :: M:: LamTel     {{ com lambda abstraction }}
+  | /\Tel Tel . e               :: M:: BigLamTel  {{ com big lambda }}
+  | FAKE K del                  :: M:: FakeKdel
+
+pat {{ tex p }}                 :: 'pat_' ::= {{ com pattern }}
+  | K Tel                       ::  :: K
+
+E                               :: 'E_' ::= {{ com evaluation context }}
+  | []                          ::  :: Hole
+  | E e                         ::  :: App
+  | E phi                       ::  :: BigApp
+  | E |> gam                    ::  :: Coe
+  | case E of </ pati -> ei // i /> :: :: Case
+
+val {{ tex v }}                 :: 'val_' ::= {{ com value }}
+  | /\ a : kap . e              ::  :: BigLam
+  | /\ c : phi . e              ::  :: BigCoLam
+  | \ x : tau . e               ::  :: Lam
+  | FAKE K del                  ::  :: DataCon
+
+tyval {{ tex \xi }}             :: 'tyval_' ::= {{ com value type }}
+  | all a : kap . tau           ::  :: All
+  | all c : phi . tau           ::  :: AllC
+  | FAKE H psi                  ::  :: TyCon
+  | ( tyval )                   :: S:: parens
+
+
+Sig {{ tex \Sigma }}            :: 'Sig_' ::= {{ com signature }}
+  | nil                         ::  :: FakeNil
+  | Sig ,, ent_Sig              ::  :: FakeSnoc {{ tex [[Sig]], [[ent_Sig]] }}
+  | </ ent_Sigj // , // j />    :: S:: Con
+  | ( Sig )                     :: S:: paren
+
+ent_Sig {{ tex {\text{ent}_\Sigma} }} :: 'ent_Sig_' ::= {{ com signature entry }}
+  | Sig                         :: M:: Sig
+  | DT : all Psi . *            ::  :: TyCon   {{ com type constructor }}
+  | K : all Tel . DT Gam        ::  :: DataCon {{ com data constructor }}
+  | F : kap                     ::  :: TyFam   {{ com type family }}
+  | C : all Tel . phi           ::  :: Axiom   {{ com axiom }}
+
+
+
+gamvec {{ tex \vec{\gamma} }}, etavec {{ tex \vec{\eta} }} :: 'gamvec_' ::=
+  | nil                         ::  :: Nil
+  | </ gami // , // i />        ::  :: Gams
+  | gamvec , gam                ::  :: Snoc
+  | ( gamvec )                  :: S:: parens
+  | liftTel del1 del2 gamvec Gam Tel  :: M:: lift
+
+
+del {{ tex \delta }}, psi {{ tex \psi }}  :: 'del_' ::= {{ com inhabitant of telescope }}
+  | </ in_delj // , // j />     ::  :: Con
+  | del |> gamvec               :: M:: Cast
+  | nil                         :: S:: FakeNil
+  | ( del )                     :: S:: paren
+
+
+in_del {{ tex {\text{in}_\delta} }} :: 'in_del_' ::=
+  | del                         :: M:: del
+  | tau                         ::  :: Ty
+  | gam                         ::  :: Ev
+  | e                           ::  :: Tm
+
+
+
+tybnd                           :: 'tybnd_' ::=
+  | a : kap                     ::  :: TyVar
+
+bnd                             :: 'bnd_' ::=
+  | a : kap                     ::  :: TyVar
+  | c : phi                     ::  :: EvVar
+  | x : tau                     ::  :: TmVar
+  | [ del / Tel ] Gam           :: M:: subst_Tel
+  | </ ci // i /> : Tel ~ Tel'  :: M:: EqTel
+
+
+sub_ren                         :: 'sub_ren_' ::=
+  | tyvar / a                   ::  :: TyVar
+  | tmvar / x                   ::  :: TmVar
+
+sub_subs                        :: 'sub_subs_' ::=
+  | phi / a                     ::  :: TyVar
+  | gam / c                     ::  :: EvVar
+  | e / x                       ::  :: TmVar
+
+
+object                          :: 'object_' ::=
+  | tau                         ::  :: tau
+  | gam                         ::  :: gam
+  | e                           ::  :: e
+
+
+
+formula                         :: 'formula_' ::=          
+    | gam eq gam'               ::  :: eq_gam
+    | Sig :>: ent_Sig           ::  :: elem_Sig
+    | Sig :>: w : kap           ::  :: elem_Sig2
+    | a |-> ( a1 , a2 , c )     ::  :: triplevar {{ tex [[a]] \mapsto^\bullet ([[a1]], [[a2]], [[c]]) }}
+    | w # Sig                   ::  :: w_fresh_Sig
+    | C # Sig                   ::  :: C_fresh_Sig
+    | pat -> e :<: </ pati -> ei // i />  ::  :: elem_alts
+
+subrules
+  tyvar <:: tau
+  tmvar <:: e
+  w     <:: tau
+  H     <:: tau
+  tyval <:: tau
+  val   <:: e
+
+funs
+Fun ::=
+
+  fun
+    allTel Tel . upsilon :: tau :: allTel {{ tex \forall [[Tel]] .\, [[upsilon]] }}
+  by
+    allTel nil . tau === tau
+    allTel (a : kap, Tel) . tau === all a : kap . (allTel Tel . tau)
+    allTel (c : phi, Tel) . tau === all c : phi . (allTel Tel . tau)
+    allTel (x : upsilon, Tel) . tau === upsilon -> allTel Tel . tau
+
+  fun
+    \Tel Tel . e' :: e :: lamTel {{ tex \lambda [[Tel]] .\, [[e']] }}
+  by
+    \Tel nil . e === e
+    \Tel (a : kap, Tel) . e === /\ a : kap . (\Tel Tel . e)
+    \Tel (c : phi, Tel) . e === /\ c : phi . (\Tel Tel . e)
+    \Tel (x : upsilon, Tel) . e === \ x : upsilon . (\Tel Tel . e)
+
+
+defns
+Typing :: '' ::=
+
+  defn
+  Gam |- ctx :: ::ctx::'ctx_' {{ com [[Gam]] is a well-formed context }} by
+  
+    
+    ---------- :: empty
+    nil |- ctx
+
+    Gam |- kap : *
+    a # Gam
+    ------------------- :: ty
+    Gam, a : kap |- ctx
+
+    Gam |- phi : *
+    c # Gam
+    ------------------- :: ev
+    Gam, c : phi |- ctx
+
+    Gam |- tau : *
+    x # Gam
+    ------------------- :: tm
+    Gam, x : tau |- ctx
+
+ 
+  defn 
+  Sig |- sig :: ::sig::'sig_' {{ com [[Sig]] is a well-formed signature }} by
+
+    ---------- :: empty
+    nil |- sig
+
+    Sig |- sig
+    Psi |- ctx
+    DT # Sig
+    ------------------------- :: tycon
+    Sig, DT : all Psi . * |- sig
+
+    Sig |- sig
+    Sig :>: DT : all Psi . *
+    Psi, Tel |- ctx
+    K # Sig
+    --------------------------------------- :: datacon
+    Sig, K : all Psi, Tel . DT Psi |- sig
+
+    Sig |- sig
+    nil |- kap : *
+    F # Sig
+    ------------------- :: tyfam
+    Sig, F : kap |- sig
+
+    Sig |- sig
+    Tel |- phi : *
+    C # Sig
+    ----------------------------- :: ax
+    Sig, C : all Tel . phi |- sig
+
+
+  defn
+  Gam |- tau : kap :: ::type::'ty_'
+    {{ tex [[Gam]] \vdash^\text{ty} [[tau]] : [[kap]] }}
+    {{ com type [[tau]] has kind [[kap]] in context [[Gam]] }} by
+
+ 
+    Gam |- ctx
+    ------------ :: star
+    Gam |- * : * 
+
+    Gam |- ctx
+    ------------------------------------------------------- :: arr
+    Gam |- (->) : * -> * -> *
+
+    Gam |- ctx
+    ------------------------------------------------ :: eq
+    Gam |- (~) : all a : * . all b : * . a -> b -> *
+
+    Gam |- ctx
+    Gam :>: a : kap
+    -----------------  :: var
+    Gam |- a : kap
+
+    Gam |- ctx
+    Sig :>: w : kap
+    ---------------  :: name
+    Gam |- w : kap
+
+    Gam |- tau1 : kap1 -> kap2
+    Gam |- tau2 : kap1
+    ------------------------------ :: app
+    Gam |- tau1 tau2 : kap2
+
+    Gam |- tau1 : all a : kap . upsilon
+    Gam |- tau2 : kap
+    ---------------------------------- :: inst
+    Gam |- tau1 tau2 : [tau2/a] upsilon
+
+    Gam |- tau : all c : phi . upsilon
+    Gam |- gam : phi
+    ---------------------------------- :: instc
+    Gam |- tau gam : [gam/c] upsilon
+
+    Gam, a : kap |- tau : *
+    ---------------------------- :: all
+    Gam |- all a : kap . tau : *
+
+    Gam, c : phi |- tau : *
+    ---------------------------- :: allc
+    Gam |- all c : phi . tau : *
+
+    Gam |- tau : kap1
+    Gam |- gam : kap1 ~ kap2
+    Gam |- kap2 : *
+    ------------------------ :: cast
+    Gam |- tau |> gam : kap2
+
+
+%    Gam |- tau : all Tel . kap
+%    Gam |- del : Tel
+%    --------------------------------- :: admit_inst
+%    Gam |- tau del : [del/Tel] kap
+
+%    Gam, Tel |- tau : *
+%    ---------------------------- :: admit_all
+%    Gam |- all Tel . tau : *
+
+
+  defn
+  Gam |- gam : phi :: ::ev::'ev_'
+    {{ tex [[Gam]] \vdash^\text{ev} [[gam]] : [[phi]] }}
+    {{ com [[gam]] is evidence for equation [[phi]] in context [[Gam]] }} by
+
+    Gam |- tau : kap
+    -------------------------- :: refl
+    Gam |- < tau > : tau ~ tau
+
+    Gam |- gam : tau1 ~ tau2
+    ---------------------------------- :: sym
+    Gam |- sym gam : tau2 ~ tau1
+
+    Gam |- gam1 : tau1 ~ tau2
+    Gam |- gam2 : tau2 ~ tau3
+    -------------------------------------- :: trans
+    Gam |- gam1 ; gam2 : tau1 ~ tau3
+
+    Gam |- gam1 : tau1 ~ tau2
+    Gam |- gam2 : upsilon1 ~ upsilon2
+    Gam |- tau1 upsilon1 : kap1
+    Gam |- tau2 upsilon2 : kap2
+    ---------------------------------------------------- :: app
+    Gam |- gam1 gam2 : (tau1 upsilon1) ~ (tau2 upsilon2)
+
+    Gam |- eta : kap1 ~ kap2
+    Gam, a1 : kap1 |- tau1 : *
+    Gam, a2 : kap2 |- tau2 : *
+    Gam, a1 : kap1, a2 : kap2, c : a1 ~ a2 |- gam : tau1 ~ tau2
+    ------------------------------------------------------------------------ :: all
+    Gam |- (all c eta . gam) : (all a1 : kap1 . tau1) ~ (all a2 : kap2 . tau2)
+
+    Gam |- eta : phi1 ~ phi2
+    Gam, c1 : phi1 |- tau1 : *
+    Gam, c2 : phi2 |- tau2 : *
+    Gam, c1 : phi1, c2 : phi2 |- gam : tau1 ~ tau2
+    ------------------------------------------------------------------------ :: allc
+    Gam |- (all eta . gam) : (all c1 : phi1 . tau1) ~ (all c2 : phi2 . tau2)
+
+    Gam |- gam : tau1 ~ tau2
+    Gam |- tau1 |> gam' : kap
+    ---------------------------------------- :: coh
+    Gam |- gam |> gam' : tau1 |> gam' ~ tau2
+
+    Gam |- ctx
+    Gam :>: c : phi
+    ------------------- :: var
+    :ev: Gam |- c : phi
+
+    Gam |- del : Tel
+    Sig :>: C : all Tel . phi
+    ---------------------------- :: ax
+    Gam |- C del : [del/Tel] phi
+
+    Gam |- gam : (all a1 : kap1 . tau1) ~ (all a2 : kap2 . tau2)
+    ------------------------------------------------------------ :: fst
+    Gam |- nth 1 gam : kap1 ~ kap2
+
+    Gam |- gam : (all c1 : phi1 . tau1) ~ (all c2 : phi2 . tau2)
+    ------------------------------------------------------------ :: fstc
+    Gam |- nth 1 gam : phi1 ~ phi2
+
+    Gam |- gam : (H </ tauj // j />) ~ (H </ upsilonj // j />)
+    ------------------------------------------------------------ :: nth
+    Gam |- nth i gam : taui ~ upsiloni
+
+    Gam |- gam  : (all c1 : phi1 . tau1) ~ (all c2 : phi2 . tau2)
+    Gam |- gam1 : phi1
+    Gam |- gam2 : phi2
+    ----------------------------------------------------------- :: instc
+    Gam |- gam @(gam1, gam2) : [gam1/c1] tau1 ~ [gam2/c2] tau2
+
+    Gam |- gam  : (all a1 : kap1 . tau1) ~ (all a2 : kap2 . tau2)
+    Gam |- upsilon1 : kap1
+    Gam |- upsilon2 : kap2
+    Gam |- gam' : upsilon1 ~ upsilon2
+    ----------------------------------------------------------- :: inst
+    Gam |- gam @ gam' : [upsilon1/a1] tau1 ~ [upsilon2/a2] tau2
+
+
+%    Gam |- </ gami // i /> : Tel1 ~ Tel2
+%    Gam, Tel1 |- tau1 : *
+%    Gam, Tel2 |- tau2 : *
+%    Gam, Tel1, Tel2, </ ci // i /> : Tel1 ~ Tel2 |- gam : tau1 ~ tau2
+%    ----------------------------------------------------------------- :: admit_all
+%    Gam |- (all </ gami // i /> . gam) : (all Tel1 . tau1) ~ (all Tel2 . tau2)
+
+%    Gam |- gam  : (all Tel1 . tau1) ~ (all Tel2 . tau2)
+%    Gam |- del1 : Tel1
+%    Gam |- del2 : Tel2
+%    Gam |- </ gami // i /> : del1 ~ del2
+%    ----------------------------------------------------------- :: admit_inst
+%    Gam |- gam @ </ gami // i /> : [del1 / Tel1] tau1 ~ [del2 / Tel2] tau2
+
+    
+  defn
+  Gam |- e : tau :: ::expr::'tm_'
+    {{ tex [[Gam]] \vdash^\text{tm} [[e]] : [[tau]] }}
+    {{ com term [[e]] has type [[tau]] in context [[Gam]] }} by
+
+    Gam |- ctx
+    Gam :>: x : tau
+    Gam |- tau : *
+    --------------------- :: var
+    :expr: Gam |- x : tau
+
+    Gam, x : tau |- e : upsilon
+    ------------------------------------- :: abs
+    Gam |- \ x : tau . e : tau -> upsilon
+
+    Gam, a : kap |- e : tau
+    ----------------------------------------- :: ty_abs
+    Gam |- /\ a : kap . e : all a : kap . tau
+
+    Gam, c : phi |- e : tau
+    ----------------------------------------- :: ev_abs
+    Gam |- /\ c : phi . e : all c : phi . tau
+
+    Gam |- e : upsilon -> tau
+    Gam |- e' : upsilon
+    ---------------------------- :: app
+    Gam |- e e' : tau
+
+    Gam |- e : all a : kap . tau
+    Gam |- upsilon : kap
+    ---------------------------------- :: ty_app
+    Gam |- e upsilon : [upsilon/a] tau
+
+    Gam |- e : all c : phi . tau
+    Gam |- gam : phi
+    ------------------------------ :: ev_app
+    Gam |- e gam : [upsilon/c] tau
+
+    Gam |- e0 : upsilon
+    </ Gam |- pati -> ei : upsilon -> tau // i />
+    --------------------------------------------- :: case
+    Gam |- case e0 of </ pati -> ei // i /> : tau
+
+    Gam |- e : tau
+    Gam |- gam : tau ~ upsilon
+    --------------------------- :: cast
+    Gam |- e |> gam : upsilon
+
+
+%    Gam, Tel |- e : phi
+%    -------------------------------- :: admit_abs
+%    Gam |- \ Tel . e : all Tel . phi
+
+%    Gam |- e : all Tel . phi
+%    Gam |- del : Tel
+%    ---------------------------- :: admit_app
+%    Gam |- e del : [del/Tel] phi
+
+
+  defn
+  Gam |- pat -> e : upsilon -> tau  :: ::pat::''
+    {{ tex [[Gam]] \vdash [[pat]] \rightarrow [[e]] \,\,:\,\, [[upsilon]] \rightarrow [[tau]] }}
+    {{ com pattern [[pat]] matches scrutinee type [[upsilon]] and result [[e]] has type [[tau]] }} by
+
+    Sig :>: K : all Psi, Tel . DT Psi
+    Gam |- psi : Psi
+    Gam, [psi / Psi] Tel |- e : tau
+    ----------------------------------- :: pat
+    Gam |- K Tel -> e : DT psi -> tau
+
+
+  defn
+  Gam |- del : Tel :: ::tel::'tel_' 
+    {{ tex [[Gam]] \vdash^\text{tel}\, [[del]] \,\,:\,\, [[Tel]] }}
+    {{ com vector [[del]] fits in telescope [[Tel]] under context [[Gam]] }} by
+
+    Gam |- ctx
+    ---------------- :: empty
+    Gam |- nil : nil
+
+    Gam |- tau : kap
+    Gam |- del : [tau/a] Tel
+    ------------------------------ :: ty
+    Gam |- tau, del : a : kap, Tel
+
+    Gam |- gam : phi
+    Gam |- del : [gam/c] Tel
+    ------------------------------ :: ev
+    Gam |- gam, del : c : phi, Tel
+
+    Gam |- e : tau
+    Gam |- del : [e/x] Tel
+    ---------------------------- :: tm
+    Gam |- e, del : x : tau, Tel
+
+
+  defn
+  Gam |- </ gami // , // i /> : Tel1 ~ Tel2   :: ::eq_tel::'eq_tel_'
+    {{ com evidence for equality of telescopes }} by
+
+    ------------------ :: empty
+    Gam |- : nil ~ nil
+
+    Gam |- gam0 : kap1 ~ kap2
+    Gam, a1 : kap1, a2 : kap2, c : a1 ~ a2 |-  </ gami // i /> : Tel1 ~ Tel2
+    ---------------------------------------------------------------- :: ty
+    Gam |- gam0, </ gami // i /> : a1 : kap1, Tel1 ~ a2 : kap2, Tel2
+
+    Gam |- gam0 : phi1 ~ phi2
+    Gam, c1 : phi1, c2 : phi2 |- </ gami // i /> : Tel1 ~ Tel2
+    ---------------------------------------------------------------- :: ev
+    Gam |- gam0, </ gami // i /> : c1 : phi1, Tel1 ~ c2 : phi2, Tel2
+
+    Gam |- gam0 : tau1 ~ tau2
+    Gam |- </ gami // i /> : Tel1 ~ Tel2
+    ---------------------------------------------------------------- :: tm
+    Gam |- gam0, </ gami // i /> : x1 : tau1, Tel1 ~ x2 : tau2, Tel2
+
+
+  defn
+  Gam |- </ gami // , // i /> : del1 ~ del2   :: ::eq_del::'eq_del_'
+    {{ com evidence for equality of vectors in a telescope }} by
+
+    ------------------ :: empty
+    Gam |- : nil ~ nil
+
+    Gam |- gam0 : tau1 ~ tau2
+    Gam |- </ gami // i /> : del1 ~ del2
+    ------------------------------------------------------ :: ty
+    Gam |- gam0, </ gami // i /> : tau1, del1 ~ tau2, del2
+
+    Gam |- </ gami // i /> : del1 ~ del2
+    ------------------------------------------------ :: ev
+    Gam |- </ gami // i /> : gam1, del1 ~ gam2, del2
+
+
+
+  defn
+    lift del1 del2 gamvec Gam tau |-> gam  :: ::lift::'lift_' by
+
+
+    Gam :>: ai : kapi
+    ------------------------ :: var
+    lift del1 del2 gamvec Gam a |->  gami
+
+    --------------------------------------------------------------------------- :: app
+    lift del1 del2 gamvec Gam (tau1 tau2) = (lift del1 del2 gamvec Gam tau1) (lift del1 del2 gamvec Gam tau2)
+
+    --------------------------------------------------------------------------- :: appc
+    lift del1 del2 gamvec Gam (tau gam) = (lift del1 del2 gamvec Gam tau) ([del1/Tel] gam, [del2/Tel] gam)
+
+    ------------------------------------------------------ :: all
+    lift del1 del2 gamvec Gam (all a : kap . tau) |->  all c (lift del1 del2 gamvec Gam kap) . (lift (del1, a1) (del2, a2) (gamvec, c) (Gam, a : kap) tau)
+
+    ------------------------------------------------------ :: allc
+    lift del1 del2 gamvec Gam (all c : phi . tau) |->  all (lift del1 del2 gamvec Gam phi) . (lift (del1, c1) (del2, c2) gamvec (Gam, c : phi) tau)
+
+    ------------------------------------------------------------------------------------- :: coe
+    lift del1 del2 gamvec Gam (tau |> gam) = lift del1 del2 gamvec Gam tau |> [del1/Tel] tau ~ [del2/Tel] tau
+
+
+  defn
+  liftTel del1 del2 gamvec Gam Tel |->  etavec  :: ::liftTel::'lift_tel_' by
+
+    --------------------------------------- :: nil
+    liftTel del1 del2 gamvec Gam nil |->  nil
+    
+    lift </ gami // i /> Gam kap |->  eta0
+    liftTel (del1, a1) (del2, a2) (</ gami // i/>, c) (Gam, a : kap) Tel |->  </ etai // i />
+    -------------------------------------------------------------------- :: ty
+    liftTel del1 del2 </ gami // i /> Gam (a : kap, Tel) |->  eta0, </ etai // i />
+
+    lift </ gami // i /> Gam phi |->  eta0
+    liftTel (del1, c1) (del2, c2) </ gami // i/> (Gam, c : phi) Tel |->  </ etai // i />
+    -------------------------------------------------------------------- :: ev
+    liftTel del1 del2 </ gami // i /> Gam (c : phi, Tel) |->  eta0, </ etai // i />
+
+
+defns
+Consistency :: '' ::= 
+
+  defn
+  tyval ~~ tyval'  :: ::twiddles_val::'tw_val_' by
+
+  defn
+  tau ~~v upsilon  :: ::twiddles_ty::'tw_ty_' {{ tex [[tau]] \approx^\downarrow [[upsilon]] }} by
+
+  defn
+  [ Tel ] tau ~~v upsilon  :: ::twiddles_Tel::'tw_tel_'
+  {{ tex [[tau]] \approx^\downarrow_{[ [[Tel]] ]} [[upsilon]] }} by
+
+
+defns
+OperationalSemantics :: '' ::=
+
+  defn
+  tau ---> tau'  :: ::tystep::'tystep_' by
+
+    Sig :>: C : all Tel . F </ upsiloni // i /> ~ tau'
+    </ taui = [del/Tel] upsiloni // i />
+    -------------------------------------------------- :: axiom
+    F </ taui // i /> ---> [del/Tel] tau'
+
+    </ taui ---> upsiloni // i />
+    -------------------------------------------- :: args
+    F </ taui // i /> ---> F </ upsiloni // i />
+
+    ---------------- :: value
+    tyval ---> tyval
+
+
+  defn
+  tau --->* tyval  :: ::tysteps::'tysteps_' by
+
+  defn
+  e ---> e'  :: ::step::'step_' 
+    {{ com [[e]] steps to [[e']] }} by
+
+    e  --->  e'
+    ---------------- :: context
+    E[e]  --->  E[e']
+
+    ---------------------------------- :: beta
+    (\ x : tau . e) e'  --->  [e'/x] e
+
+    ------------------------------------ :: tbeta
+    (/\ a : kap . e) tau  --->  [tau/a] e
+
+    ------------------------------------ :: cbeta
+    (/\ c : phi . e) gam  --->  [gam/c] e
+
+    K Tel -> e :<: </ pati -> ei // i />
+    ------------------------------------------------------ :: case
+    case K del of </ pati -> ei // i />  --->  [del/Tel] e
+
+    Gam |- gam : (upsilon1 -> tau1) ~ (upsilon2 -> tau2)
+    gam0 = sym (nth 1 gam)
+    gam1 = nth 2 gam
+    ---------------------------------------------------- :: push
+    (v |> gam) e  --->  v (e |> gam0) |> gam1
+
+    Gam |- gam : (all a1 : kap1 . tau1) ~ (all a2 : kap2 . tau2)
+    gam0 = sym (nth 1 gam)
+    gam1 = gam @ (< upsilon > |> gam0)
+    ----------------------------------------------------- :: tpush
+    (v |> gam) upsilon  --->  v (upsilon |> gam0) |> gam1
+
+    Gam |- gam : (all c1 : phi1 . tau1) ~ (all c2 : phi2 . tau2)
+    gam'' = nth 3 (nth 1 gam) ; gam' ; sym (nth 4 (nth 1 gam))
+    ----------------------------------------------------------- :: cpush
+    (v |> gam) gam'  --->  v gam'' |> gam @(gam'', gam')
+
+    Gam |- gam : DT psi ~ DT psi'
+    Sig :>: K : all Psi, Tel . DT Psi
+    Gam |- psi, del : Psi, Tel
+    Gam |- </ nth i gam // i /> : psi ~ psi'
+    Gam |- psi', (del |> </ nth i gam // i />) : Psi, Tel
+    liftTel psi psi' </ nth i gam // i /> Psi Tel |-> gamvec
+    ---------------------------------------------------- :: kpush
+    case (K psi del) |> gam of  --->  case K psi' (del |> gamvec) of
+
+%    ---------------------------------- :: admit_beta
+%    (\ Tel . e) del  --->  [del/Tel] e
+
+%    Gam |- gam : (all Tel1 . tau1) ~ (all Tel2 . tau2)
+%    gam0 = sym (nth 1 gam)
+%    gam1 = nth 2 gam
+%    -------------------------------------------------- :: admit_push
+%    (v |> gam) del  --->  v (del |> gam0) |> gam1

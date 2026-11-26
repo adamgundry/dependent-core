@@ -1,0 +1,310 @@
+\documentclass{amgthesis}
+
+\input{systemfb.ott}
+\ottsetup{systemfb}
+
+\ottoneline
+\ottshortgrammar
+\ottsquish
+
+
+\title{Up with Telescopes}
+\author{Adam Gundry}
+
+\begin{document}
+
+\maketitle
+
+\TODO{Most of these definitions should either be for the implicit
+  language, or something needs to be done about coercions.}
+
+\begin{figure}
+\begin{spacing}{2.5}
+\systemfbdefntystep{}
+\end{spacing}
+\caption{Type reduction}
+\label{fig:tyred}
+\end{figure}
+
+\begin{definition}[Value types and type reduction]
+A \demph{value type} is a type that matches the grammar
+\begin{center}
+\systemfbgrammartabular{ \systemfbtyval\systemfbafterlastrule }
+\end{center}
+
+The type reduction relation $\tau  \,\longrightarrow\,  \tau'$ is defined in
+Figure~\ref{fig:tyred}, and its transitive closure is denoted
+$ \,\longrightarrow^*\, $. We proceed on the assumption that the type family
+definitions in $\Sigma$ are such that this relation is confluent:
+this prohibits overlapping patterns.
+\TODO{Confluence of this relation is too strong!}
+
+\TODO{Define type reduction to allow arbitrary axioms, rather than
+  just pattern-matching function definitions?}
+\end{definition}
+
+
+\begin{theorem}[Consistency]
+\label{thm:consistency}
+Suppose all the type families defined in $\Sigma$ are confluent. If
+$\cdot  \vdash  \gamma  \!:\!  \xi_{{\mathrm{1}}}  \sim  \xi_{{\mathrm{2}}}$, then $\xi_{{\mathrm{1}}}$ and $\xi_{{\mathrm{2}}}$
+have the same head constructor.
+\end{theorem}
+
+We prove consistency as a corollary of a more general theorem, by
+defining a relation between types that implies they have the same head
+constructor, then showing that all provably equal types are related.
+
+
+\begin{definition}[ The $( \approx )$ relation ]
+\label{defn:twiddles}
+Define $\xi_{{\mathrm{1}}}  \approx  \xi_{{\mathrm{2}}}$ on closed value types as follows:
+\begin{itemize}
+\item $ \forall  \mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  .\,  \tau_{{\mathrm{1}}}   \approx   \forall  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  .\,  \tau_{{\mathrm{2}}} $ if
+    $ \kappa_{{\mathrm{1}}}  \approx^\downarrow  \kappa_{{\mathrm{2}}} $ and
+    $ \tau_{{\mathrm{1}}}  \approx^\downarrow_{[  \mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  \systemfbsym{,}  \mathit{c}  \!:\!  \mathit{a_{{\mathrm{1}}}}  \sim  \mathit{a_{{\mathrm{2}}}}  ]}  \tau_{{\mathrm{2}}} $;
+
+\item $ \forall  \mathit{c_{{\mathrm{1}}}}  \!:\!  \varphi_{{\mathrm{1}}}  .\,  \tau_{{\mathrm{1}}}   \approx   \forall  \mathit{c_{{\mathrm{2}}}}  \!:\!  \varphi_{{\mathrm{2}}}  .\,  \tau_{{\mathrm{2}}} $ if
+    $ \varphi_{{\mathrm{1}}}  \approx^\downarrow  \varphi_{{\mathrm{2}}} $ and
+    $ \tau_{{\mathrm{1}}}  \approx^\downarrow_{[  \mathit{c_{{\mathrm{1}}}}  \!:\!  \varphi_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{c_{{\mathrm{2}}}}  \!:\!  \varphi_{{\mathrm{2}}}  ]}  \tau_{{\mathrm{2}}} $;
+
+\item $\! \, \systemfbnt{H} \, \systemfbcomp{\upsilon_{\systemfbmv{i}}}{\systemfbmv{i}}  \approx  \! \, \systemfbnt{H} \, \systemfbcomp{\tau_{\systemfbmv{i}}}{\systemfbmv{i}}$ if
+    $ \upsilon_{\systemfbmv{i}}  \approx^\downarrow  \tau_{\systemfbmv{i}} $ for all $\systemfbmv{i}$.
+\end{itemize}
+Extend this to a relation on closed types by $ \tau_{{\mathrm{1}}}  \approx^\downarrow  \tau_{{\mathrm{2}}} $ if
+for all $\xi_{{\mathrm{1}}}$, $\xi_{{\mathrm{2}}}$ such that 
+$\tau_{{\mathrm{1}}}  \,\longrightarrow^*\,  \xi_{{\mathrm{1}}}$, $\tau_{{\mathrm{2}}}  \,\longrightarrow^*\,  \xi_{{\mathrm{2}}}$,
+we have $\xi_{{\mathrm{1}}}  \approx  \xi_{{\mathrm{2}}}$.
+
+$ \tau_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  ]}  \tau_{{\mathrm{2}}} $ holds if, for all $\delta$ compatible with
+$\Delta$, we have $ \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{1}}}  \approx^\downarrow  \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{2}}} $. 
+
+(We say that $\delta$ is \demph{compatible with} $\Delta$ if
+$ \cdot  \vdash^\text{tel}\,  \delta  \,\,:\,\,  \Delta $ and for every
+$\mathit{c}  \!:\!  \upsilon_{{\mathrm{1}}}  \sim  \upsilon_{{\mathrm{2}}}  \in  \Delta$ we have
+$ \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \upsilon_{{\mathrm{1}}}  \approx^\downarrow  \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \upsilon_{{\mathrm{2}}} $.)
+\end{definition}
+
+\TODO{Why is this a good definition? Step-indexing?}
+
+\begin{lemma} ~\\[-1em]
+\label{lem:foo}
+\begin{enumerate}[(a)]
+\item $ \systemfbsym{(}   \forall  \mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  .\,  \tau_{{\mathrm{1}}}   \systemfbsym{)}  \approx^\downarrow_{[  \Delta  ]}  \systemfbsym{(}   \forall  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  .\,  \tau_{{\mathrm{2}}}   \systemfbsym{)} $ if and only if
+$ \kappa_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  ]}  \kappa_{{\mathrm{2}}} $ and
+$ \tau_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  \systemfbsym{,}  \mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  \systemfbsym{,}  \mathit{c}  \!:\!  \mathit{a_{{\mathrm{1}}}}  \sim  \mathit{a_{{\mathrm{2}}}}  ]}  \tau_{{\mathrm{2}}} $.
+
+\item $ \systemfbsym{(}   \forall  \mathit{c_{{\mathrm{1}}}}  \!:\!  \varphi_{{\mathrm{1}}}  .\,  \tau_{{\mathrm{1}}}   \systemfbsym{)}  \approx^\downarrow_{[  \Delta  ]}  \systemfbsym{(}   \forall  \mathit{c_{{\mathrm{2}}}}  \!:\!  \varphi_{{\mathrm{2}}}  .\,  \tau_{{\mathrm{2}}}   \systemfbsym{)} $ if and only if
+$ \varphi_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  ]}  \varphi_{{\mathrm{2}}} $ and
+$ \tau_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  \systemfbsym{,}  \mathit{c_{{\mathrm{1}}}}  \!:\!  \varphi_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{c_{{\mathrm{2}}}}  \!:\!  \varphi_{{\mathrm{2}}}  ]}  \tau_{{\mathrm{2}}} $.
+
+\item $ \systemfbnt{H} \, \systemfbcomp{\tau_{\systemfbmv{i}}}{\systemfbmv{i}}  \approx^\downarrow_{[  \Delta  ]}  \systemfbnt{H} \, \systemfbcomp{\upsilon_{\systemfbmv{i}}}{\systemfbmv{i}} $ if and only if
+$ \tau_{\systemfbmv{i}}  \approx^\downarrow_{[  \Delta  ]}  \upsilon_{\systemfbmv{i}} $ for all $\systemfbmv{i}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{lemma}[Basic Lemma]
+\label{lem:basic}
+If $\Delta  \vdash  \gamma  \!:\!  \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}}$ then $ \tau_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  ]}  \tau_{{\mathrm{2}}} $.
+\end{lemma}
+
+\begin{proof}
+By structural induction on $\gamma$. In each case, we either show
+$ \tau_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  ]}  \tau_{{\mathrm{2}}} $ directly or suppose we are given some
+$\delta$ compatible with $\Delta$, and seek to show
+$ \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{1}}}  \approx^\downarrow  \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{2}}} $. 
+
+% and that
+% $\tau_{{\mathrm{1}}}  \,\longrightarrow^*\,  \xi_{{\mathrm{1}}}$, $\tau_{{\mathrm{2}}}  \,\longrightarrow^*\,  \xi_{{\mathrm{2}}}$ for value types
+% $\xi_{{\mathrm{1}}}$ and $\xi_{{\mathrm{2}}}$.
+
+\paragraph{Cases $ \langle  \tau  \rangle $, $\systemfbkw{sym} \, \gamma$ and $\gamma_{{\mathrm{1}}}  \systemfbsym{;}  \gamma_{{\mathrm{2}}}$.}
+These follow from the reflexivity, symmetry and transitivity of the
+$ \approx $ relation, which are straightforward to verify.
+
+\paragraph{Case $\gamma_{{\mathrm{1}}} \, \gamma_{{\mathrm{2}}}$.}
+
+\paragraph{Case $\forall \, \mathit{a_{{\mathrm{1}}}} \, \mathit{a_{{\mathrm{2}}}} \, \mathit{c} \, \eta  \systemfbsym{.}  \gamma.$}
+We have $\tau_{{\mathrm{1}}} \, \!=\! \,  \forall  \mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  .\,  \tau'_{{\mathrm{1}}} $ and
+$\tau_{{\mathrm{2}}} \, \!=\! \,  \forall  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  .\,  \tau'_{{\mathrm{2}}} $. By Lemma~\ref{lem:foo}.(a), we
+have to show $ \kappa_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  ]}  \kappa_{{\mathrm{2}}} $ and
+$ \tau'_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  \systemfbsym{,}  \mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  \systemfbsym{,}  \mathit{c}  \!:\!  \mathit{a_{{\mathrm{1}}}}  \sim  \mathit{a_{{\mathrm{2}}}}  ]}  \tau'_{{\mathrm{2}}} $,
+which follow immediately by induction on $\eta$ and $\gamma$
+respectively.
+
+%% For the latter, given any
+%% closed telescope $\delta'$ compatible with
+%% $\mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  \systemfbsym{,}  \mathit{c}  \!:\!  \mathit{a_{{\mathrm{1}}}}  \sim  \mathit{a_{{\mathrm{2}}}}$, the telescope
+%% $\delta  \systemfbsym{,}  \delta'$ is compatible with
+%% $\Delta  \systemfbsym{,}  \mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  \systemfbsym{,}  \mathit{c}  \!:\!  \mathit{a_{{\mathrm{1}}}}  \sim  \mathit{a_{{\mathrm{2}}}}$ and hence the result follows
+%% by induction.
+
+\paragraph{Case $\forall \, \mathit{c_{{\mathrm{1}}}} \, \mathit{c_{{\mathrm{2}}}} \, \eta  \systemfbsym{.}  \gamma.$}
+We have $\tau_{{\mathrm{1}}} \, \!=\! \,  \forall  \mathit{c_{{\mathrm{1}}}}  \!:\!  \varphi_{{\mathrm{1}}}  .\,  \tau'_{{\mathrm{1}}} $ and
+$\tau_{{\mathrm{2}}} \, \!=\! \,  \forall  \mathit{c_{{\mathrm{2}}}}  \!:\!  \varphi_{{\mathrm{2}}}  .\,  \tau'_{{\mathrm{2}}} $. By Lemma~\ref{lem:foo}.(b), we
+have to show $ \varphi_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  ]}  \varphi_{{\mathrm{2}}} $ and
+$ \tau'_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  \systemfbsym{,}  \mathit{c_{{\mathrm{1}}}}  \!:\!  \varphi_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{c_{{\mathrm{2}}}}  \!:\!  \varphi_{{\mathrm{2}}}  ]}  \tau'_{{\mathrm{2}}} $,
+which follow immediately by induction on $\eta$ and $\gamma$
+respectively.
+
+\paragraph{Case $\gamma  \triangleright  \gamma'$.}
+
+\paragraph{Case $\mathit{c}$.}
+By assumption, $\delta$ is compatible with $\Delta$ and
+$\mathit{c}  \!:\!  \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}}  \in  \Delta$ so $ \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{1}}}  \approx^\downarrow  \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{2}}} $. 
+
+\paragraph{Case $\systemfbmv{C} \, \delta'$.}
+%% \TODO{Need good axioms so this works. Can we avoid defining computational behaviour of type
+%% families so precisely, and just using the assumption of confluence?}
+%% Here $\tau_{{\mathrm{1}}} \, \!=\! \, \systemfbmv{F} \, \systemfbcomp{\upsilon_{\systemfbmv{i}}}{\systemfbmv{i}}$, 
+%% $\systemfbmv{C}  \!:\! \, \forall \, \Delta'  \systemfbsym{.}  \systemfbmv{F} \, \systemfbcomp{\upsilon'_{\systemfbmv{i}}}{\systemfbmv{i}}  \sim  \tau'$
+%% and $\delta'$ is such that
+%% $\upsilon_{\systemfbmv{i}} \, \!=\! \, \systemfbsym{[}  \delta'  \systemfbsym{/}  \Delta'  \systemfbsym{]}  \upsilon'_{\systemfbmv{i}}$ and
+%% $\tau_{{\mathrm{2}}} \, \!=\! \, \systemfbsym{[}  \delta'  \systemfbsym{/}  \Delta'  \systemfbsym{]}  \tau'$. Now
+%% $\systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \systemfbmv{F} \, \systemfbcomp{\upsilon_{\systemfbmv{i}}}{\systemfbmv{i}} \, \!=\! \, \systemfbmv{F} \, \systemfbcomp{\systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \upsilon_{\systemfbmv{i}}}{\systemfbmv{i}}$
+%% which steps to $\systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \systemfbsym{[}  \delta'  \systemfbsym{/}  \Delta'  \systemfbsym{]}  \tau'$.
+
+Here $\systemfbmv{C}  \!:\! \, \forall \, \Gamma  \systemfbsym{.}  \upsilon_{{\mathrm{1}}}  \sim  \upsilon_{{\mathrm{2}}}$ and $\delta'$ is such that
+$\tau_{{\mathrm{1}}} \, \!=\! \, \systemfbsym{[}  \delta'  \systemfbsym{/}  \Gamma  \systemfbsym{]}  \upsilon_{{\mathrm{1}}}$, $\tau_{{\mathrm{2}}} \, \!=\! \, \systemfbsym{[}  \delta'  \systemfbsym{/}  \Gamma  \systemfbsym{]}  \upsilon_{{\mathrm{2}}}$. 
+Suppose $\systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{1}}}  \,\longrightarrow^*\,  \xi_{{\mathrm{1}}}$
+and $\systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{2}}}  \,\longrightarrow^*\,  \xi_{{\mathrm{2}}}$.  Note that
+$\systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{1}}} \, \!=\! \, \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \systemfbsym{[}  \delta'  \systemfbsym{/}  \Gamma  \systemfbsym{]}  \upsilon_{{\mathrm{1}}}$ and hence it can
+step directly to $\systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \systemfbsym{[}  \delta'  \systemfbsym{/}  \Gamma  \systemfbsym{]}  \upsilon_{{\mathrm{2}}} \, \!=\! \, \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{2}}}$
+by $\systemfbmv{C}$. Now confluence implies $\xi_{{\mathrm{1}}} \, \!=\! \, \xi_{{\mathrm{2}}}$.
+\TODO{Confluence of this relation is too strong!}
+
+\paragraph{Case $ \systemfbkw{nth}^{ 1 }\,  \gamma $
+where $ \Delta  \vdash^\text{ev}  \gamma  :  \systemfbsym{(}   \forall  \mathit{a_{{\mathrm{1}}}}  \!:\!  \tau_{{\mathrm{1}}}  .\,  \tau'_{{\mathrm{1}}}   \systemfbsym{)}  \sim  \systemfbsym{(}   \forall  \mathit{a_{{\mathrm{2}}}}  \!:\!  \tau_{{\mathrm{2}}}  .\,  \tau'_{{\mathrm{2}}}   \systemfbsym{)} $.}
+By induction on $\gamma$ we have
+$ \systemfbsym{(}   \forall  \mathit{a_{{\mathrm{1}}}}  \!:\!  \tau_{{\mathrm{1}}}  .\,  \tau'_{{\mathrm{1}}}   \systemfbsym{)}  \approx^\downarrow_{[  \Delta  ]}  \systemfbsym{(}   \forall  \mathit{a_{{\mathrm{2}}}}  \!:\!  \tau_{{\mathrm{2}}}  .\,  \tau'_{{\mathrm{2}}}   \systemfbsym{)} $, so
+$ \tau_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  ]}  \tau_{{\mathrm{2}}} $ by Lemma~\ref{lem:foo}.(a).
+
+\paragraph{Case $ \systemfbkw{nth}^{ 1 }\,  \gamma $
+where $ \Delta  \vdash^\text{ev}  \gamma  :  \systemfbsym{(}   \forall  \mathit{c_{{\mathrm{1}}}}  \!:\!  \tau_{{\mathrm{1}}}  .\,  \tau'_{{\mathrm{1}}}   \systemfbsym{)}  \sim  \systemfbsym{(}   \forall  \mathit{c_{{\mathrm{2}}}}  \!:\!  \tau_{{\mathrm{2}}}  .\,  \tau'_{{\mathrm{2}}}   \systemfbsym{)} $.}
+By induction on $\gamma$ we have
+$ \systemfbsym{(}   \forall  \mathit{c_{{\mathrm{1}}}}  \!:\!  \tau_{{\mathrm{1}}}  .\,  \tau'_{{\mathrm{1}}}   \systemfbsym{)}  \approx^\downarrow_{[  \Delta  ]}  \systemfbsym{(}   \forall  \mathit{c_{{\mathrm{2}}}}  \!:\!  \tau_{{\mathrm{2}}}  .\,  \tau'_{{\mathrm{2}}}   \systemfbsym{)} $, so
+$ \tau_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  ]}  \tau_{{\mathrm{2}}} $ by Lemma~\ref{lem:foo}.(b).
+
+\paragraph{Case $ \systemfbkw{nth}^{ \systemfbmv{i} }\,  \gamma $
+where $\Delta  \vdash  \gamma  \!:\!  \systemfbnt{H} \, \systemfbcomp{\upsilon_{\systemfbmv{j}}}{\systemfbmv{j}}  \sim  \systemfbnt{H} \, \systemfbcomp{\upsilon'_{\systemfbmv{j}}}{\systemfbmv{j}}$.}
+Here $\tau_{{\mathrm{1}}} \, \!=\! \, \upsilon_{\systemfbmv{i}}$ and $\tau_{{\mathrm{2}}} \, \!=\! \, \upsilon'_{\systemfbmv{i}}$ for some $\systemfbmv{i}$.
+By induction on $\gamma$ we have
+$ \systemfbnt{H} \, \systemfbcomp{\upsilon_{\systemfbmv{j}}}{\systemfbmv{j}}  \approx^\downarrow_{[  \Delta  ]}  \systemfbnt{H} \, \systemfbcomp{\upsilon'_{\systemfbmv{j}}}{\systemfbmv{j}} $ and
+hence $ \upsilon_{\systemfbmv{i}}  \approx^\downarrow_{[  \Delta  ]}  \upsilon'_{\systemfbmv{i}} $ by Lemma~\ref{lem:foo}.(c).
+
+\paragraph{Case $\gamma  \systemfbsym{@(}  \gamma_{{\mathrm{1}}}  \systemfbsym{,}  \gamma_{{\mathrm{2}}}  \systemfbsym{)}$.}
+Here $\tau_{{\mathrm{1}}} \, \!=\! \, \systemfbsym{[}  \gamma_{{\mathrm{1}}}  \systemfbsym{/}  \mathit{c_{{\mathrm{1}}}}  \systemfbsym{]} \, \tau'_{{\mathrm{1}}}$, $\tau_{{\mathrm{2}}} \, \!=\! \, \systemfbsym{[}  \gamma_{{\mathrm{2}}}  \systemfbsym{/}  \mathit{c_{{\mathrm{2}}}}  \systemfbsym{]} \, \tau'_{{\mathrm{2}}}$ and
+$ \systemfbsym{(}   \forall  \mathit{c_{{\mathrm{1}}}}  \!:\!  \varphi_{{\mathrm{1}}}  .\,  \tau'_{{\mathrm{1}}}   \systemfbsym{)}  \approx^\downarrow_{[  \Delta  ]}  \systemfbsym{(}   \forall  \mathit{c_{{\mathrm{2}}}}  \!:\!  \varphi_{{\mathrm{2}}}  .\,  \tau'_{{\mathrm{2}}}   \systemfbsym{)} $ by
+induction on $\gamma$. Then
+$ \tau'_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  \systemfbsym{,}  \mathit{c_{{\mathrm{1}}}}  \!:\!  \varphi_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{c_{{\mathrm{2}}}}  \!:\!  \varphi_{{\mathrm{2}}}  ]}  \tau'_{{\mathrm{2}}} $ by
+Lemma~\ref{lem:foo}.(b) and $\delta  \systemfbsym{,}  \gamma_{{\mathrm{1}}}  \systemfbsym{,}  \gamma_{{\mathrm{2}}}$ is compatible with
+$\Delta  \systemfbsym{,}  \mathit{c_{{\mathrm{1}}}}  \!:\!  \varphi_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{c_{{\mathrm{2}}}}  \!:\!  \varphi_{{\mathrm{2}}}$ so
+$ \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \systemfbsym{[}  \gamma_{{\mathrm{1}}}  \systemfbsym{/}  \mathit{c_{{\mathrm{1}}}}  \systemfbsym{]} \, \tau'  \approx^\downarrow  \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \systemfbsym{[}  \gamma_{{\mathrm{2}}}  \systemfbsym{/}  \mathit{c_{{\mathrm{2}}}}  \systemfbsym{]} \, \tau'_{{\mathrm{2}}} $
+and hence
+$ \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{1}}}  \approx^\downarrow  \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{2}}} $ as required.
+
+\paragraph{Case $\gamma  \systemfbsym{@}  \gamma'$.}
+Here $\tau_{{\mathrm{1}}} \, \!=\! \, \systemfbsym{[}  \upsilon_{{\mathrm{1}}}  \systemfbsym{/}  \mathit{a_{{\mathrm{1}}}}  \systemfbsym{]} \, \tau'_{{\mathrm{1}}}$, $\tau_{{\mathrm{2}}} \, \!=\! \, \systemfbsym{[}  \upsilon_{{\mathrm{2}}}  \systemfbsym{/}  \mathit{a_{{\mathrm{2}}}}  \systemfbsym{]} \, \tau'_{{\mathrm{2}}}$ and
+$ \systemfbsym{(}   \forall  \mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  .\,  \tau'_{{\mathrm{1}}}   \systemfbsym{)}  \approx^\downarrow_{[  \Delta  ]}  \systemfbsym{(}   \forall  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  .\,  \tau'_{{\mathrm{2}}}   \systemfbsym{)} $ by
+induction on $\gamma$. Then
+$ \tau'_{{\mathrm{1}}}  \approx^\downarrow_{[  \Delta  \systemfbsym{,}  \mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  \systemfbsym{,}  \mathit{c}  \!:\!  \mathit{a_{{\mathrm{1}}}}  \sim  \mathit{a_{{\mathrm{2}}}}  ]}  \tau'_{{\mathrm{2}}} $
+by Lemma~\ref{lem:foo}.(a) and $\delta  \systemfbsym{,}  \upsilon_{{\mathrm{1}}} \, \,  \systemfbsym{,}  \upsilon_{{\mathrm{2}}}  \systemfbsym{,}  \gamma'$
+is compatible with $\Delta  \systemfbsym{,}  \mathit{a_{{\mathrm{1}}}}  \!:\!  \kappa_{{\mathrm{1}}}  \systemfbsym{,}  \mathit{a_{{\mathrm{2}}}}  \!:\!  \kappa_{{\mathrm{2}}}  \systemfbsym{,}  \mathit{c}  \!:\!  \mathit{a_{{\mathrm{1}}}}  \sim  \mathit{a_{{\mathrm{2}}}}$
+by induction on $\gamma'$, so
+$ \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \systemfbsym{[}  \upsilon_{{\mathrm{1}}}  \systemfbsym{/}  \mathit{a_{{\mathrm{1}}}}  \systemfbsym{]} \, \tau'_{{\mathrm{1}}}  \approx^\downarrow  \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \systemfbsym{[}  \upsilon_{{\mathrm{2}}}  \systemfbsym{/}  \mathit{a_{{\mathrm{2}}}}  \systemfbsym{]} \, \tau'_{{\mathrm{2}}} $
+and hence
+$ \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{1}}}  \approx^\downarrow  \systemfbsym{[}  \delta  \systemfbsym{/}  \Delta  \systemfbsym{]}  \tau_{{\mathrm{2}}} $.
+
+\end{proof}
+
+
+Theorem~\ref{thm:consistency} now follows immediately from the special
+case of Lemma~\ref{lem:basic} where $\Gamma$ is empty, since
+$\xi_{{\mathrm{1}}}  \approx  \xi_{{\mathrm{2}}}$ implies $\xi_{{\mathrm{1}}}$ and $\xi_{{\mathrm{2}}}$ have the
+same head constructor.
+
+
+
+
+\begin{figure}
+\systemfbgrammartabular{
+\systemfbGam\systemfbinterrule
+\systemfbPsi\systemfbinterrule
+\systemfbtybnd\systemfbinterrule
+\systemfbbnd\systemfbinterrule
+\systemfbSig\systemfbinterrule
+\systemfbentXXSig\systemfbinterrule
+\systemfbH\systemfbinterrule
+\systemfbw\systemfbinterrule
+\systemfbtau\systemfbinterrule
+\systemfbgam\systemfbinterrule
+\systemfbe\systemfbinterrule
+\systemfbpat\systemfbafterlastrule
+}
+\caption{Grammar}
+\end{figure}
+
+
+\begin{figure}
+\begin{spacing}{2.5}
+\systemfbdefnctx{} \\[1.5em]
+\systemfbdefnsig{}
+\end{spacing}
+\caption{Well-formed contexts and signatures}
+\end{figure}
+
+
+\begin{figure}
+\begin{spacing}{2.5}
+\systemfbdefntype{}
+\end{spacing}
+\caption{Well-kinded types}
+\end{figure}
+
+\begin{figure}
+\begin{spacing}{2.5}
+\systemfbdefnev{}
+\end{spacing}
+\caption{Well-typed coercions}
+\label{fig:coercion-typing}
+\end{figure}
+
+\begin{figure}
+\begin{spacing}{2.5}
+\systemfbdefnexpr{} \\[1.5em]
+\systemfbdefnpat{}
+\end{spacing}
+\caption{Well-typed terms}
+\end{figure}
+
+
+\begin{figure}
+\begin{spacing}{2.5}
+\systemfbdefntel{} \\[1.5em]
+\systemfbdefneqXXtel{} \\[1.5em]
+\systemfbdefneqXXdel{}
+\end{spacing}
+\caption{Telescopes}
+\end{figure}
+
+
+\begin{figure}
+\systemfbgrammartabular{
+\systemfbE\systemfbinterrule
+\systemfbval\systemfbafterlastrule
+} \\[1.5em]
+
+\ottoneperline
+\ottunsquish
+\systemfbdefnstep{}
+\caption{Operational semantics}
+\end{figure}
+
+\begin{figure}
+\systemfbdefnlift{} \\[1.5em]
+\systemfbdefnliftTel{}
+\caption{Lifting}
+\end{figure}
+
+
+\end{document}

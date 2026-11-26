@@ -1,0 +1,1585 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+
+
+\renewcommand{\ottaltcurrentprefix}{inch}
+
+\chapter{The \inch\ language: adding dependent types to Haskell}
+\label{chap:inch}
+
+Modern Haskell's poorly-concealed support for dependent types is
+increasingly being used to obtain correctness guarantees for Haskell
+programs \citep{mcbride2002:faking-it}.  From the ubiquitous vectors,
+to well-scoped $\lambda$-terms and more exotic examples, dependent
+types allow programmers to express their intentions more precisely.
+However, many of these experiments are testaments to the versatility
+of generalised algebraic datatypes, multi-parameter type classes,
+functional dependencies and type families, rather than practical
+programming techniques.  In particular, working with type-level
+numbers and teaching arithmetic to a compiler is a complex,
+inefficient business; the syntax is ugly, error messages are
+convoluted and typechecking is sometimes difficult to predict.
+
+Wouldn't it be nicer if we could write programs like the following?
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{23}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Vec}\mathbin{::}\mathbin{*}\to \mathbb{N} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{Nil}{}\<[13]%
+\>[13]{}\mathbin{::}\mathsf{Vec}\;\variable{a}\;\mathsf{Zero}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{Cons}{}\<[13]%
+\>[13]{}\mathbin{::}\variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}\to \mathsf{Vec}\;\variable{a}\;(\mathsf{Suc}\;\variable{n}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{append}\mathbin{::}\mathsf{Vec}\;\variable{a}\;\variable{m}\to \mathsf{Vec}\;\variable{a}\;\variable{n}\to \mathsf{Vec}\;\variable{a}\;(\variable{m}\mathbin{+}\variable{n}){}\<[E]%
+\\
+\>[3]{}\Varid{append}\;\mathsf{Nil}\;{}\<[23]%
+\>[23]{}\variable{ys}\mathrel{=}\variable{ys}{}\<[E]%
+\\
+\>[3]{}\Varid{append}\;(\mathsf{Cons}\;\variable{x}\;\variable{xs})\;{}\<[23]%
+\>[23]{}\variable{ys}\mathrel{=}\mathsf{Cons}\;\variable{x}\;(\Varid{append}\;\variable{xs}\;\variable{ys}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{replicate}\mathbin{::}\Pi \;(\variable{n}\mathbin{::}\mathbb{N} )\to \variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{replicate}\;\mathsf{Zero}\;{}\<[22]%
+\>[22]{}\anonymous {}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{Nil}{}\<[E]%
+\\
+\>[3]{}\Varid{replicate}\;(\mathsf{Suc}\;\variable{n})\;{}\<[22]%
+\>[22]{}\variable{x}{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{Cons}\;\variable{x}\;(\Varid{replicate}\;\variable{n}\;\variable{x}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \inch\ language presented in this part extends Haskell with
+dependent functions ($\Pi$-types), promoted datatypes (including the
+integers), type-level arithmetic operations and integer constraints.
+This is not just an attempt to turn Haskell into \Agda\ or similar
+full-spectrum dependently typed languages.  A clear account of the
+phase distinction and the operational behaviour of programs is needed.
+Working in a weaker system enables more powerful type inference.
+Moreover, the equational theory of arithmetic is not just
+$\beta$-reduction: programming with dependent types can be made easier
+by automatically solving constraints that depend on algebraic
+properties (such as the commutativity of addition).
+
+This chapter consists of an overview of related systems (including
+those based on current features of GHC) and an informal introduction
+to the syntax and features of \inch\ by means of examples.  Following
+this introduction to the high-level language, I will define a
+corresponding language of \evidence\ in Chapter~\ref{chap:evidence}.
+Typechecking the \evidence\ language is straightforward, and it is
+suitable as an intermediate language during compilation.  It is very
+explicit (for example, all type abstractions and applications must be
+present in the syntax), so information omitted from \inch\ programs
+must be inferred when producing the corresponding \evidence\ program.
+This translation, called elaboration, is the focus of
+Chapter~\ref{chap:elaboration}.  I will demonstrate larger examples of
+the use of \inch\ in Chapter~\ref{chap:applications}.
+
+The description of elaboration develops the approach to the
+\hindleymilner\ system studied in Chapter~\ref{chap:milner}.  I will
+not study constraint solving in detail, but the unification algorithm
+for abelian groups in Chapter~\ref{chap:units} and the higher-order
+unification algorithm in Chapter~\ref{chap:miller} demonstrate the
+basic ideas.
+
+
+\section{Related work}
+\label{sec:inch:related-work}
+
+No idea exists in a vacuum.  In this section, I will summarise the
+ideas and predecessor systems on which \inch\ is based, including the
+current state of Haskell as implemented in GHC, and more distantly
+related work.  In the following section, I will lay out the key
+features of \inch, comparing it to these systems as I do so.
+
+
+\subsection{Full-spectrum dependently typed languages}
+\label{subsec:inch:full-spectrum}
+
+In full-spectrum dependently typed languages such as
+\Agda\ \citep{norell2007}, based on \MLTT\ 
+\citep{nordstrom1990:programming-mltt}, arbitrary terms can be used to
+index types.  Numbers can be modelled as an inductive datatype and
+mathematical operations defined on them by recursion.  The type theory
+can be used to prove equations needed to make a program type check.
+There are no limitations on the form of numeric expressions (to linear
+functions or polynomials, for example), since the only automatic
+constraint solving arises from computation ($\beta$-reduction) when
+checking definitional equality.
+
+Suppose we have the following standard definitions (in \Agda\ syntax):
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{10}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathbb{N} \mathbin{:}\mathsf{Set}\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Zero}{}\<[11]%
+\>[11]{}\mathbin{:}\mathbb{N} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Suc}{}\<[11]%
+\>[11]{}\mathbin{:}\mathbb{N} \to \mathbb{N} {}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\_\!\mathbin{+}\!\_\mathbin{:}\mathbb{N} \to \mathbb{N} \to \mathbb{N} {}\<[E]%
+\\
+\>[3]{}\mathsf{Zero}{}\<[10]%
+\>[10]{}\mathbin{+}\variable{n}\mathrel{=}\variable{n}{}\<[E]%
+\\
+\>[3]{}\mathsf{Suc}\;\variable{m}{}\<[10]%
+\>[10]{}\mathbin{+}\variable{n}\mathrel{=}\mathsf{Suc}\;(\variable{m}\mathbin{+}\variable{n}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{data}\;\mathsf{Vec}\;(\mathsf{A}\mathbin{:}\mathsf{Set})\mathbin{:}\mathbb{N} \to \mathsf{Set}\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Nil}{}\<[11]%
+\>[11]{}\mathbin{:}\mathsf{Vec}\;\mathsf{A}\;\mathsf{Zero}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Cons}{}\<[11]%
+\>[11]{}\mathbin{:}\forall\! \;\{\mskip1.5mu \variable{n}\mskip1.5mu\}\to \mathsf{A}\to \mathsf{Vec}\;\mathsf{A}\;\variable{n}\to \mathsf{Vec}\;\mathsf{A}\;(\mathsf{Suc}\;\variable{n}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Vector concatenation is easily defined by recursion on the first
+argument, because the \ensuremath{\mathbin{+}} function is also recursive on its first
+argument:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\_\!\plus \!\_\mathbin{:}\forall\! \;\{\mskip1.5mu \mathsf{A}\;\variable{m}\;\variable{n}\mskip1.5mu\}\to \mathsf{Vec}\;\mathsf{A}\;\variable{m}\to \mathsf{Vec}\;\mathsf{A}\;\variable{n}\to \mathsf{Vec}\;\mathsf{A}\;(\variable{m}\mathbin{+}\variable{n}){}\<[E]%
+\\
+\>[3]{}\mathsf{Nil}{}\<[14]%
+\>[14]{}\plus \variable{ys}\mathrel{=}\variable{ys}{}\<[E]%
+\\
+\>[3]{}\mathsf{Cons}\;\variable{x}\;\variable{xs}{}\<[14]%
+\>[14]{}\plus \variable{ys}\mathrel{=}\mathsf{Cons}\;\variable{x}\;(\variable{xs}\plus \variable{ys}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+However, defining vector reverse is trickier, because \ensuremath{\mathbin{+}} does not
+reduce if its first argument is neutral and its second is
+canonical.  Consider the following:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{reverse}\mathbin{:}\forall\! \;\{\mskip1.5mu \mathsf{A}\;\variable{m}\mskip1.5mu\}\to \mathsf{Vec}\;\mathsf{A}\;\variable{m}\to \mathsf{Vec}\;\mathsf{A}\;\variable{m}{}\<[E]%
+\\
+\>[3]{}\Varid{reverse}\;\variable{xs}\mathrel{=}\ident{help}\;\variable{xs}\;\mathsf{Nil}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\mathbin{:}\forall\! \;\{\mskip1.5mu \mathsf{A}\;\variable{m}\;\variable{n}\mskip1.5mu\}\to \mathsf{Vec}\;\mathsf{A}\;\variable{m}\to \mathsf{Vec}\;\mathsf{A}\;\variable{n}\to \mathsf{Vec}\;\mathsf{A}\;(\variable{m}\mathbin{+}\variable{n}){}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\mathsf{Nil}\;{}\<[25]%
+\>[25]{}\variable{ys}\mathrel{=}\variable{ys}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;(\mathsf{Cons}\;\variable{x}\;\variable{xs})\;{}\<[25]%
+\>[25]{}\variable{ys}\mathrel{=}\ident{help}\;\variable{xs}\;(\mathsf{Cons}\;\variable{x}\;\variable{ys}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The definition of \ensuremath{\Varid{reverse}} is not accepted, because \ensuremath{\variable{m}\mathbin{+}\mathsf{Zero}\not\equiv \variable{m}},
+and the second line of \ensuremath{\ident{help}} is not accepted, because
+\ensuremath{\variable{m}\mathbin{+}\mathsf{Suc}\;\variable{n}\not\equiv \mathsf{Suc}\;(\variable{m}\mathbin{+}\variable{n})}.  Instead, the user must insert
+explicit appeals to a proof of the commutativity of \ensuremath{\mathbin{+}}.  The
+equational theory of addition is not merely given by a recursive
+definition!
+
+In general, the user may need to prove many properties of the
+mathematical operators they have defined. There has been some work on
+automating this, particularly via tactics in the interactive theorem
+prover \Coq\ \citep{gregoire2005:coq}, but integrating this with
+programming can be difficult.
+
+\clearpage
+\subsection{Dependent ML}
+
+\citet{xi1998:thesis,xi2007} describes \define{Dependent ML} (\DML), a
+conservative extension of \ML\ that supports \quo{a restricted form of
+  dependent types.}  Formally, \DML\ is a language schema
+parameterised on a constraint domain $\Lang$ from which type indices
+are drawn.  Type checking is reduced to constraint solving in $\Lang$.
+Instantiating $\Lang$ with a language of arithmetic expressions
+results in a system for type-level numbers, but other choices are
+possible, such as the theory of free algebraic terms.
+\citet{xi1998:eliminating} demonstrate one application of dependent
+numeric types: the safe elimination of runtime array-bounds checks.
+
+The development of \DML\ lead Xi and coworkers to design the
+\define{Applied Type System} (\ATS) framework \citep{xi2003:ats} and
+the \ATSlang\ language \citep{chen2006}.
+
+\DependentML\ is a major inspiration for this work, but extending
+Haskell with dependent types and type-level numbers requires more than
+adapting Xi's work to another syntax.  While \DML\ extends \ML\ with a
+fixed domain of indices and constraints, I show how extensions to the
+\Haskell\ kind system allow indexing by arbitrary type-level
+expressions, and I focus on the introduction on $\Pi$-types, which are
+not supported by \DML.
+
+One feature of \DML\ that is absent from \inch\ is support for
+effects.  Since \Haskell\ is more-or-less a pure language, with
+effects encapsulated in the \ensuremath{\mathsf{IO}} monad, there is no need for specific
+consideration of effects in the type system, nor for the value
+restriction.  I will not discuss effects further in this thesis.
+
+
+\subsection{Generalised algebraic datatypes}
+\label{subsec:inch:gadts}
+
+Unlike normal algebraic datatypes, \define{generalised algebraic
+  datatypes} (GADTs) allow the return types of data constructors to
+specialise the indices of the datatype, by imposing additional
+equality constraints that must be satisfied on construction and become
+available through pattern-matching.  Thus they are a kind of inductive
+family indexed by type-level expressions.  By defining suitable type
+constructors, numerically indexed types can be approximated, for
+example:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{ZeroType}{}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{SucType}\mathbin{::}\mathbin{*}\to \mathbin{*}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{data}\;\mathsf{VecGADT}\mathbin{::}\mathbin{*}\to \mathbin{*}\to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{NilGADT}{}\<[15]%
+\>[15]{}\mathbin{::}\mathsf{VecGADT}\;\variable{a}\;\mathsf{ZeroType}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{ConsGADT}{}\<[15]%
+\>[15]{}\mathbin{::}\variable{a}\to \mathsf{VecGADT}\;\variable{a}\;\variable{n}\to \mathsf{VecGADT}\;\variable{a}\;(\mathsf{SucType}\;\variable{n}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \define{GADT translation} replaces each expression in an index of
+the result type with a variable, and imposes an equality constraint
+between the variable and the original expression.  This gives:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{32}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{36}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathsf{NilGADT}{}\<[13]%
+\>[13]{}\mathbin{::}\forall\! \;\variable{a}\;\variable{m}\,.\, \variable{m}\,\sim\, \mathsf{ZeroType}\Rightarrow \mathsf{VecGADT}\;\variable{a}\;\variable{m}{}\<[E]%
+\\
+\>[3]{}\mathsf{ConsGADT}{}\<[13]%
+\>[13]{}\mathbin{::}\forall\! \;\variable{a}\;\variable{m}\;\variable{n}\,.\, {}\<[32]%
+\>[32]{}\variable{m}\,\sim\, \mathsf{SucType}\;\variable{n}\Rightarrow {}\<[E]%
+\\
+\>[32]{}\hsindent{4}{}\<[36]%
+\>[36]{}\variable{a}\to \mathsf{VecGADT}\;\variable{a}\;\variable{n}\to \mathsf{VecGADT}\;\variable{a}\;\variable{m}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The idea for GADTs dates back to a draft by
+\citet{augustsson1994:silly}, although the closely related
+\remph{inductive families} \citep{dybjer1994:inductive} have a much
+longer history in the dependent types community.  A variety of names
+have arisen for essentially the same concept.  Early theoretical
+treatments of GADTs were given by \citet{xi2003:guarded} (under the
+name \remph{guarded recursive datatypes}) and
+\citet{cheney2003:phantom} (as \remph{first-class phantom types}).
+They were later studied by \citet{sheard2008:equality} (as
+\remph{equality-qualified types}), \citet{simonet2007:gadts} (as
+\remph{guarded algebraic datatypes}) and
+\citet{peytonjones2006:gadts} who christened them GADTs. Much
+subsequent work has gone in to finding good type inference algorithms,
+especially in the presence of other advanced type system features, and
+they are well-supported in recent versions of GHC.
+
+Moving beyond the free algebraic equational theory of type
+constructors, the \define{associated type families}
+\citep{chakravarty2005:assoc-types} extension to GHC allows type-level
+functions to be defined. For example, addition can be given thus:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{29}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{34}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathkw{family}\;\variable{m}\mathbin{+}\variable{n}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathkw{instance}\;{}\<[18]%
+\>[18]{}\mathsf{ZeroType}{}\<[29]%
+\>[29]{}\mathbin{+}\variable{n}{}\<[34]%
+\>[34]{}\mathrel{=}\variable{n}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathkw{instance}\;{}\<[18]%
+\>[18]{}\mathsf{SucType}\;\variable{m}{}\<[29]%
+\>[29]{}\mathbin{+}\variable{n}{}\<[34]%
+\>[34]{}\mathrel{=}\mathsf{SucType}\;(\variable{m}\mathbin{+}\variable{n}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+A similar approach is possible using multi-parameter type classes and
+functional dependencies \citep{jones2000:fundeps}.  In both cases,
+however, the type-level programming is effectively untyped (as all
+types have kind \ensuremath{\mathbin{*}}).  There is nothing to stop one forming the type
+\ensuremath{\mathbb{Z} \mathbin{+}\mathsf{Bool}}, or even declaring such nonsense as
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathkw{instance}\;\mathbb{Z} \mathbin{+}\mathsf{Bool}\mathrel{=}\mathbb{Z} {}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Haskell libraries}
+
+\citet{mcbride2002:faking-it} showed that \scare{faking it} is a viable
+technique for simulating numeric dependent types in Haskell, including
+type-safe vector operations and matrix multiplication.  Subsequently,
+there have been numerous implementations of type-level numbers as
+libraries using existing features of Haskell.  The Hackage repository
+includes the packages \hackage{sized-types}, \hackage{type-level},
+\hackage{type-level-numbers}, \hackage{type-level-natural-number},
+\hackage{numtype} and undoubtedly some with more equivocal names!
+\citet{kiselyov2005:number} discusses several possible encodings
+including a particularly ingenious decimal representation, and manages
+to get a long way without using any extensions to Haskell 98.
+
+Many of these libraries have arisen in response to the need for
+type-level numbers in a particular application.  For example, the
+\hackage{sized-types} library is part of Kansas Lava
+\citep{gill2009:kansas-lava}, a DSL for hardware description.  The
+ForSyDe project \citep{acosta2008:forsyde} uses fixed-size vectors as
+part of a DSL for modelling computation using signals and processes.
+\citet{eaton2006:linear-algebra} describes a linear algebra library
+that provides static guarantees about the dimensions of vectors and
+matrices, ensuring compatibility when they are multiplied.
+
+Impressive as these libraries are, they are all hampered by the
+limitations imposed by the language, in such areas as syntax, type
+inference and clarity of error messages.  Better language support for
+type-level data would make it possible to move beyond these
+limitations and produce a more user-friendly system.
+
+
+\subsection{GHC \TypeNats}
+
+Recently, \citet{diatchki:typenats} has developed an extension to GHC
+that supports type-level natural numbers, adding a new kind \ensuremath{\typeCon{Nat} }.
+The choice of natural numbers rather than integers is motivated by the
+intended applications, such as measuring the sizes of datatypes, but
+there is no fundamental reason why the alternative choice could not be
+made.  Of course, natural numbers are easily recovered from integers
+and an inequality constraint, but the reverse is not so easy.
+
+Work is underway to support arithmetic operations on natural numbers,
+including addition, multiplication and exponentiation.  The plan is
+for them to be described by type families that trigger special
+behaviour in GHC's constraint solver \citep{vytiniotis2011:outsidein}.
+
+
+\section{Features of \inch}
+\label{sec:inch:features}
+
+Having described the giants on whose shoulders I am standing, I now
+give an overview of the \inch\ language and compare it to its
+predecessors.  The reader may wish to consult
+Chapter~\ref{chap:applications} alongside this section, for more
+extensive examples of the use of some of these features.
+
+
+\subsection{Down with kinds}
+
+The Haskell kind system has been expanding for some time.  From
+including just the kind \ensuremath{\mathbin{*}} and function spaces, it has grown to
+encompass \scare{promoted} datatypes and kind polymorphism, as
+described by \citet{yorgey2012:promotion}.  Promotion allows arbitrary
+algebraic datatypes to be used as kinds.  For example,
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\typeCon{Nat} \mathrel{=}\mathsf{Zero}\mid \mathsf{Suc}\;\typeCon{Nat} {}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+allows \ensuremath{\typeCon{Nat} } to be used as a kind, and its constructors to be used
+as types, as in:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Vec}\mathbin{::}\mathbin{*}\to \typeCon{Nat} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Nil}{}\<[11]%
+\>[11]{}\mathbin{::}\mathsf{Vec}\;\variable{a}\;\mathsf{Zero}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Cons}{}\<[11]%
+\>[11]{}\mathbin{::}\variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}\to \mathsf{Vec}\;\variable{a}\;(\mathsf{Suc}\;\variable{n}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+This is a significant improvement on the essentially untyped
+type-level programming that is otherwise required with GADTs.
+However, the class of types that can be promoted is somewhat limited.
+In particular, GADTs cannot themselves be promoted.  This prevents
+indexing a type by a GADT, which is necessary for more advanced
+dependently typed programming.  For example, it is not straightforward
+to extend the traditional GADT example of well-typed terms in the
+simply-typed $\lambda$-calculus so that contexts are represented by
+vectors.  The following is rejected, because \ensuremath{\mathsf{Vec}} cannot be promoted:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{10}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Elem}\mathbin{::}\mathsf{Vec}\;\variable{k}\;\variable{n}\to \variable{k}\to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Top}{}\<[10]%
+\>[10]{}\mathbin{::}\mathsf{Elem}\;(\mathsf{Cons}\;\variable{a}\;\variable{v})\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Pop}{}\<[10]%
+\>[10]{}\mathbin{::}\mathsf{Elem}\;\variable{v}\;\variable{a}\to \mathsf{Elem}\;(\mathsf{Cons}\;\variable{b}\;\variable{v})\;\variable{a}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{data}\;\mathsf{Tm}\mathbin{::}\mathsf{Vec}\mathbin{*}\variable{n}\to \mathbin{*}\to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Var}{}\<[10]%
+\>[10]{}\mathbin{::}\mathsf{Elem}\;\variable{v}\;\variable{a}\to \mathsf{Tm}\;\variable{v}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Lam}{}\<[10]%
+\>[10]{}\mathbin{::}\mathsf{Tm}\;(\mathsf{Cons}\;\variable{a}\;\variable{v})\;\variable{b}\to \mathsf{Tm}\;\variable{v}\;(\variable{a}\to \variable{b}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{App}{}\<[10]%
+\>[10]{}\mathbin{::}\mathsf{Tm}\;\variable{v}\;(\variable{a}\to \variable{b})\to \mathsf{Tm}\;\variable{v}\;\variable{a}\to \mathsf{Tm}\;\variable{v}\;\variable{b}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Now the kind system has algebraic datatypes, function spaces and
+polymorphism, so it increasingly resembles the type system, or at
+least the type system without recent extensions.  Why not simplify
+matters by removing the distinction between types and kinds?  This
+eliminates the boundary between \scare{promotable} and
+\scare{non-promotable} datatypes.  It is a conceptual simplification,
+because users do not need to learn two slightly different type
+systems, and it means that type and kind checking become the same
+operation, which may reduce the burden of specifying and implementing
+the compiler.
+
+\citet{weirich2012:down-with-kinds} show that this identification of
+types and kinds gives a perfectly good intermediate language.  They
+adopt the typing rule $\inchsym{*} : \inchsym{*}$, rather than a hierarchy of
+universes, because \remph{logical} soundness of the system is not a
+concern.  Haskell has general recursion anyway!  On the other hand,
+\remph{type} soundness (progress and preservation) is retained.  The
+\inch\ system follows their approach.
+
+\ML\ lacks higher kinds (all types are of kind \ensuremath{\mathbin{*}}), so
+\DML\ distinguishes between types and indices, with the latter having
+a sort drawn from the underlying constraint language $\Lang$.  It adds
+a single index to each datatype, and ensures types appear only
+applied to an index value.  Multiple indices can be supplied as pairs.
+
+Integrating type-level data into a single type and kind system, as in
+\inch, gives a great deal of extra expressivity.  For example, the
+type of reflexive transitive closures of binary relations on \ensuremath{\variable{a}} can
+be defined in general, then specialised:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{RTC}\mathbin{::}(\variable{a}\to \variable{a}\to \mathbin{*})\to \variable{a}\to \variable{a}\to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Embed}{}\<[17]%
+\>[17]{}\mathbin{::}\variable{r}\;\variable{m}\;\variable{n}\to \mathsf{RTC}\;\variable{r}\;\variable{m}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Reflexive}{}\<[17]%
+\>[17]{}\mathbin{::}\mathsf{RTC}\;\variable{r}\;\variable{n}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Transitive}{}\<[17]%
+\>[17]{}\mathbin{::}\mathsf{RTC}\;\variable{r}\;\variable{l}\;\variable{m}\to \mathsf{RTC}\;\variable{r}\;\variable{m}\;\variable{n}\to \mathsf{RTC}\;\variable{r}\;\variable{l}\;\variable{n}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\DML\ supports polymorphism over type indices, but since parametric
+polymorphism in \ML\ is restricted to types of kind \ensuremath{\mathbin{*}}, a separate
+quantifier is needed.  It uses $\Pi\, a \!:\! \gamma \,.\, \tau$ for
+the universally quantified type of elements of $\tau$ polymorphic in
+an index of sort $\gamma$.  Since this is a type, it can appear on the
+left of an arrow, effectively permitting a limited form of higher-rank
+polymorphism.  Unlike the usual notion of a dependent function space
+($\Pi$-type) in type theory, this construct is parametric: the value
+$a$ is not available at runtime and the function cannot eliminate it
+by case analysis.  It thus corresponds to $\forall$ in \inch.
+
+
+
+\subsection{Dependent functions}
+\label{subsec:inch:dependent-functions}
+
+How might the \ensuremath{\Varid{replicate}} function, which repeats a value \ensuremath{\variable{n}} times
+to produce a list, be extended to return vectors?  The type of the
+resulting vector depends on the integer argument, so the argument must
+be known statically (available during typechecking), but the
+operational behaviour of the function also requires it, so it must be
+available at runtime.  It really requires a dependent $\Pi$-type:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{replicate}\mathbin{::}\Pi \;(\variable{n}\mathbin{::}\mathbb{N} )\to \variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{replicate}\;\mathsf{Zero}\;{}\<[22]%
+\>[22]{}\anonymous {}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{Nil}{}\<[E]%
+\\
+\>[3]{}\Varid{replicate}\;(\mathsf{Suc}\;\variable{n})\;{}\<[22]%
+\>[22]{}\variable{x}{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{Cons}\;\variable{x}\;(\Varid{replicate}\;\variable{n}\;\variable{x}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The variable \ensuremath{\variable{n}} is bound in the range of the $\Pi$-type, just as for
+a universally quantified type scheme, but it also appears in the
+patterns defining the function.
+
+An alternative to introducing explicit $\Pi$-types is connecting the
+term and type levels using singleton types.  In this approach, a
+family of types is indexed by type-level representations of term-level
+data, so that each type has a single inhabitant.  In Haskell with
+GADTs and datatype promotion, the example can be expressed using a
+singleton type \ensuremath{\mathsf{SingNat}} thus:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{30}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{33}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{SingNat}\mathbin{::}\typeCon{Nat} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{SingZero}{}\<[15]%
+\>[15]{}\mathbin{::}\mathsf{SingNat}\;\mathsf{Zero}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{SingSuc}{}\<[15]%
+\>[15]{}\mathbin{::}\mathsf{SingNat}\;\variable{n}\to \mathsf{SingNat}\;(\mathsf{Suc}\;\variable{n}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{replicateSing}\mathbin{::}\mathsf{SingNat}\;\variable{n}\to \variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{replicateSing}\;\mathsf{SingZero}\;{}\<[30]%
+\>[30]{}\anonymous {}\<[33]%
+\>[33]{}\mathrel{=}\mathsf{Nil}{}\<[E]%
+\\
+\>[3]{}\Varid{replicateSing}\;(\mathsf{SingSuc}\;\variable{n})\;{}\<[30]%
+\>[30]{}\variable{x}{}\<[33]%
+\>[33]{}\mathrel{=}\mathsf{Cons}\;\variable{x}\;(\Varid{replicateSing}\;\variable{n}\;\variable{x}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+Converting between the representations requires additional functions.
+Here a higher-rank function has been used to convert the runtime
+\ensuremath{\typeCon{Nat} } into the singleton \ensuremath{\mathsf{SingNat}}; an alternative approach is to
+use existential types (see Subsection~\ref{subsec:inch:existential}).
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{23}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{forget}\mathbin{::}\mathsf{SingNat}\;\variable{n}\to \typeCon{Nat} {}\<[E]%
+\\
+\>[3]{}\Varid{forget}\;\mathsf{SingZero}{}\<[23]%
+\>[23]{}\mathrel{=}\mathsf{Zero}{}\<[E]%
+\\
+\>[3]{}\Varid{forget}\;(\mathsf{SingSuc}\;\variable{n}){}\<[23]%
+\>[23]{}\mathrel{=}\mathsf{Suc}\;(\Varid{forget}\;\variable{n}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{remember}\mathbin{::}\typeCon{Nat} \to (\forall\! \;\variable{n}\,.\, \mathsf{SingNat}\;\variable{n}\to \variable{t})\to \variable{t}{}\<[E]%
+\\
+\>[3]{}\Varid{remember}\;\mathsf{Zero}\;{}\<[21]%
+\>[21]{}\variable{f}\mathrel{=}\variable{f}\;\mathsf{SingZero}{}\<[E]%
+\\
+\>[3]{}\Varid{remember}\;(\mathsf{Suc}\;\variable{n})\;{}\<[21]%
+\>[21]{}\variable{f}\mathrel{=}\Varid{remember}\;\variable{n}\;(\variable{f}\circ\mathsf{SingSuc}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+There is some duplication and redundancy inherent in this approach,
+since term-level data must be re-expressed at the type level, but some
+of this can be taken care of by the compiler.  \citet{monnier2010}
+show how to convert from the Calculus of Constructions into a
+non-dependent language with singleton types.  The Strathclyde Haskell
+Enhancement \citep{mcbride2010:she} supports defining the type-level
+copy and singleton GADT for an algebraic datatype automatically, and
+the \hackage{singletons} library of \citet{eisenberg2012:singletons}
+goes even further than this, using Template Haskell to automatically
+convert sufficiently simple term-level functions into type families.
+
+\DependentML\ uses singletons, rather than $\Pi$-types in the sense
+above.
+
+\subsection{Dependent existential types}
+\label{subsec:inch:existential}
+
+A key feature of \DML\ is its support for dependent existential types,
+allowing (for example) the type of lists to be replaced by vectors of
+existentially quantified length.  This is useful for abstraction
+purposes, or when the invariants being maintained are difficult to
+express at the type level.  For example, the length of the list
+returned by \ensuremath{\ident{filter}} depends on how many elements satisfy the
+predicate, and rather than building this into the type, another option
+is to return a vector of existentially quantified length, with a type
+like
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{filter}\mathbin{::}(\variable{a}\to \mathsf{Bool})\to \mathsf{Vec}\;\variable{a}\;\variable{n}\to \exists\! \;\variable{m}\,.\, \mathsf{Vec}\;\variable{a}\;\variable{m}\,.\, {}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+This is a powerful but complex feature, as the combination of
+parametric polymorphism and existential dependent types significantly
+complicates type inference.  An alternative, introduced by
+\citet{laufer1992:abstract} and used in Haskell, is to associate
+existential values with data constructors, closing the existential
+package when data is constructed and opening it when pattern-matching.
+A variable is existentially quantified if it does not appear in the
+parameters associated with its constructor.  I use this option for
+\inch.  It is less flexible than genuine existential types, as in
+\DML, but it is also significantly simpler for type inference purposes
+and is familiar to Haskell programmers through its support in GHC.
+
+\citet{xi2007} argues that connecting existential types with data
+constructors leads to a need for too many datatypes with slightly
+different constraints, and \citet[p. 23]{chen2006} further suggests
+that \quo{indirect support to existential types is simply impractical
+  in the presence of dependent types}, using the example of the
+singleton family of integers in \DML.  However, higher-kinded and
+higher-rank polymorphism ameliorate the problem to an extent, as does
+native support for $\Pi$-types rather than using the singleton
+encoding.  For example, the datatype
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Ex}\mathbin{::}(\variable{k}\to \mathbin{*})\to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{MkEx}\mathbin{::}\variable{f}\;\variable{x}\to \mathsf{Ex}\;\variable{f}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+allows any singly-indexed type to be converted into an existential.
+It can safely be eliminated via rank-2 polymorphism:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{unEx}\mathbin{::}\forall\! \;\variable{a}\;\variable{f}\,.\, (\forall\! \;\variable{x}\,.\, \variable{f}\;\variable{x}\to \variable{a})\to \mathsf{Ex}\;\variable{f}\to \variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{unEx}\;\variable{g}\;(\mathsf{MkEx}\;\variable{x})\mathrel{=}\variable{g}\;\variable{x}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Admittedly, the usual problems with argument order for higher-kinded
+types will arise: \ensuremath{\mathsf{Ex}\;(\mathsf{Vec}\;\variable{a})} is conveniently the type of vectors of
+existentially quantified length, but if its arguments were reversed,
+\ensuremath{\mathsf{Ex}\;(\mathsf{Vec}\;\variable{n})} would be the rather less useful type of vectors of fixed
+length but unknown element type.  In general, a small amount of
+bureaucratic constructor shuffling may be necessary, but this seems
+reasonable given the complications of type inference for existentials.
+
+%% Just as $\Pi$ differs from $\forall$, so the dependent $\Sigma$-type
+%% differs from the existential type in that the first component is
+%% available at runtime.
+
+%% < data Sigma :: (k -> *) -> * where
+%% <   MkSigma :: pi (x :: k) -> f x -> Sigma f
+
+
+\subsection{Implicit and explicit arguments}
+\label{subsec:inch:implicit}
+
+When should it be possible to omit the argument of a function?
+\citet{milner1978} achieved a remarkable coincidence, as
+\citet{lindley2013:hasochism} observe:
+\begin{center}
+\begin{tabular}{>{\bfseries}l l l}
+Syntactic category  &  Types                  &  Terms     \\
+In source language  &  Implicit               &  Explicit  \\
+Abstraction         &  Dependent $(\forall)$  &  Non-dependent $(\rightarrow)$  \\
+Runtime             &  Erased                 &  Present
+\end{tabular}
+\end{center}
+So neat is this coincidence that one may forget to distinguish these
+concepts.
+
+However, as more advanced type systems have been developed, Milner's
+coincidence has been stretched.  On the positive side,
+\citet{wadler1989:typeclasses} introduced typeclasses, a system of
+implicit term-level arguments that are not erased at runtime.  More
+negatively, current GHC sometimes insists on playing a frustrating
+guessing game, where it does not allow a type-level argument to be
+specified but tries to reconstruct it by unification, which is not
+always possible.  That is, there are implicit static arguments that
+would be better made explicit.
+
+For example, consider the following definitions:
+
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathkw{family}\;\mathsf{F}\;\variable{a}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\variable{f}\mathbin{::}\mathsf{F}\;\variable{a}\to \mathsf{F}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\variable{f}\;\variable{x}\mathrel{=}\variable{x}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\variable{g}\mathbin{::}\mathsf{F}\;\variable{a}\to \mathsf{F}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\variable{g}\mathrel{=}\variable{f}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The definition of \ensuremath{\variable{g}} is rejected by GHC even though its type is
+syntactically identical to that of \ensuremath{\variable{f}}, because it helpfully freshens
+\ensuremath{\variable{a}} to \ensuremath{\variable{a}_{0}}, then fails to solve for the original \ensuremath{\variable{a}} since \ensuremath{\mathsf{F}} might
+not be injective.\footnote{In fact, GHC even rejects \ensuremath{\variable{g}} without a
+  type signature, presumably because it tries to recheck the type it
+  has inferred and hits the same problem.}
+
+A folklore trick often used to solve this problem is to declare a
+\scare{proxy type} with a single phantom parameter.  This allows an
+extra argument to be added to each function where the type should be
+passed explicitly, annotating the proxy constructor appropriately:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Proxy}\;(\variable{a}\mathbin{::}\variable{k})\mathrel{=}\mathsf{Proxy}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\variable{f}'\mathbin{::}\mathsf{Proxy}\;\variable{a}\to \mathsf{F}\;\variable{a}\to \mathsf{F}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\variable{f}'\;\anonymous \;\variable{x}\mathrel{=}\variable{x}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\variable{g}'\mathbin{::}\forall\! \;\variable{b}\,.\, \mathsf{F}\;\variable{b}\to \mathsf{F}\;\variable{b}{}\<[E]%
+\\
+\>[3]{}\variable{g}'\mathrel{=}\variable{f}'\;(\mathsf{Proxy}\mathbin{::}\mathsf{Proxy}\;\variable{b}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+While this provides a workaround for the problem, it is quite
+invasive, as the original definition of the function needs to be
+changed, and it is syntactically noisy.  The ability to write type
+application explicitly in source Haskell is long overdue; the only
+major stumbling block is deciding upon the concrete syntax.
+
+On the other hand, it is often desirable to omit arguments that can be
+reconstructed mechanically.  This does not necessarily correspond to
+the type-level/term-level or compile-time/runtime distinctions:
+runtime terms may well be inferred if the types determine them.  This
+issue has been studied extensively in the setting of dependently typed
+programming languages, in particular by \citet{pollack1990}.  A common
+approach is to allow certain arguments of functions to be designated
+\remph{implicit},\footnote{Implicit arguments are not the same as the
+  \scare{implicit parameters} of
+  \citet{lewis2000:implicit-parameters}, which are a construct for
+  dynamic scoping.} with the idea that they will be found
+automatically during type inference (typically by unification).  For
+example, in \Agda\ the \ensuremath{\Varid{replicate}} function can be written
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{29}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{replicate}\mathbin{:}\{\mskip1.5mu \variable{a}\mathbin{:}\mathsf{Set}\mskip1.5mu\}\;\{\mskip1.5mu \variable{n}\mathbin{:}\mathbb{N} \mskip1.5mu\}\to \variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{replicate}\;\{\mskip1.5mu \variable{n}\mathrel{=}\mathsf{Zero}\mskip1.5mu\}\;{}\<[26]%
+\>[26]{}\anonymous {}\<[29]%
+\>[29]{}\mathrel{=}\mathsf{Nil}{}\<[E]%
+\\
+\>[3]{}\Varid{replicate}\;\{\mskip1.5mu \variable{n}\mathrel{=}\mathsf{Suc}\;\variable{n}\mskip1.5mu\}\;{}\<[26]%
+\>[26]{}\variable{x}{}\<[29]%
+\>[29]{}\mathrel{=}\mathsf{Cons}\;\variable{x}\;(\Varid{replicate}\;\variable{x}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Now \ensuremath{\variable{n}} is implicit by default at use sites, since it can usually be
+inferred from the context, even though it is critical for the runtime
+behaviour of the function.  This is a big win: the compiler is writing
+operationally relevant parts of the program!
+
+Implicit arguments are written in curly braces in the type, and may be
+omitted by default in patterns and expressions, or specified by
+wrapping them in curly braces.  Both positional and named variants on
+the notation are available.  In \ensuremath{\{\mskip1.5mu \variable{n}\mathrel{=}\mathsf{Suc}\;\variable{n}\mskip1.5mu\}}, the first \ensuremath{\variable{n}} specifies
+the implicit argument to match, and the second is a binding
+occurrence.  The fact that an implicit argument can always be
+specified explicitly if necessary avoids the problems discussed above.
+\Agda-style notation would allow a much neater solution to the problem
+discussed above:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\variable{g}''\mathbin{::}\forall\! \;\variable{b}\,.\, \mathsf{F}\;\variable{b}\to \mathsf{F}\;\variable{b}{}\<[E]%
+\\
+\>[3]{}\variable{g}''\mathrel{=}\variable{f}\;\{\mskip1.5mu \variable{a}\mathrel{=}\variable{b}\mskip1.5mu\}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+In Section~\ref{sec:elaboration:schemes}, I will show how
+\inch\ supports implicit argument notation.  It adopts a slight
+generalisation of the Haskell syntax for quantifiers in types: a dot
+following the binder means the quantification is implicit, while an
+arrow means the quantification is explicit.  Thus \ensuremath{\forall\! \;\variable{a}\,.\, \variable{\tau}} and
+\ensuremath{\Pi \;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \variable{\upsilon}} are implicitly quantified, while
+\ensuremath{\forall\! \;(\variable{a}\mathbin{::}\mathbin{*})\to \variable{\tau}} and \ensuremath{\Pi \;\variable{n}\to \variable{\upsilon}} are explicitly
+quantified.  For applications, the \Agda-style named implicit argument
+notation is used, as in \ensuremath{\variable{f}\;\{\mskip1.5mu \variable{a}\mathrel{=}\variable{b}\mskip1.5mu\}}.
+
+
+\subsubsection{Implicit $\Pi$-types}
+
+Typeclasses provide a form of term-level implicit arguments for
+Haskell.  Along with the singleton encoding, this allows an
+approximation of an implicit $\Pi$-type:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{class}\;\mathsf{ImplicitNat}\;(\variable{n}\mathbin{::}\typeCon{Nat} )\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\Varid{sing}\mathbin{::}\mathsf{SingNat}\;\variable{n}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{instance}\;\mathsf{ImplicitNat}\;\mathsf{Zero}\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\Varid{sing}\mathrel{=}\mathsf{SingZero}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{instance}\;\mathsf{ImplicitNat}\;\variable{n}\Rightarrow \mathsf{ImplicitNat}\;(\mathsf{Suc}\;\variable{n})\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\Varid{sing}\mathrel{=}\mathsf{SingSuc}\;\Varid{sing}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+A class context containing \ensuremath{\mathsf{ImplicitNat}\;\variable{n}} means that \ensuremath{\variable{n}} is passed
+implicitly.  It is meaningful even though an obvious induction shows
+that the predicate holds for every canonical \ensuremath{\typeCon{Nat} }.  An implicit
+version of \ensuremath{\Varid{replicate}} can be defined thus:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{replicateImplicit}\mathbin{::}\mathsf{ImplicitNat}\;\variable{n}\Rightarrow \variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{replicateImplicit}\mathrel{=}\Varid{replicateSing}\;\Varid{sing}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+However, there are now three variations on a single type (\ensuremath{\typeCon{Nat} },
+\ensuremath{\mathsf{SingNat}} and \ensuremath{\mathsf{ImplicitNat}}), all of which must be understood by the
+programmer.  Moreover, switching between explicit and implicit
+arguments is clumsy: \ensuremath{\Varid{sing}\mathbin{::}\mathsf{Sing}\;\variable{x}} must be used in place of a
+simple \ensuremath{\variable{x}}.
+
+Implicit $\Pi$-types are often useful in class instances.  For
+example, in order to make \ensuremath{\mathsf{Flip}\;\mathsf{Vec}\;\variable{n}} a monad, the length \ensuremath{\variable{n}} must be
+supplied at runtime so that \ensuremath{\Varid{replicate}} can be used in the
+implementation of \ensuremath{\ident{return}}:
+
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{9}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{newtype}\;\mathsf{Flip}\;\variable{f}\;\variable{x}\;\variable{y}\mathrel{=}\mathsf{Flip}\;\{\mskip1.5mu \Varid{unFlip}\mathbin{::}\variable{f}\;\variable{y}\;\variable{x}\mskip1.5mu\}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{instance}\;\Pi \;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{Monad}\;(\mathsf{Flip}\;\mathsf{Vec}\;\variable{n})\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\ident{return}{}\<[20]%
+\>[20]{}\mathrel{=}\mathsf{Flip}\circ\Varid{replicate}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Flip}\;\variable{xs}\bind \variable{f}{}\<[20]%
+\>[20]{}\mathrel{=}\mathsf{Flip}\;(\ident{help}\;\variable{xs}\;(\Varid{unFlip}\circ\variable{f})){}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\ident{help}\mathbin{::}\mathsf{Vec}\;\variable{a}\;\variable{m}\to (\variable{a}\to \mathsf{Vec}\;\variable{b}\;\variable{m})\to \mathsf{Vec}\;\variable{b}\;\variable{m}{}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\ident{help}\;\mathsf{Nil}\;{}\<[27]%
+\>[27]{}\variable{g}\mathrel{=}\mathsf{Nil}{}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\ident{help}\;(\mathsf{Cons}\;\variable{x}\;\variable{xs})\;{}\<[27]%
+\>[27]{}\variable{g}\mathrel{=}\mathsf{Cons}\;(\Varid{vhead}\;(\variable{g}\;\variable{x}))\;(\ident{help}\;\variable{xs}\;(\Varid{vtail}\circ\variable{g})){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Type-level numbers}
+
+I have already shown several examples of the use of type-level natural
+numbers in measuring the lengths of vectors.  For many applications
+involving measuring the sizes of datatypes, natural numbers suffice,
+and they have an obvious inductive definition from zero and successor
+constructors, as shown above.  Most Haskell libraries for type-level
+numbers use naturals, as does the \TypeNats\ extension to GHC
+\citep{diatchki:typenats}.
+
+However, another choice is available: the integers.  This increases
+expressivity as natural numbers can be recovered from integers using
+inequality constraints (see
+Subsection~\ref{subsec:inch:introduction:constraints}).
+\DML\ \citep{xi2007} takes this choice.
+
+The design considerations for a language extension are different to
+those of a library.  There is no restriction to ad-hoc type-level
+programming techniques.  Type inference may be easier for integers,
+because they form an abelian group, allowing the unification algorithm
+from Chapter~\ref{chap:units} to be used.
+
+Moreover, there are some use cases that rely on negative as well as
+positive integers, such as implementing a library for units of
+measure.  Given a fixed set of base units, a derived unit can be
+represented by its integer exponents: for example, metres per second
+$(\mathbf{m/s})$ could be represented by $1$ as the exponent of
+metres, $-1$ as the exponent of seconds and $0$ as the exponent of
+other base units.  The NumType library of
+\citet{buckwalter2009:numtype} is one of the few libraries to support
+negative numbers for exactly this reason.  In
+Chapter~\ref{chap:applications}, units of measure are developed using
+the \inch\ system.
+
+\citet{zenger1997} describes a Haskell-like language with types
+indexed by polynomials over the complex numbers. Gr\"{o}bner basis
+techniques can then be used to solve constraints. This is an
+interesting choice of constraint domain, but does not quite match most
+of the examples, which expect integers or natural numbers. This may
+lead to overly permissive type-checking (if constraints with no
+integer solution can be solved in $\mathbb{C}$) or failures to deduce
+desired properties (for example, $n > 0$ does not imply $n \ge 1$).
+
+The prototype implementation of the \inch\ language supports a kind
+\ensuremath{\mathbb{Z} } of integers, plus a kind \ensuremath{\mathbb{N} } of natural numbers that is
+treated as syntactic sugar for \ensuremath{\mathbb{Z} } with an inequality
+constraint.  I will focus on the addition of $\Pi$-types, rather than
+numeric constraint solving, however.
+
+
+\subsection{Supported operations}
+
+Closely connected to the choice of numbers to represent is the
+signature of operations that are available on them.  Addition is a
+must for any nontrivial use of type-level numbers, even just appending
+vectors.  If negative integers are permitted, then subtraction is also
+useful.  If not, it is less clear what meaning (if any) to give
+subtraction; though there are several options \citep{runciman1989},
+perhaps it is easiest to require types to be rewritten to avoid it.
+
+With just addition (and perhaps subtraction) one can express
+multiplication by constants and many useful linear properties, while
+remaining within the theory of Presburger arithmetic.  This theory is
+decidable \citep[translated by \citet{stanisfer1984}]{presburger1930},
+so complete constraint solving is feasible.  It should not be
+dismissed out of hand, as many useful examples can be expressed in
+this fragment.
+
+Diatchki's \TypeNats\ extension includes addition, multiplication and
+exponentiation on natural numbers, but omits their (partial) inverses.
+This leads to interesting challenges in designing a suitable
+constraint solver that is powerful enough to handle common constraints
+but also allows the user to supply proofs.
+
+Xi's constraint solver for \DML\ handles only linear constraints,
+though his formalism allows for more complex numeric expressions, and
+he mentions the possibility of postponing nonlinear constraints in the
+hope that they will become linear and hence solvable.  In his
+subsequent work on the \ATSlang\ programming language
+\citep{xi2003:ats}, he argues for the combination of programming and
+theorem proving to allow the user to supply proofs of difficult
+constraints.
+
+
+\subsection{Constraints}
+\label{subsec:inch:introduction:constraints}
+
+When working with GADTs or type families, it is frequently useful to
+add equality constraints to qualified types; indeed GADTs are
+implemented using equality constraints on constructors that are made
+available by pattern-matching.  Similarly, equality and inequality
+constraints are useful for type-level numbers.
+
+The encoding of propositional equality in type theory
+\citep{nordstrom1990:programming-mltt} can be translated into \Haskell\ thus
+(writing $(\sim)$ for built-in equality constraints):
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Id}\;\variable{m}\;\variable{n}\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Refl}\mathbin{::}\variable{m}\,\sim\, \variable{n}\Rightarrow \mathsf{Id}\;\variable{m}\;\variable{n}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{elimEq}\mathbin{::}\forall\! \;\variable{a}\;\variable{m}\;\variable{n}\,.\, \mathsf{Id}\;\variable{m}\;\variable{n}\to (\variable{m}\,\sim\, \variable{n}\Rightarrow \variable{a})\to \variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{elimEq}\;\mathsf{Refl}\;\variable{x}\mathrel{=}\variable{x}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+One could abstract \ensuremath{\variable{a}} over an index in the definition of
+\ensuremath{\Varid{elimEq}}, giving
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{elimEq'}\mathbin{::}{}\<[15]%
+\>[15]{}\forall\! \;(\variable{a}\mathbin{::}\variable{t}\to \mathbin{*})\;\variable{m}\;\variable{n}\,.\, \mathsf{Id}\;\variable{m}\;\variable{n}\to \variable{a}\;\variable{m}\to \variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{elimEq'}\;\mathsf{Refl}\;\variable{x}\mathrel{=}\variable{x}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+but since Haskell's type-level function space lacks first-class
+$\lambda$-abstraction, it is easier to work in the former style, using
+equality rather than abstraction.
+
+A decision procedure that produces a witness to the equality can be
+given by
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{decideEq}\mathbin{::}\Pi \;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{Z} )\to \mathsf{Maybe}\;(\mathsf{Id}\;\variable{m}\;\variable{n}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+or even
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{decideEq'}\mathbin{::}\Pi \;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{Z} )\to \mathsf{Either}\;(\mathsf{Id}\;\variable{m}\;\variable{n})\;(\mathsf{Id}\;\variable{m}\;\variable{n}\to \mathsf{Void}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+where negation is expressed as a function to the type \ensuremath{\mathsf{Void}} with no
+constructors. This encoding of negation is not entirely satisfactory
+in a non-total language, however, since all types are inhabited.
+
+Alternatively, a function to compare two integers can be given a
+rank-2 type:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{ifEq}\mathbin{::}\Pi \;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{Z} )\to (\variable{m}\,\sim\, \variable{n}\Rightarrow \variable{a})\to \variable{a}\to \variable{a}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+In the third argument, the assumption that \ensuremath{\variable{m}} and \ensuremath{\variable{n}} are equal is
+available to the typechecker.  The kind of continuation-passing style
+demonstrated by \ensuremath{\Varid{ifEq}} is frequently useful to introduce additional
+hypotheses or eliminate existential type variables, showing the need
+for a system that integrates type-level data with arbitrary-rank
+polymorphism.  Of course, it also makes use of Haskell's laziness and
+the corresponding ease of writing control operators.
+
+Going beyond equalities, inequality constraints $(<, \le, >, \ge)$ are
+useful in order to express weak bounds.  For example, they allow safe
+projection from a vector:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{index}\mathbin{::}\forall\! \;(\variable{m}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{n}\mathbin{::}\mathbb{N} )\to \variable{n}\mathbin{<}\variable{m}\Rightarrow \mathsf{Vec}\;\variable{a}\;\variable{m}\to \variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{index}\;\mathsf{Zero}\;{}\<[18]%
+\>[18]{}(\mathsf{Cons}\;\variable{x}\;\variable{xs})\mathrel{=}\variable{x}{}\<[E]%
+\\
+\>[3]{}\Varid{index}\;(\mathsf{Suc}\;\variable{n})\;{}\<[18]%
+\>[18]{}(\mathsf{Cons}\;\variable{x}\;\variable{xs})\mathrel{=}\Varid{index}\;\variable{n}\;\variable{xs}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Similar techniques can be used to create a safe array library that
+eliminates runtime bounds checks, as \citet{xi1998:eliminating} taught
+us.
+
+When used in a quantifier, the natural number kind imposes a
+constraint on the bound variable: \ensuremath{\Pi \;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \variable{t}} translates to
+\ensuremath{\Pi \;(\variable{n}\mathbin{::}\mathbb{Z} )\,.\, \mathrm{0}\leq \variable{n}\Rightarrow \variable{t}}.  This is similar to (though simpler
+and less expressive than) \DML's notion of a \scare{subset sort}
+\citep{xi1998:thesis}, which allows a new sort to be formed by
+restricting an existing sort with some constraints.\footnote{
+  A \DML\ sort is similar to a \Haskell\ kind, but
+  restricted to terms in the index language $\Lang$.}
+
+
+\subsubsection{Learning by testing}
+
+A crucial feature for working with type-level data is the ability to
+perform type-refining dynamic tests, enabling \quo{learning by
+  testing} \citep{altenkirch2005}.  Dependently typed programming
+languages typically exploit dependent pattern matching and techniques
+such as views \citep{mcbride2004:view-from-the-left}.  Dependent
+pattern matching is supported by \inch, as in the \ensuremath{\Varid{replicate}} example.
+
+A small extension to Haskell's notation for guards is useful.  I use
+curly braces to mark a guard, written in the constraint language, that
+refines the type of the corresponding branch.  For example, the \ensuremath{\Varid{ifEq}}
+function can be implemented as:\footnote{Here \ensuremath{\,\sim\, } is the equality type
+  constraint, \ensuremath{\equiv } the runtime equality test and \ensuremath{\mathrel{=}} the Haskell
+  syntax for a definition!}
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{30}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{ifEq}\mathbin{::}\Pi \;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{Z} )\to (\variable{m}\,\sim\, \variable{n}\Rightarrow \variable{a})\to \variable{a}\to \variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{ifEq}\;\variable{m}\;\variable{n}\;\variable{x}\;\variable{y}{}\<[17]%
+\>[17]{}\mid \{\mskip1.5mu \variable{m}\equiv \variable{n}\mskip1.5mu\}{}\<[30]%
+\>[30]{}\mathrel{=}\variable{x}{}\<[E]%
+\\
+\>[17]{}\mid \ident{otherwise}{}\<[30]%
+\>[30]{}\mathrel{=}\variable{y}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The runtime behaviour of such expressions is straightforward: drop the
+curly braces to obtain the usual guard.  If-expressions can be handled
+in a similar way.
+
+
+\subsubsection{Helping the constraint solver}
+
+Given an incomplete constraint solver, what can the user do if a
+program is rejected because a true constraint was not solved by the
+system?  Sometimes it may be possible to extend the type signature by
+quantifying over the additional constraint, requiring callers to prove
+it; eventually a caller may be reached that supplies concrete values
+for variables, so the constraint is easily checked.  However, in some
+cases it may not be possible to quantify over the required hypothesis,
+for example if the function pattern-matches on a GADT introducing
+local constraints.
+
+One possibility is to supply additional information to the typechecker
+using a higher-rank function.  For example, a term for commutativity
+of multiplication
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{commutes}\mathbin{::}\forall\! \;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{Z} )\to (\variable{m}\mathbin{*}\variable{n}\,\sim\, \variable{n}\mathbin{*}\variable{m}\Rightarrow \variable{a})\to \variable{a}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+would allow the user to write \ensuremath{\Varid{commutes}\;\variable{m}\;\variable{n}\;\variable{x}} in place of an
+expression \ensuremath{\variable{x}} that depends on the assumption \ensuremath{\variable{m}\mathbin{*}\variable{n}\,\sim\, \variable{n}\mathbin{*}\variable{m}}.  The
+quantification over \ensuremath{\variable{m}} and \ensuremath{\variable{n}} is explicit, even though they are
+erased at runtime.  This is necessary because the typechecker will not
+be able to choose appropriate arguments.
+
+A trusted library of properties could be implemented as \scare{unsafe}
+coercions.  If the variables were available at runtime (quantified
+over by $\Pi$ rather than $\forall$), such properties could be
+\scare{proved} by writing a recursive function to perform the
+necessary induction, but in a partial language this function must be
+executed at runtime in order to ensure type safety, which is likely to
+be undesirable.

@@ -1,0 +1,528 @@
+metavar f, g, u, v, x, y, z ::= {{ tex \mathit{[[f]]} }} {{ com term variable }} 
+metavar a, b, c, A, B, U, X, Y, Z  ::= {{ tex \mathit{[[a]]} }} {{ com type variable }}
+
+grammar
+terminals                       :: 'terminals_' ::=
+  | UN                          ::  :: UN {{ tex \UN }}
+
+kappa {{ tex \kappa }}          :: 'kappa_' ::=  {{ com kind }}	
+  | *                           ::  :: Star
+  | UN                          ::  :: Unit
+  | ( kappa )                   :: S:: Paren
+
+
+sch {{ tex \sigma }}            :: 'sch_' ::=
+  | tyexp                       ::  :: Tyexp
+  | all alpha : kappa . sch     ::  :: All {{ tex \forall [[alpha]] \!:\! [[kappa]] .\, [[sch]] }}
+  | theta sch                   :: M:: subst
+  | ( sch )                     :: S:: parens
+
+tyexp {{ tex \rho }}            :: 'tyexp_' ::= {{ com type expression }}
+  | alpha                       ::  :: Var
+  | tyexp -> tyexp'             ::  :: Arr
+  | tyexp , tyexp'              :: S:: Pair
+  | F < tyexp >                 ::  :: Num  {{ tex \mathbb{F}\langle[[tyexp]]\rangle }}
+  | bu                          ::  :: Unit
+  | one                         ::  :: Id   {{ tex 1 }}
+  | tyexp * tyexp'              ::  :: Mul
+  | inv tyexp                   ::  :: Inv  {{ tex {[[tyexp]]}^{-1} }}
+  | ( tyexp )                   :: S:: parens
+  | tyexp ^ numexp              :: S:: pow  {{ tex {[[tyexp]]}^{[[numexp]]} }}
+  | Rem k ( unit )              :: M:: rem  {{ tex \remPowers{[[k]]}{[[unit]]} }}
+  | Quot k ( unit )             :: M:: quot {{ tex \quotPowers{[[k]]}{[[unit]]} }}
+  | prod </ tyexpi // i />      :: M:: pi
+  | tyexp { </ tyexpi // i /> } :: M:: skel
+  | _                           :: M:: infer
+  | theta tyexp                 :: M:: msubs
+
+tau {{ tex \tau }}, upsilon {{ tex \upsilon }} :: 'tau_' ::=  {{ com type }}
+  | alpha                       ::  :: Var
+  | tau -> upsilon              ::  :: Arr
+  | tau , upsilon               :: S:: Pair
+  | F < unit >                  ::  :: Num  {{ tex \mathbb{F}\langle[[unit]]\rangle }}
+  | ( tau )                     :: S:: parens
+  | tau { </ tyexpi // i /> }   :: M:: skel
+  | _                           :: M:: infer
+  | theta tau                   :: M:: msubs
+
+unit {{ tex \nu }}              :: 'unit_' ::=
+  | alpha                       ::  :: Var  {{ com metavariable }}
+  | bu                          ::  :: Unit {{ com base unit }}
+  | one                         ::  :: Id   {{ com identity }} {{ tex 1 }}
+  | unit * unit'                ::  :: Mul  {{ com product of units }}
+  | inv unit                    ::  :: Inv  {{ com inverse }} {{ tex {[[unit]]}^{-1} }}
+  | ( unit )                    :: S:: parens
+  | unit ^ numexp               :: S:: pow  {{ tex {[[unit]]}^{[[numexp]]} }}
+  | Rem k ( unit )              :: M:: rem  {{ tex \text{R}_{[[k]]}([[unit]]) }}
+  | Quot k ( unit )             :: M:: quot {{ tex \text{Q}_{[[k]]}([[unit]]) }}
+  | prod </ uniti // i />       :: M:: pi
+  | theta unit                  :: M:: msubs
+
+numexp                          :: 'numexp_' ::=
+  | k                           ::  :: Const
+  | - numexp                    ::  :: Neg
+  | maxpow ( unit )             ::  :: maxpow {{ tex \maxpow{[[unit]]} }}
+  | | numexp |                  ::  :: Abs
+  | numexp quot numexp'         ::  :: quot {{ tex [[numexp]] \quot [[numexp']] }}
+  | numexp rem numexp'          ::  :: rem {{ tex [[numexp]] \rem [[numexp']] }}
+  | ( numexp )                  :: S:: parens
+
+bu {{ tex \bu }}                :: 'bu_' ::=
+  | kg                          ::  :: kg        {{ tex \kg }}
+  | m                           ::  :: m         {{ tex \m }}
+  | sec                         ::  :: sec       {{ tex \s }}
+  | dotdotdot                   ::  :: dotdotdot {{ tex \cdots }}
+
+t, s                            :: 't_' ::= {{ com term }}
+  | x                           ::  ::Var     {{ com variable }}
+  | \ x . t                     ::  :: Lam     (+ bind x in t +) {{ com lambda abstraction }} 
+  | s t                         ::  :: App     {{ com application }}
+  | let x = s in t              ::  :: Let     (+ bind x in t +) {{ com let binding }}
+
+  | div                         :: S:: div  {{ tex \mathrm{div} }}
+  | mass                        :: S:: mass {{ tex \mathrm{mass} }}
+  | time                        :: S:: time {{ tex \mathrm{time} }}
+  | t , t'                      :: S:: pair
+
+  | ( t )                       :: S:: paren
+
+
+var                             :: 'var_' ::=
+  | a                           ::  :: TyVar
+  | x                           ::  :: TmVar
+
+mbnd                            :: 'mbnd_' ::=
+  | alpha : kappa               ::  :: MTyVar 
+  | alpha : kappa := tyexp      ::  :: MTyDefn {{ tex [[alpha]] \defn [[tyexp]] : [[kappa]] }}
+  | alpha := tyexp              :: M:: DefOnly {{ tex [[alpha]] \defn [[tyexp]] }}
+
+tymbnd                          :: 'tymbnd_' ::=
+  | alpha : kappa               ::  :: MTyVar
+  | alpha : kappa := tyexp      ::  :: MTyDefn {{ tex [[alpha]] \defn [[tyexp]] : [[kappa]] }}
+  | alpha := tyexp              :: M:: DefOnly {{ tex [[alpha]] \defn [[tyexp]] }}
+
+ent                             :: 'ent_' ::=
+  | alpha : kappa               ::  :: MTyVar
+  | alpha : kappa := tyexp      ::  :: MTyDefn {{ tex [[alpha]] \defn [[tyexp]] : [[kappa]] }}
+  | x : sch                     ::  :: TmVar
+  | alpha : kappa def?          :: M:: MaybeDefn {{ tex [[alpha]] (\cdots) : [[kappa]] }}
+  | alpha := tyexp              :: M:: DefOnly {{ tex [[alpha]] \defn [[tyexp]] }}
+  | FAKE stmt                   :: M:: Stmt
+
+MCx                             :: 'MCx_' ::=
+  | FAKE MCx , alpha : kappa    ::  :: MTyVar
+  | FAKE MCx , alpha : kappa := tyexp ::  :: MTyDefn {{ tex [[MCx]], [[alpha]] \defn [[tyexp]] : [[kappa]] }}
+  | FAKE MCx , x : sch          ::  :: TmVar
+  | FAKE MCx ;                  ::  :: FakeSemi {{ tex [[MCx]] \fatsemi }}
+                                                {{ com separator }}
+  | MCx ; MCx'                  :: M:: Semi     {{ tex [[MCx]] \fatsemi [[MCx']] }}
+  | Ups                         :: M:: Ups
+
+XI                              :: 'XI_' ::=
+  | FAKE XI , alpha : kappa           ::  :: MTyVar
+  | FAKE XI , alpha : kappa := tyexp  ::  :: MTyDefn {{ tex [[XI]], [[alpha]] \defn [[tyexp]] : [[kappa]] }}
+
+Ups {{ tex \varUpsilon }}       :: 'Ups_' ::= {{ com unit metavariable suffix }}
+  | nil                         ::  :: Nil  {{ com empty }}
+  | alpha : UN                  ::  :: Single
+  % | ( Ups )                     :: S:: paren
+  % | subs Ups                    :: M:: subst  
+  % | theta @ Ups                 :: M:: msubst   {{ tex [[theta]] [[Ups]] }}
+
+
+sub_subs                        :: 'sub_subs_' ::=
+  | tyexp / alpha               ::  :: TyVar
+
+sub_theta                       :: 'sub_theta_' ::=
+  | tyexp / alpha               ::  :: TyVar
+
+
+stmt {{ tex J }}                :: 'stmt_' ::=
+  | ctx                         ::  :: Valid  {{ com context validity }}
+  | sch : kappa                 ::  :: Scheme {{ com well-formed type scheme }}
+  | tyexp == tyexp' : kappa     ::  :: TypeEq {{ com equivalent type expressions }}
+  | t : sch                     ::  :: Term   {{ com well-typed term }}
+  | sch >> sch'                 ::  :: GenIns {{ com generic instantiation }}
+  | stmt & stmt'                ::  :: And    {{ com conjunction }}
+  | tyexp == tyexp'             :: S:: eq
+  | </ stmti // & // i />       :: M:: many
+  | ( stmt )                    :: S:: paren
+  | theta stmt                  :: M:: subst
+
+% stmt_ent                        :: 'stmt_ent_' ::= 
+%   | stmt                        ::  :: stmt
+%   | ent                         ::  :: ent
+%   | theta stmt_ent              :: M:: msubs
+
+eqnvec                          :: 'eqnvec_' ::=
+  | </ tyexpi == tyexp'i : kappai // & // i /> ::  :: vec
+
+object                          :: 'object_' ::=
+    | kappa                     ::  :: kappa
+    | t                         ::  :: t
+    | tyexp                     ::  :: tyexp
+
+cmp {{ tex \text{cmp} }}        :: 'cmp_' ::= {{ com comparator }}
+  | eq                          ::  :: eq
+  | <                           ::  :: Less
+  | <=                          ::  :: LessEq   
+  | >                           ::  :: Greater   
+  | >=                          ::  :: GreaterEq 
+
+formula                         :: 'formula_' ::=          
+  | numexp cmp numexp'          ::  :: cmp_numexp
+  | tyexp eq tyexp'             ::  :: eq_tyexp
+
+
+inc                             :: 'inc_' ::=
+  | MCx0 [= MCx1                ::  :: IdInc
+  | theta : MCx0 [= MCx1        ::  :: Inc {{ tex [[theta]] : [[MCx0]] \sqsubseteq [[MCx1]] }}
+
+
+
+subrules
+  unit <:: tyexp
+  tau <:: tyexp
+
+defns
+Typing :: '' ::=
+
+  defn
+  MCx |- ctx :: ::ctx::'ctx_'
+    {{ com [[MCx]] is a valid context }} by
+
+    ------------ :: empty
+    nil |- ctx
+
+    alpha # MCx
+    MCx |- ctx
+    ------------------------- :: mty
+    MCx, alpha : kappa |- ctx
+
+    alpha # MCx
+    MCx |- tyexp : kappa
+    ---------------------------------- :: def
+    MCx, alpha : kappa := tyexp |- ctx
+
+    x # MCx
+    MCx |- sch : *
+    ------------------- :: tm
+    MCx, x : sch |- ctx
+
+    MCx |- ctx
+    ------------ :: semi
+    MCx ; |- ctx
+
+
+  defn
+  MCx |- sch : kappa  :: ::type::'ty_'
+    {{ com [[sch]] is a well-formed scheme of kind [[kappa]] in [[MCx]] }} by
+
+    MCx :>: alpha : kappa
+    --------------------- :: var
+    MCx |- alpha : kappa
+
+    MCx |- tau : *
+    MCx |- upsilon : *
+    ------------------------- :: arr
+    MCx |- tau -> upsilon : *
+
+    MCx |- unit : UN
+    ---------------- :: f
+    MCx |- F<unit> : *
+
+    MCx, alpha : kappa |- sch : *
+    ---------------------------------- :: all
+    MCx |- all alpha : kappa . sch : *
+
+    ------------ :: unit
+    MCx |- bu : UN 
+
+    MCx |- unit : UN 
+    MCx |- unit' : UN
+    ----------------------- :: times
+    MCx |- unit * unit' : UN
+
+    MCx |- unit : UN 
+    -------------------- :: inv
+    MCx |- unit ^ -1 : UN
+
+    -------------- :: id
+    MCx |- one : UN
+
+
+
+
+  defn
+  MCx |- tyexp == tyexp' : kappa  :: ::eq::'eq_'
+    {{ com [[tyexp]] and [[tyexp']] are equal expressions of kind [[kappa]] in [[MCx]] }} by
+
+    MCx |- tyexp : kappa
+    ----------------------------- :: refl
+    MCx |- tyexp == tyexp : kappa
+
+    MCx |- tyexp == tyexp' : kappa
+    ------------------------------ :: sym
+    MCx |- tyexp' == tyexp : kappa
+
+    MCx |- tyexp0 == tyexp1 : kappa
+    MCx |- tyexp1 == tyexp2 : kappa
+    ------------------------------- :: trans
+    MCx |- tyexp0 == tyexp2 : kappa
+
+    MCx |- ctx
+    MCx :>: alpha : kappa := tyexp
+    ------------------------------ :: def
+    MCx |- alpha == tyexp : kappa
+
+    MCx |- tau == upsilon : *
+    MCx |- tau' == upsilon' : *
+    --------------------------------------------- :: cong_arr
+    MCx |- tau -> tau' == upsilon -> upsilon' : *
+
+    MCx |- unit == unit' : UN
+    ------------------------------ :: cong_f
+    MCx |- F<unit> == F<unit'> : *
+
+    MCx |- unit0 == unit2 : UN
+    MCx |- unit1 == unit3 : UN
+    ------------------------------------------ :: cong_mul
+    MCx |- unit0 * unit1 == unit2 * unit3 : UN
+
+    MCx |- unit0 == unit1 : UN
+    ------------------------------- :: cong_inv
+    MCx |- unit0^-1 == unit1^-1 : UN
+
+    MCx |- unit : UN
+    ------------------------------ :: id
+    MCx |- one * unit == unit : UN
+
+    MCx |- unit : UN
+    MCx |- unit' : UN
+    ---------------------------------------- :: comm
+    MCx |- unit * unit' == unit' * unit : UN
+
+    MCx |- unit0 : UN  ++  MCx |- unit1 : UN  ++  MCx |- unit2 : UN
+    --------------------------------------------------------------- :: assoc
+    MCx |- (unit0 * unit1) * unit2 == unit0 * (unit1 * unit2) : UN
+
+    MCx |- unit : UN
+    ---------------------------------- :: inv
+    MCx |- unit * unit ^ -1 == one : UN
+
+
+  defn
+  theta : MCx0 [= MCx1  :: ::msubs::'msubs_'
+    {{ tex [[theta]] : [[MCx0]] \sqsubseteq [[MCx1]] }}
+    {{ com [[theta]] is a metasubstitution from [[MCx0]] to [[MCx1]] }} by
+
+    -------------- :: nil
+    [] : nil [= XI
+
+    theta : MCx0 [= MCx1
+    MCx1 |- tyexp : kappa
+    -------------------------------------------------- :: mty
+    (theta, tyexp / alpha) : MCx0, alpha : kappa [= MCx1
+
+    theta : MCx0 [= MCx1
+    MCx1 |- tyexp == theta tyexp' : kappa
+    ------------------------------------------------------------- :: def
+    (theta, tyexp / alpha) : MCx0, alpha : kappa := tyexp' [= MCx1
+ 
+    theta : MCx0 [= MCx1
+    ------------------------------------------------ :: tm
+    theta : MCx0, x : sch [= MCx1, x : theta sch, XI
+
+    theta : MCx0 [= MCx1
+    --------------------------- :: semi
+    theta : MCx0 ; [= MCx1 ; XI
+
+
+  defn
+  theta == theta' : MCx0 [= MCx1  :: ::msubsequiv::'msubs_equiv_'
+    {{ com [[theta]] and [[theta']] are equivalent metasubstitutions from [[MCx0]] to [[MCx1]] }} by
+
+    ------------------------ :: nil
+    nil == nil : nil [= MCx1
+
+    theta == theta' : MCx0 [= MCx1
+    MCx1 |- tyexp == tyexp' : kappa
+    ------------------------------------------------------------ :: mty
+    (theta, tyexp / alpha) == (theta', tyexp' / alpha) : MCx0, alpha : kappa [= MCx1
+
+    theta == theta' : MCx0 [= MCx1
+    MCx1 |- tyexp == tyexp' : kappa
+    MCx1 |- tyexp' == theta tyexp'' : kappa
+    ------------------------------------------------------------ :: def
+    (theta, tyexp / alpha) == (theta', tyexp' / alpha) : MCx0, alpha : kappa := tyexp'' [= MCx1
+ 
+    theta == theta' : MCx0 [= MCx1
+    ---------------------------------------------------------- :: tm
+    theta == theta' : MCx0, x : sch [= MCx1, x : theta sch, XI
+
+    theta == theta' : MCx0 [= MCx1
+    ------------------------------------- :: semi
+    theta == theta' : MCx0 ; [= MCx1 ; XI
+
+
+
+  defn
+  MCx |- stmt  :: ::stmt::'' by
+
+    MCx :>: FAKE stmt
+    ----------------- :: lookup
+    MCx |- stmt
+
+
+funs
+  Funs ::=
+
+fun
+  XI gen tau :: sch :: gen {{ tex \forall [[XI]] . [[tau]] }}
+by
+  nil gen tau === tau
+  (alpha : kappa, XI) gen tau === all alpha : kappa . (XI gen tau)
+  (alpha : kappa := upsilon, XI) gen tau === [upsilon/alpha] (XI gen tau)
+
+fun
+  San stmt' :: stmt :: sanity
+by
+  San ctx              === ctx
+  San (sch : kappa)    === ctx
+  San (tau == upsilon : kappa) === tau : kappa  &  upsilon : kappa
+  San (t : sch)        === sch : *
+  San (sch >> sch')    === sch : *  &  sch' : *
+  San (stmt & stmt')   === San stmt & San stmt'
+
+
+defns
+Unification :: '' ::=
+
+  defn
+  MCx0 [ Ups ] ->> MCx1 |- unit one  :: ::unitunify::'u_' 
+    {{ tex [[MCx0]] \,\Vert\, [[Ups]] \vdash [[unit]] \equiv 1 : \UN \dashv [[MCx1]] }}
+    {{ com unifying [[unit]] with 1 in [[MCx0]], [[Ups]] results in [[MCx1]] }} by
+
+    ---------------------------- :: trivial
+    MCx [nil] ->> MCx |- one one
+
+    MCx0 [Ups] ->> MCx1 |- unit one
+    ----------------------------------- :: skip_semi
+    MCx0 ; [Ups] ->> MCx1 ; |- unit one
+
+    alpha :/<: FMV(unit)
+    MCx0 [Ups] ->> MCx1 |- unit one
+    ------------------------------------------------------------ :: skip_ty
+    MCx0, alpha : kappa [Ups] ->> MCx1, alpha : kappa |- unit one
+
+    MCx0 [Ups] ->> MCx1 |- unit one
+    ------------------------------------------------- :: skip_tm
+    MCx0, x : sch [Ups] ->> MCx1, x : sch |- unit one
+
+    MCx0, Ups [nil] ->> MCx1 |- [tyexp/alpha] unit one
+    ------------------------------------------------------------ :: subs
+    MCx0, alpha : kappa := tyexp [Ups] ->> MCx1, alpha : kappa := tyexp |- unit one
+
+    k /= 0
+    ------------------------------------------------------------ :: define
+    MCx, alpha : UN [Ups] ->> MCx, Ups, alpha : UN := unit^-1 |- alpha^k * unit^k one
+
+    | k | <= maxpow(unit)
+    beta fresh \\\\
+    MCx0, Ups [beta : UN] ->> MCx1 |- beta^k * Rem k (unit) one
+    ------------------------------------------------------------ :: reduce
+    MCx0, alpha : UN [Ups] ->> MCx1, alpha : UN := beta * Quot k (unit) |- alpha^k * unit one
+
+    | k | > maxpow(unit)
+    MCx0 [alpha : UN] ->> MCx1 |- alpha^k * unit one
+    ----------------------------------------------------- :: collect
+    MCx0, alpha : UN [nil] ->> MCx1 |- alpha^k * unit one
+
+
+
+  defn
+  MCx0 ->> MCx1 |- tau == upsilon   :: ::unify::''
+    {{ tex [[MCx0]] \vdash [[tau]] \equiv [[upsilon]] : * \dashv [[MCx1]] }}
+    {{ com unifying [[tau]] with [[upsilon]] in [[MCx0]] results in [[MCx1]] }} by
+
+    MCx0 ->> MCx1 |- tau0 == upsilon0
+    MCx1 ->> MCx2 |- tau1 == upsilon1
+    --------------------------------------------------------- :: decompose
+    MCx0 ->> MCx2 |- (tau0 -> tau1) == (upsilon0 -> upsilon1)
+
+    MCx0 [nil] ->> MCx1 |- unit0 * unit1^-1 one
+    ------------------------------------------- :: unit
+    MCx0 ->> MCx1 |- F<unit0> == F<unit1>
+
+    tau rigid    ++    </ betai // i /> fresh \\\\
+    MCx0 | </ betai : UN // i /> ->> MCx1 |- alpha == tau{</ betai // i />}
+    MCx1 ->> MCx2 |-&& </ betai == uniti : UN // i />
+    ----------------------------------------------------------------- :: inst
+    MCx0 ->> MCx2 |- alpha == tau{</ uniti // i />}
+
+    --------------------------------------------------- :: idle
+    MCx, alpha : * ->> MCx, alpha : * |- alpha == alpha
+
+    alpha /= beta
+    ---------------------------------------------------------- :: define
+    MCx, alpha : * ->> MCx, alpha : * := beta |- alpha == beta
+
+    MCx0 ->> MCx1 |- [tyexp/mvar] alpha == [tyexp/mvar] beta
+    ------------------------------------------------------------ :: subs
+    MCx0, mvar : kappa := tyexp ->> MCx1, mvar : kappa := tyexp |- alpha == beta
+
+    MCx0 ->> MCx1 |- alpha == beta
+    alpha /= mvar    ++    beta /= mvar
+    ---------------------------------------------------- :: skip_ty
+    MCx0, mvar : kappa ->> MCx1, mvar : kappa |- alpha == beta
+
+    MCx0 ->> MCx1 |- alpha == beta
+    ------------------------------------------------ :: skip_tm
+    MCx0, x : sch ->> MCx1, x : sch |- alpha == beta
+
+    MCx0 ->> MCx1 |- alpha == beta
+    ---------------------------------- :: skip_semi
+    MCx0 ; ->> MCx1 ; |- alpha == beta
+
+
+  defn
+  MCx0 | XI ->> MCx1 |- alpha == tau  :: ::inst::'inst_'
+    {{ tex [[MCx0]] \,\vert\, [[XI]] \vdash [[alpha]] \equiv [[tau]] : * \dashv [[MCx1]] }}
+    {{ com instantiating [[alpha]] with [[tau]] in [[MCx0]], [[XI]] results in [[MCx1]] }} by
+
+    alpha :/<: FMV(tau)
+    ------------------------------------------------------------ :: define
+    MCx0, alpha : * | XI ->> MCx0, XI, alpha : * := tau |- alpha == tau
+
+    MCx0, XI ->> MCx1 |- [tyexp/beta] alpha == [tyexp/beta] tau
+    ------------------------------------------------------------ :: subs
+    MCx0, beta : kappa := tyexp | XI ->> MCx1, beta : kappa := tyexp |- alpha == tau
+
+    MCx0 | beta : *, XI ->> MCx1 |- alpha == tau
+    alpha /= beta    ++    beta :<: FMV(tau)
+    -------------------------------------------- :: depend
+    MCx0, beta : * | XI ->> MCx1 |- alpha == tau
+
+    MCx0 | XI ->> MCx1 |- alpha == tau
+    alpha /= beta    ++    beta :/<: FMV(tau)
+    ------------------------------------------------------ :: skip_ty
+    MCx0, beta : kappa | XI ->> MCx1, beta : kappa |- alpha == tau
+
+    MCx0 | XI ->> MCx1 |- alpha == tau
+    ---------------------------------------------------- :: skip_tm
+    MCx0, x : sch | XI ->> MCx1, x : sch |- alpha == tau
+
+    MCx0 | XI ->> MCx1 |- alpha == tau
+    -------------------------------------- :: skip_semi
+    MCx0 ; | XI ->> MCx1 ; |- alpha == tau
+
+
+  defn
+  MCx0 ->> MCx1 |-&& eqnvec  :: ::conj::''
+    {{ tex [[MCx0]] \vdash [[eqnvec]] \dashv [[MCx1]] }} by
+
+    % Note that the indices are wrong in this rule, so it is manually
+    % duplicated in units.lhs
+    MCx0 [nil] ->> MCx'0 |- beta0 * unit0^-1 one ... MCxn [nil] ->> MCx'n |- betan * unitn^-1 one
+    ------------------------------------------------------------------------ :: conj
+    MCx0 ->> MCx'n |-&& beta0 == unit0 : UN & ... & betan == unitn : UN

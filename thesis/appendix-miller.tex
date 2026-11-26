@@ -1,0 +1,2818 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+\chapter{Reference implementation of Miller pattern unification}
+\label{apx:miller}
+
+Having specified the pattern unification algorithm in
+Chapter~\ref{chap:miller}, I now implement it in Haskell.  The code is
+organised along similar lines to the previous two appendices, although
+the details differ substantially.  First I describe the representation
+of object language terms (Section~\ref{sec:miller:apx:tm}) and the
+domain-specific language in which I will implement the algorithm
+(Section~\ref{sec:miller:apx:context}).  I then give implementations
+of type and equality checking (Section~\ref{sec:miller:apx:check}),
+and unification (Section~\ref{sec:miller:apx:unify}).
+
+\section{Representation of terms}
+\label{sec:miller:apx:tm}
+
+First I define terms and machinery for working with them (including
+evaluation and occurrence checking), based on the description in
+Subsection~\longref{subsec:miller:terms}.
+
+Object language terms are represented using the data type \ensuremath{\mathsf{Tm}}.  The
+Binders Unbound library of \citet{weirich2011:binders-unbound} defines
+the \ensuremath{\mathsf{Bind}} type constructor and gives a cheap locally nameless
+representation with operations including $\alpha$-equivalence and
+substitution for first-order datatypes containing terms.  I use a
+single constructor for all the canonical forms (that do not involve
+binding) so as to factor out common patterns in the typechecker.
+
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Tm}\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\lambda{}\<[16]%
+\>[16]{}\mathbin{::}\mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Tm}\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{} \cdot {}\<[16]%
+\>[16]{}\mathbin{::}\mathsf{Head}\to \mathsf{Bwd}\;\mathsf{Elim}\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{C}{}\<[16]%
+\>[16]{}\mathbin{::}\mathsf{Can}\;\mathsf{Tm}\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Pi,\Sigma{}\<[16]%
+\>[16]{}\mathbin{::}\mathsf{Type}\to \mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Type}\to \mathsf{Tm}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathsf{Nom}{}\<[15]%
+\>[15]{}\mathrel{=}\mathsf{Name}\;\mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{Can}\;\variable{t}{}\<[15]%
+\>[15]{}\mathrel{=}\mathsf{Set}\mid \mathsf{Type}\mid \mathsf{Pair}\;\variable{t}\;\variable{t}\mid \mathsf{Bool}\mid \mathsf{Tt}\mid \mathsf{Ff}\mid \mathbb{N} \mid \mathsf{Ze}\mid \mathsf{Su}\;\variable{t}{}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{Head}{}\<[15]%
+\>[15]{}\mathrel{=}\mathsf{V}\;\mathsf{Nom}\;\mathsf{Twin}\mid \mathsf{M}\;\mathsf{Nom}{}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{Twin}{}\<[15]%
+\>[15]{}\mathrel{=}\mathsf{Only}\mid \mathsf{TwinL}\mid \mathsf{TwinR}{}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{Elim}{}\<[15]%
+\>[15]{}\mathrel{=}\mathsf{A}\;\mathsf{Tm}\mid \mathsf{Hd}\mid \mathsf{Tl}\mid \mathsf{If}\;(\mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Type})\;\mathsf{Tm}\;\mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{Type}{}\<[15]%
+\>[15]{}\mathrel{=}\mathsf{Tm}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The non-binding canonical forms \ensuremath{\mathsf{Can}} induce a \ensuremath{\mathsf{Foldable}} functor
+(which can be derived automatically by GHC).  Annoyingly, \ensuremath{\mathsf{Elim}}
+cannot be made a functor in the same way, because \ensuremath{\mathsf{Bind}\;\mathsf{Nom}} is not a
+functor on \ensuremath{\mathbin{*}} but only on the subcategory induced by \ensuremath{\mathsf{Alpha}}.
+However, the action on morphisms can be defined thus:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{31}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{mapElim}\mathbin{::}(\mathsf{Tm}\to \mathsf{Tm})\to \mathsf{Elim}\to \mathsf{Elim}{}\<[E]%
+\\
+\>[3]{}\Varid{mapElim}\;\variable{f}\;{}\<[14]%
+\>[14]{}(\mathsf{A}\;\variable{a}){}\<[27]%
+\>[27]{}\mathrel{=}\mathsf{A}\;(\variable{f}\;\variable{a}){}\<[E]%
+\\
+\>[3]{}\Varid{mapElim}\;\anonymous \;{}\<[14]%
+\>[14]{}\mathsf{Hd}{}\<[27]%
+\>[27]{}\mathrel{=}\mathsf{Hd}{}\<[E]%
+\\
+\>[3]{}\Varid{mapElim}\;\anonymous \;{}\<[14]%
+\>[14]{}\mathsf{Tl}{}\<[27]%
+\>[27]{}\mathrel{=}\mathsf{Tl}{}\<[E]%
+\\
+\>[3]{}\Varid{mapElim}\;\variable{f}\;{}\<[14]%
+\>[14]{}(\mathsf{If}\;\variable{T}\;\variable{s}\;\variable{t}){}\<[27]%
+\>[27]{}\mathrel{=}\mathsf{If}\;(\ident{bind}\;\variable{x}\;(\variable{f}\;\variable{T}'))\;(\variable{f}\;\variable{s})\;(\variable{f}\;\variable{t}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} \;(\variable{x},\variable{T}')\mathrel{=}\Varid{unsafeUnbind}\;\variable{T}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{foldMapElim}\mathbin{::}\mathsf{Monoid}\;\variable{m}\Rightarrow (\mathsf{Tm}\to \variable{m})\to \mathsf{Elim}\to \variable{m}{}\<[E]%
+\\
+\>[3]{}\Varid{foldMapElim}\;\variable{f}\;{}\<[18]%
+\>[18]{}(\mathsf{A}\;\variable{a}){}\<[31]%
+\>[31]{}\mathrel{=}\variable{f}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{foldMapElim}\;\anonymous \;{}\<[18]%
+\>[18]{}\mathsf{Hd}{}\<[31]%
+\>[31]{}\mathrel{=}\Varid{mempty}{}\<[E]%
+\\
+\>[3]{}\Varid{foldMapElim}\;\anonymous \;{}\<[18]%
+\>[18]{}\mathsf{Tl}{}\<[31]%
+\>[31]{}\mathrel{=}\Varid{mempty}{}\<[E]%
+\\
+\>[3]{}\Varid{foldMapElim}\;\variable{f}\;{}\<[18]%
+\>[18]{}(\mathsf{If}\;\variable{T}\;\variable{s}\;\variable{t}){}\<[31]%
+\>[31]{}\mathrel{=}\variable{f}\;\variable{T}'\varodot\variable{f}\;\variable{s}\varodot\variable{f}\;\variable{t}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} \;(\anonymous ,\variable{T}')\mathrel{=}\Varid{unsafeUnbind}\;\variable{T}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+
+Despite the single-constructor representation of canonical forms, it
+is often neater to write code as if \ensuremath{\mathsf{Tm}} had a data constructor for
+each canonical constructor of the object language.  This is possible
+thanks to pattern synonyms \citep{aitken1992} as implemented by the
+Strathclyde Haskell Enhancement \citep{mcbride2010:she}.  Pattern
+synonyms are abbreviations that can be used \scare{on the left} (in
+patterns) as well as \scare{on the right} (in expressions).
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{pattern}\;\Type{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{C}\;\mathsf{Type}{}\<[E]%
+\\
+\>[3]{}\mathkw{pattern}\;\Set{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{C}\;\mathsf{Set}{}\<[E]%
+\\
+\>[3]{}\mathkw{pattern}\;\Pair\;\variable{s}\;\variable{t}{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{C}\;(\mathsf{Pair}\;\variable{s}\;\variable{t}){}\<[E]%
+\\
+\>[3]{}\mathkw{pattern}\;\Bool{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{C}\;\mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\mathkw{pattern}\;\Tt{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{C}\;\mathsf{Tt}{}\<[E]%
+\\
+\>[3]{}\mathkw{pattern}\;\Ff{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{C}\;\mathsf{Ff}{}\<[E]%
+\\
+\>[3]{}\mathkw{pattern}\;\Nat{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{C}\;\mathbb{N} {}\<[E]%
+\\
+\>[3]{}\mathkw{pattern}\;\Ze{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{C}\;\mathsf{Ze}{}\<[E]%
+\\
+\>[3]{}\mathkw{pattern}\;\Su\;\variable{n}{}\<[25]%
+\>[25]{}\mathrel{=}\mathsf{C}\;(\mathsf{Su}\;\variable{n}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+
+\subsubsection{Free variables}
+
+Rather than definining functions to determine the free metavariables
+and variables of terms directly, I use a typeclass to make them
+available on the whole syntax.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Flavour}\mathrel{=}\mathsf{Vars}\mid \mathsf{RigVars}\mid \mathsf{Metas}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{class}\;\mathsf{Occurs}\;\variable{t}\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}{}\<[14]%
+\>[14]{}\mathbin{::}\mathsf{Flavour}\to \variable{t}\to \mathsf{Set}\;\mathsf{Nom}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\fv ,\fvrig ,\fmv \mathbin{::}\mathsf{Occurs}\;\variable{t}\Rightarrow \variable{t}\to \mathsf{Set}\;\mathsf{Nom}{}\<[E]%
+\\
+\>[3]{}\fv {}\<[13]%
+\>[13]{}\mathrel{=}\Varid{free}\;\mathsf{Vars}{}\<[E]%
+\\
+\>[3]{}\fvrig {}\<[13]%
+\>[13]{}\mathrel{=}\Varid{free}\;\mathsf{RigVars}{}\<[E]%
+\\
+\>[3]{}\fmv {}\<[13]%
+\>[13]{}\mathrel{=}\Varid{free}\;\mathsf{Metas}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{6}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{23}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{34}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{40}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{instance}\;\mathsf{Occurs}\;\mathsf{Tm}\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\variable{l}\;(\lambda\;\variable{b}){}\<[27]%
+\>[27]{}\mathrel{=}\Varid{free}\;\variable{l}\;\variable{b}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\variable{l}\;(\mathsf{C}\;\variable{c}){}\<[27]%
+\>[27]{}\mathrel{=}\Varid{free}\;\variable{l}\;\variable{c}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\variable{l}\;(\Pi\;\variable{S}\;\variable{T}){}\<[27]%
+\>[27]{}\mathrel{=}\Varid{free}\;\variable{l}\;\variable{S}\cup\Varid{free}\;\variable{l}\;\variable{T}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\variable{l}\;(\Sigma\;\variable{S}\;\variable{T}){}\<[27]%
+\>[27]{}\mathrel{=}\Varid{free}\;\variable{l}\;\variable{S}\cup\Varid{free}\;\variable{l}\;\variable{T}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\mathsf{RigVars}\;{}\<[23]%
+\>[23]{}(\mathsf{V}\;\variable{x}\;\anonymous \cdot\variable{e}){}\<[40]%
+\>[40]{}\mathrel{=}\{\variable{x}\}\cup\Varid{free}\;\mathsf{RigVars}\;\variable{e}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\mathsf{RigVars}\;{}\<[23]%
+\>[23]{}(\mathsf{M}\;\anonymous \cdot\anonymous ){}\<[40]%
+\>[40]{}\mathrel{=}\emptyset{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\variable{l}\;{}\<[23]%
+\>[23]{}(\variable{h}\cdot\variable{e}){}\<[40]%
+\>[40]{}\mathrel{=}\Varid{free}\;\variable{l}\;\variable{h}\cup\Varid{free}\;\variable{l}\;\variable{e}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{instance}\;\mathsf{Occurs}\;\variable{t}\Rightarrow \mathsf{Occurs}\;(\mathsf{Can}\;\variable{t})\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\variable{l}\;(\mathsf{Pair}\;\variable{s}\;\variable{t}){}\<[26]%
+\>[26]{}\mathrel{=}\Varid{free}\;\variable{l}\;\variable{s}\cup\Varid{free}\;\variable{l}\;\variable{t}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\variable{l}\;(\mathsf{Su}\;\variable{n}){}\<[26]%
+\>[26]{}\mathrel{=}\Varid{free}\;\variable{l}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\variable{l}\;\anonymous {}\<[26]%
+\>[26]{}\mathrel{=}\emptyset{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{instance}\;\mathsf{Occurs}\;\mathsf{Head}\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\mathsf{Vars}\;{}\<[23]%
+\>[23]{}(\mathsf{M}\;\anonymous ){}\<[34]%
+\>[34]{}\mathrel{=}\emptyset{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\mathsf{RigVars}\;{}\<[23]%
+\>[23]{}(\mathsf{M}\;\anonymous ){}\<[34]%
+\>[34]{}\mathrel{=}\emptyset{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\mathsf{Metas}\;{}\<[23]%
+\>[23]{}(\mathsf{M}\;\variable{\alpha}){}\<[34]%
+\>[34]{}\mathrel{=}\{\variable{\alpha}\}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\mathsf{Vars}\;{}\<[23]%
+\>[23]{}(\mathsf{V}\;\variable{x}\;\anonymous ){}\<[34]%
+\>[34]{}\mathrel{=}\{\variable{x}\}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\mathsf{RigVars}\;{}\<[23]%
+\>[23]{}(\mathsf{V}\;\variable{x}\;\anonymous ){}\<[34]%
+\>[34]{}\mathrel{=}\{\variable{x}\}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{free}\;\mathsf{Metas}\;{}\<[23]%
+\>[23]{}(\mathsf{V}\;\anonymous \;\anonymous ){}\<[34]%
+\>[34]{}\mathrel{=}\emptyset{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{instance}\;\mathsf{Occurs}\;\mathsf{Elim}\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{3}{}\<[6]%
+\>[6]{}\Varid{free}\;\variable{l}\;(\mathsf{A}\;\variable{a}){}\<[26]%
+\>[26]{}\mathrel{=}\Varid{free}\;\variable{l}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\hsindent{3}{}\<[6]%
+\>[6]{}\Varid{free}\;\variable{l}\;\mathsf{Hd}{}\<[26]%
+\>[26]{}\mathrel{=}\emptyset{}\<[E]%
+\\
+\>[3]{}\hsindent{3}{}\<[6]%
+\>[6]{}\Varid{free}\;\variable{l}\;\mathsf{Tl}{}\<[26]%
+\>[26]{}\mathrel{=}\emptyset{}\<[E]%
+\\
+\>[3]{}\hsindent{3}{}\<[6]%
+\>[6]{}\Varid{free}\;\variable{l}\;(\mathsf{If}\;\variable{T}\;\variable{s}\;\variable{t}){}\<[26]%
+\>[26]{}\mathrel{=}\Varid{free}\;\variable{l}\;\variable{T}\cup\Varid{free}\;\variable{l}\;\variable{s}\cup\Varid{free}\;\variable{l}\;\variable{t}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+
+\subsubsection{Evaluation by hereditary substitution}
+
+Substitutions are implemented as finite maps from names to terms; as a
+technical convenience there is no distinction between substitution and
+metasubstitution.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathsf{Subs}\mathrel{=}[\mskip1.5mu (\mathsf{Nom},\mathsf{Tm})\mskip1.5mu]{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}(\circ)\mathbin{::}\mathsf{Subs}\to \mathsf{Subs}\to \mathsf{Subs}{}\<[E]%
+\\
+\>[3]{}\variable{\delta}'\circ\variable{\delta}\mathrel{=}\Varid{unionBy}\;((\equiv )\mathbin{`\Varid{on}`}\ident{fst})\;\variable{\delta}'\;(\Varid{substs}\;\variable{\delta}'\;\variable{\delta}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The evaluator is an implementation of hereditary substitution defined
+in Figure~\longref{fig:miller:heresubst}: it proceeds structurally
+through terms, replacing variables with their values and eliminating
+redexes using the \ensuremath{(\,{\scriptstyle \%\%}\,)} operator defined below.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{23}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{53}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{eval}\mathbin{::}\mathsf{Subs}\to \mathsf{Tm}\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\Varid{eval}\;\variable{g}\;(\lambda\;\variable{b}){}\<[23]%
+\>[23]{}\mathrel{=}\lambda\;(\Varid{evalUnder}\;\variable{g}\;\variable{b}){}\<[E]%
+\\
+\>[3]{}\Varid{eval}\;\variable{g}\;(\variable{h}\cdot\variable{e}){}\<[23]%
+\>[23]{}\mathrel{=}\Varid{foldl}\;(\,{\scriptstyle \%\%}\,)\;(\Varid{evalHead}\;\variable{g}\;\variable{h})\;(\ident{fmap}\;(\Varid{mapElim}\;(\Varid{eval}\;\variable{g}))\;\variable{e}){}\<[E]%
+\\
+\>[3]{}\Varid{eval}\;\variable{g}\;(\mathsf{C}\;\variable{c}){}\<[23]%
+\>[23]{}\mathrel{=}\mathsf{C}\;(\ident{fmap}\;(\Varid{eval}\;\variable{g})\;\variable{c}){}\<[E]%
+\\
+\>[3]{}\Varid{eval}\;\variable{g}\;(\Pi\;\variable{S}\;\variable{T}){}\<[23]%
+\>[23]{}\mathrel{=}\Pi\;(\Varid{eval}\;\variable{g}\;\variable{S})\;(\Varid{evalUnder}\;\variable{g}\;\variable{T}){}\<[E]%
+\\
+\>[3]{}\Varid{eval}\;\variable{g}\;(\Sigma\;\variable{S}\;\variable{T}){}\<[23]%
+\>[23]{}\mathrel{=}\Sigma\;(\Varid{eval}\;\variable{g}\;\variable{S})\;(\Varid{evalUnder}\;\variable{g}\;\variable{T}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{evalHead}\mathbin{::}\mathsf{Subs}\to \mathsf{Head}\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\Varid{evalHead}\;\variable{g}\;(\mathsf{V}\;\variable{x}\;\anonymous ){}\<[25]%
+\>[25]{}\mid \mathsf{Just}\;\variable{t}\leftarrow \Varid{lookup}\;\variable{x}\;\variable{g}{}\<[53]%
+\>[53]{}\mathrel{=}\variable{t}{}\<[E]%
+\\
+\>[3]{}\Varid{evalHead}\;\variable{g}\;(\mathsf{M}\;\variable{\alpha}){}\<[25]%
+\>[25]{}\mid \mathsf{Just}\;\variable{t}\leftarrow \Varid{lookup}\;\variable{\alpha}\;\variable{g}{}\<[53]%
+\>[53]{}\mathrel{=}\variable{t}{}\<[E]%
+\\
+\>[3]{}\Varid{evalHead}\;\variable{g}\;\variable{h}{}\<[53]%
+\>[53]{}\mathrel{=}\variable{h}\cdot\bullet{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{evalUnder}\mathbin{::}\mathsf{Subs}\to \mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Tm}\to \mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\Varid{evalUnder}\;\variable{g}\;\variable{b}\mathrel{=}\ident{bind}\;\variable{x}\;(\Varid{eval}\;\variable{g}\;\variable{t}){}\<[E]%
+\\
+\>[3]{}\hsindent{18}{}\<[21]%
+\>[21]{}\;\mathbf{where} \;(\variable{x},\variable{t})\mathrel{=}\Varid{unsafeUnbind}\;\variable{b}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{(\,{\scriptstyle \%\%}\,)} operator reduces a redex (a term with an eliminator) to
+normal form: this re-invokes hereditary substitution when a
+$\lambda$-abstraction meets an application.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{13E}{@{}l@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}(\,{\scriptstyle \%\%}\,)\mathbin{::}\mathsf{Tm}\to \mathsf{Elim}\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\lambda\;\variable{b}{}\<[13]%
+\>[13]{}\,{\scriptstyle \%\%}\,{}\<[13E]%
+\>[17]{}(\mathsf{A}\;\variable{a}){}\<[27]%
+\>[27]{}\mathrel{=}\Varid{eval}\;[\mskip1.5mu (\variable{x},\variable{a})\mskip1.5mu]\;\variable{t}\;\;\mathbf{where} \;(\variable{x},\variable{t})\mathrel{=}\Varid{unsafeUnbind}\;\variable{b}{}\<[E]%
+\\
+\>[3]{}\Pair\;\variable{x}\;\anonymous {}\<[13]%
+\>[13]{}\,{\scriptstyle \%\%}\,{}\<[13E]%
+\>[17]{}\mathsf{Hd}{}\<[27]%
+\>[27]{}\mathrel{=}\variable{x}{}\<[E]%
+\\
+\>[3]{}\Pair\;\anonymous \;\variable{y}{}\<[13]%
+\>[13]{}\,{\scriptstyle \%\%}\,{}\<[13E]%
+\>[17]{}\mathsf{Tl}{}\<[27]%
+\>[27]{}\mathrel{=}\variable{y}{}\<[E]%
+\\
+\>[3]{}\Tt{}\<[13]%
+\>[13]{}\,{\scriptstyle \%\%}\,{}\<[13E]%
+\>[17]{}\mathsf{If}\;\anonymous \;\variable{t}\;\anonymous {}\<[27]%
+\>[27]{}\mathrel{=}\variable{t}{}\<[E]%
+\\
+\>[3]{}\Ff{}\<[13]%
+\>[13]{}\,{\scriptstyle \%\%}\,{}\<[13E]%
+\>[17]{}\mathsf{If}\;\anonymous \;\anonymous \;\variable{f}{}\<[27]%
+\>[27]{}\mathrel{=}\variable{f}{}\<[E]%
+\\
+\>[3]{}\variable{h}\cdot\variable{e}{}\<[13]%
+\>[13]{}\,{\scriptstyle \%\%}\,{}\<[13E]%
+\>[17]{}\variable{z}{}\<[27]%
+\>[27]{}\mathrel{=}\variable{h}\cdot(\variable{e}\mathbin{:<}\variable{z}){}\<[E]%
+\\
+\>[3]{}\variable{t}{}\<[13]%
+\>[13]{}\,{\scriptstyle \%\%}\,{}\<[13E]%
+\>[17]{}\variable{a}{}\<[27]%
+\>[27]{}\mathrel{=}\ident{error}\;\text{\tt \char34 bad~elimination\char34}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+% of " ++ pp t ++ " by " ++ pp a
+
+I define some convenient abbreviations: \ensuremath{(\,{\scriptstyle \$\$}\,)} for applying a function
+to an argument, \ensuremath{(\,{\scriptstyle \$*\$}\,)} for applying a function to a telescope of
+arguments, \ensuremath{\cdot\{\cdot\}} for substituting out a single binding and \ensuremath{\Varid{hd}} and
+\ensuremath{\Varid{tl}} for the projections from $\Sigma$-types.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}(\,{\scriptstyle \$\$}\,)\mathbin{::}\mathsf{Tm}\to \mathsf{Tm}\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\variable{f}\,{\scriptstyle \$\$}\,\variable{a}\mathrel{=}\variable{f}\,{\scriptstyle \%\%}\,\mathsf{A}\;\variable{a}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}(\,{\scriptstyle \$*\$}\,)\mathbin{::}\mathsf{Tm}\to \mathsf{Bwd}\;(\mathsf{Nom},\mathsf{Type})\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\variable{f}\,{\scriptstyle \$*\$}\,\variable{\Gamma}\mathrel{=}\Varid{foldl}\;(\,{\scriptstyle \$\$}\,)\;\variable{f}\;(\ident{fmap}\;(\Varid{var}\,.\, \ident{fst})\;\variable{\Gamma}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\cdot\{\cdot\}\mathbin{::}\mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Tm}\to \mathsf{Tm}\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\variable{f}\{\variable{s}\}\mathrel{=}\lambda\;\variable{f}\,{\scriptstyle \$\$}\,\variable{s}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{hd},\Varid{tl}\mathbin{::}\mathsf{Tm}\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\Varid{hd}{}\<[7]%
+\>[7]{}\mathrel{=}(\,{\scriptstyle \%\%}\,\mathsf{Hd}){}\<[E]%
+\\
+\>[3]{}\Varid{tl}{}\<[7]%
+\>[7]{}\mathrel{=}(\,{\scriptstyle \%\%}\,\mathsf{Tl}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\section{Problems and contexts}
+\label{sec:miller:apx:context}
+
+I will now define unification problems, metacontexts and operations
+for working on them in the \ensuremath{\mathsf{Contextual}} monad.  The notions of
+metacontext and context in use were given in
+Subsection~\longref{subsec:miller:contexts}, and the monadic approach
+develops that of the previous appendices.  Metacontext entries now
+consist of metavariables, as before, or problems, which carry a status
+bit used to record whether they have been solve as far as possible
+given their current type (see
+Subsection~\ref{subsec:miller:impl:ambulando}).  Problems are
+equations under universally quantified parameters, and parameters may
+include twins.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{18E}{@{}l@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Decl}\;\variable{v}{}\<[18]%
+\>[18]{}\mathrel{=}{}\<[18E]%
+\>[21]{}\mathsf{HOLE}\mid \mathsf{DEFN}\;\variable{v}{}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{Entry}{}\<[18]%
+\>[18]{}\mathrel{=}{}\<[18E]%
+\>[21]{}\dataCon{E}\;(\mathsf{Name}\;\mathsf{Tm})\;(\mathsf{Type},\mathsf{Decl}\;\mathsf{Tm})\mid \mathsf{Q}\;\mathsf{Status}\;\mathsf{Problem}{}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{Status}{}\<[18]%
+\>[18]{}\mathrel{=}{}\<[18E]%
+\>[21]{}\mathsf{Blocked}\mid \mathsf{Active}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{data}\;\mathsf{Param}{}\<[18]%
+\>[18]{}\mathrel{=}{}\<[18E]%
+\>[21]{}\mathsf{P}\;\mathsf{Type}\mid \twins{\mathsf{Type}}{\mathsf{Type}}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{Params}{}\<[18]%
+\>[18]{}\mathrel{=}{}\<[18E]%
+\>[21]{}\mathsf{Bwd}\;(\mathsf{Nom},\mathsf{Param}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{data}\;\mathsf{Equation}{}\<[18]%
+\>[18]{}\mathrel{=}{}\<[18E]%
+\>[21]{}(\mathsf{Tm}:\mathsf{Type}) \approx (\mathsf{Tm}:\mathsf{Type}){}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{Problem}{}\<[18]%
+\>[18]{}\mathrel{=}{}\<[18E]%
+\>[21]{}\mathsf{Unify}\;\mathsf{Equation}\mid \mathsf{All}\;\mathsf{Param}\;(\mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Problem}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\Varid{sym}} function swaps the two sides of an equation:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{sym}\mathbin{::}\mathsf{Equation}\to \mathsf{Equation}{}\<[E]%
+\\
+\>[3]{}\Varid{sym}\;((\variable{s}:\variable{S}) \approx (\variable{t}:\variable{T}))\mathrel{=}(\variable{t}:\variable{T}) \approx (\variable{s}:\variable{S}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The metacontext is represented as a list zipper: a pair of lists
+representing the entries before and after the cursor.  Entries after
+the cursor may include substitutions, being propagated lazily.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathsf{ContextL}{}\<[18]%
+\>[18]{}\mathrel{=}\mathsf{Bwd}\;\mathsf{Entry}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{ContextR}{}\<[18]%
+\>[18]{}\mathrel{=}[\mskip1.5mu \mathsf{Either}\;\mathsf{Subs}\;\mathsf{Entry}\mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{Context}{}\<[18]%
+\>[18]{}\mathrel{=}(\mathsf{ContextL},\mathsf{ContextR}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+
+
+The \ensuremath{\mathsf{Contextual}} monad stores the current context and parameters,
+generates fresh names when required for going under binders, and
+handles exceptions.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{newtype}\;\mathsf{Contextual}\;\variable{a}\mathrel{=}\mathsf{Contextual}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}(\mathsf{ReaderT}\;\mathsf{Params}\;(\mathsf{StateT}\;\mathsf{Context}\;(\mathsf{FreshMT}\;(\mathsf{ErrorT}\;\mathsf{String}\;\mathsf{Identity})))\;\variable{a}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+\subsubsection{Reading and modifying state}
+
+I define versions of the usual state-manipulating \ensuremath{\ident{get}}, \ensuremath{\Varid{modify}} and
+\ensuremath{\ident{put}} operations that act on the left or right part of the context
+(before or after the cursor).
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{getL}\mathbin{::}\mathsf{Contextual}\;\mathsf{ContextL}{}\<[E]%
+\\
+\>[3]{}\Varid{getL}\mathrel{=}\ident{gets}\;\ident{fst}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{getR}\mathbin{::}\mathsf{Contextual}\;\mathsf{ContextR}{}\<[E]%
+\\
+\>[3]{}\Varid{getR}\mathrel{=}\ident{gets}\;\ident{snd}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{modifyL}\mathbin{::}(\mathsf{ContextL}\to \mathsf{ContextL})\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{modifyL}\mathrel{=}\Varid{modify}\circ\Varid{first}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{modifyR}\mathbin{::}(\mathsf{ContextR}\to \mathsf{ContextR})\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{modifyR}\mathrel{=}\Varid{modify}\circ\Varid{second}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{putL}\mathbin{::}\mathsf{ContextL}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{putL}\mathrel{=}\Varid{modifyL}\circ\Varid{const}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{putR}\mathbin{::}\mathsf{ContextR}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{putR}\mathrel{=}\Varid{modifyR}\circ\Varid{const}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Here are operations to push to, or pop from, either side of the
+cursor, or move the cursor one entry to the left:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{31}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{40}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{pushL}\mathbin{::}\mathsf{Entry}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{pushL}\;\variable{e}\mathrel{=}\Varid{modifyL}\;(\mathbin{:<}\variable{e}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{pushR}\mathbin{::}\mathsf{Either}\;\mathsf{Subs}\;\mathsf{Entry}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{pushR}\;\variable{e}{}\<[12]%
+\>[12]{}\mathrel{=}\Varid{modifyR}\;(\variable{e}\mathbin{:}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{pushLs}\mathbin{::}\mathsf{Traversable}\;\variable{f}\Rightarrow \variable{f}\;\mathsf{Entry}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{pushLs}\;\variable{es}\mathrel{=}\Varid{traverse}\;\Varid{pushL}\;\variable{es}\sequ \ident{return}\;(){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{popL}\mathbin{::}\mathsf{Contextual}\;\mathsf{Entry}{}\<[E]%
+\\
+\>[3]{}\Varid{popL}\mathrel{=}\mathkw{do}\;\;{}\<[14]%
+\>[14]{}\variable{\Theta}\leftarrow \Varid{getL}{}\<[E]%
+\\
+\>[14]{}\mathkw{case}\;\variable{\Theta}\;\mathkw{of}\;{}\<[27]%
+\>[27]{}(\variable{\Theta}'\mathbin{:<}\variable{e}){}\<[40]%
+\>[40]{}\to \Varid{putL}\;\variable{\Theta}'\sequ \ident{return}\;\variable{e}{}\<[E]%
+\\
+\>[27]{}\bullet{}\<[40]%
+\>[40]{}\to \Varid{throwError}\;\text{\tt \char34 popL:~out~of~context\char34}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{popR}\mathbin{::}\mathsf{Contextual}\;(\mathsf{Either}\;\mathsf{Subs}\;\mathsf{Entry}){}\<[E]%
+\\
+\>[3]{}\Varid{popR}\mathrel{=}\mathkw{do}\;\;{}\<[14]%
+\>[14]{}\variable{\Theta}\leftarrow \Varid{getR}{}\<[E]%
+\\
+\>[14]{}\mathkw{case}\;\variable{\Theta}\;\mathkw{of}\;{}\<[27]%
+\>[27]{}(\variable{x}{}\<[31]%
+\>[31]{}\mathbin{:}\variable{\Theta}'){}\<[40]%
+\>[40]{}\to \Varid{putR}\;\variable{\Theta}'\sequ \ident{return}\;\variable{x}{}\<[E]%
+\\
+\>[27]{}[\mskip1.5mu \mskip1.5mu]{}\<[40]%
+\>[40]{}\to \Varid{throwError}\;\text{\tt \char34 popR:~out~of~context\char34}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{goLeft}\mathbin{::}\mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{goLeft}\mathrel{=}\Varid{popL}\bind \Varid{pushR}\circ\mathsf{Right}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsubsection{Variable and metavariable lookup}
+
+The context of local parameters is tracked using the \ensuremath{\mathsf{ReaderT}} monad
+transformer, so the \ensuremath{\Varid{local}} operation can be used to bring a parameter
+into scope, and the \ensuremath{\Varid{ask}} operation can be used to look up a variable.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{19}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{47}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{57}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{inScope}\mathbin{::}\mathsf{Nom}\to \mathsf{Param}\to \mathsf{Contextual}\;\variable{a}\to \mathsf{Contextual}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{inScope}\;\variable{x}\;\variable{p}\mathrel{=}\Varid{local}\;(\mathbin{:<}(\variable{x},\variable{p})){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{lookupVar}\mathbin{::}\mathsf{Nom}\to \mathsf{Twin}\to \mathsf{Contextual}\;\mathsf{Type}{}\<[E]%
+\\
+\>[3]{}\Varid{lookupVar}\;\variable{x}\;\variable{w}\mathrel{=}\ident{help}\;\variable{w}\rbind \Varid{ask}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\mathsf{Only}\;{}\<[19]%
+\>[19]{}(\variable{\Gamma}\mathbin{:<}(\variable{y},\mathsf{P}\;\variable{T})){}\<[47]%
+\>[47]{}\mid \variable{x}\equiv \variable{y}{}\<[57]%
+\>[57]{}\mathrel{=}\ident{return}\;\variable{T}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\mathsf{TwinL}\;{}\<[19]%
+\>[19]{}(\variable{\Gamma}\mathbin{:<}(\variable{y},\twins{\variable{S}}{\variable{T}})){}\<[47]%
+\>[47]{}\mid \variable{x}\equiv \variable{y}{}\<[57]%
+\>[57]{}\mathrel{=}\ident{return}\;\variable{S}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\mathsf{TwinR}\;{}\<[19]%
+\>[19]{}(\variable{\Gamma}\mathbin{:<}(\variable{y},\twins{\variable{S}}{\variable{T}})){}\<[47]%
+\>[47]{}\mid \variable{x}\equiv \variable{y}{}\<[57]%
+\>[57]{}\mathrel{=}\ident{return}\;\variable{T}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\variable{w}\;{}\<[19]%
+\>[19]{}(\variable{\Gamma}\mathbin{:<}\anonymous ){}\<[57]%
+\>[57]{}\mathrel{=}\ident{help}\;\variable{w}\;\variable{\Gamma}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\anonymous \;{}\<[19]%
+\>[19]{}\bullet\mathrel{=}\Varid{throwError}\mathbin{\$}\text{\tt \char34 lookupVar:~missing~\char34}\plus \Varid{show}\;\variable{x}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The type of a metavariable can be determined from its name by
+searching the metacontext.  Only metavariables left of the cursor are
+in scope.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{35}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{48}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{lookupMeta}\mathbin{::}\mathsf{Nom}\to \mathsf{Contextual}\;\mathsf{Type}{}\<[E]%
+\\
+\>[3]{}\Varid{lookupMeta}\;\variable{x}\mathrel{=}\Varid{look}\rbind \Varid{getL}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{look}\;(\variable{\Theta}{}\<[18]%
+\>[18]{}\mathbin{:<}\dataCon{E}\;\variable{y}\;(\variable{T},\anonymous )){}\<[35]%
+\>[35]{}\mid \variable{x}\equiv \variable{y}{}\<[48]%
+\>[48]{}\mathrel{=}\ident{return}\;\variable{T}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{look}\;(\variable{\Theta}{}\<[18]%
+\>[18]{}\mathbin{:<}\anonymous ){}\<[48]%
+\>[48]{}\mathrel{=}\Varid{look}\;\variable{\Theta}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{look}\;\bullet\mathrel{=}\ident{error}\mathbin{\$}\text{\tt \char34 lookupMeta:~missing~\char34}\plus \Varid{show}\;\variable{x}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+\section{Type and equality checking}
+\label{sec:miller:apx:check}
+
+Here I give a typechecker and definitional equality test for the type
+theory defined in Subsection~\longref{subsec:miller:typing-rules}.
+With the \ensuremath{\mathsf{Contextual}} monad operations, I define a bidirectional
+typechecker, based on a typed definitional equality test between
+$\beta\delta$-normal forms that produces an $\eta$-long standard form.
+The \ensuremath{\Varid{equalise}\;\variable{T}\;\variable{s}\;\variable{t}} function implements the judgment
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t} $, defined in
+Figure~\longref{fig:miller:equality}, where $\millernt{u}$ is the result.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{19}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{24}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{30}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{equalise}\mathbin{::}\mathsf{Type}\to \mathsf{Tm}\to \mathsf{Tm}\to \mathsf{Contextual}\;\mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\Varid{equalise}\;\Type\;{}\<[18]%
+\>[18]{}\Set\;{}\<[24]%
+\>[24]{}\Set{}\<[30]%
+\>[30]{}\mathrel{=}\ident{return}\;\Set{}\<[E]%
+\\
+\>[3]{}\Varid{equalise}\;\Type\;{}\<[18]%
+\>[18]{}\variable{S}\;{}\<[24]%
+\>[24]{}\variable{T}{}\<[30]%
+\>[30]{}\mathrel{=}\Varid{equalise}\;\Set\;\variable{S}\;\variable{T}{}\<[E]%
+\\
+\>[3]{}\Varid{equalise}\;\Set\;{}\<[18]%
+\>[18]{}\Bool\;{}\<[24]%
+\>[24]{}\Bool{}\<[30]%
+\>[30]{}\mathrel{=}\ident{return}\;\Bool{}\<[E]%
+\\
+\>[3]{}\Varid{equalise}\;\Bool\;{}\<[18]%
+\>[18]{}\Tt\;{}\<[24]%
+\>[24]{}\Tt{}\<[30]%
+\>[30]{}\mathrel{=}\ident{return}\;\Tt{}\<[E]%
+\\
+\>[3]{}\Varid{equalise}\;\Bool\;{}\<[18]%
+\>[18]{}\Ff\;{}\<[24]%
+\>[24]{}\Ff{}\<[30]%
+\>[30]{}\mathrel{=}\ident{return}\;\Ff{}\<[E]%
+\\
+\>[3]{}\Varid{equalise}\;\Set\;{}\<[18]%
+\>[18]{}(\Pi\;\variable{A}\;\variable{B})\;(\Pi\;\variable{S}\;\variable{T})\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{U}\leftarrow \Varid{equalise}\;\Set\;\variable{A}\;\variable{S}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Pi\;\variable{U}\,\langle{\scriptstyle \!\$\!}\rangle\,{}\<[19]%
+\>[19]{}\Varid{bindsInScope}\;\variable{U}\;\variable{B}\;\variable{T}\;{}\<[E]%
+\\
+\>[19]{}\hsindent{3}{}\<[22]%
+\>[22]{}(\backslash\, \variable{x}\;\variable{B}'\;\variable{T}'\to \Varid{equalise}\;\Set\;\variable{B}'\;\variable{T}'){}\<[E]%
+\\
+\>[3]{}\Varid{equalise}\;(\Pi\;\variable{U}\;\variable{V})\;\variable{f}\;\variable{g}\mathrel{=}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\lambda\,\langle{\scriptstyle \!\$\!}\rangle\,{}\<[14]%
+\>[14]{}\Varid{bindInScope}\;\variable{U}\;\variable{V}\;{}\<[E]%
+\\
+\>[14]{}\hsindent{4}{}\<[18]%
+\>[18]{}(\backslash\, \variable{x}\;\variable{V}'\to \Varid{equalise}\;\variable{V}'\;(\variable{f}\,{\scriptstyle \$\$}\,\Varid{var}\;\variable{x})\;(\variable{g}\,{\scriptstyle \$\$}\,\Varid{var}\;\variable{x})){}\<[E]%
+\\
+\>[3]{}\Varid{equalise}\;\Set\;(\Sigma\;\variable{A}\;\variable{B})\;(\Sigma\;\variable{S}\;\variable{T})\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{U}\leftarrow \Varid{equalise}\;\Set\;\variable{A}\;\variable{S}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Sigma\;\variable{U}\,\langle{\scriptstyle \!\$\!}\rangle\,{}\<[19]%
+\>[19]{}\Varid{bindsInScope}\;\variable{U}\;\variable{B}\;\variable{T}\;{}\<[E]%
+\\
+\>[19]{}\hsindent{3}{}\<[22]%
+\>[22]{}(\backslash\, \variable{x}\;\variable{B}'\;\variable{T}'\to \Varid{equalise}\;\Set\;\variable{B}'\;\variable{T}'){}\<[E]%
+\\
+\>[3]{}\Varid{equalise}\;(\Sigma\;\variable{U}\;\variable{V})\;\variable{s}\;\variable{t}\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{u}_{0}\leftarrow \Varid{equalise}\;\variable{U}\;(\Varid{hd}\;\variable{s})\;(\Varid{hd}\;\variable{t}){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{u}_{1}\leftarrow \Varid{equalise}\;(\variable{V}\{\variable{u}_{0}\})\;(\Varid{tl}\;\variable{s})\;(\Varid{tl}\;\variable{t}){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{return}\;(\Pair\;\variable{u}_{0}\;\variable{u}_{1}){}\<[E]%
+\\
+\>[3]{}\Varid{equalise}\;\variable{U}\;(\variable{h}\cdot\variable{e})\;(\variable{h}'\cdot\variable{e}')\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\variable{h}'',\variable{e}'',\variable{V})\leftarrow \Varid{equaliseN}\;\variable{h}\;\variable{e}\;\variable{h}'\;\variable{e}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{equalise}\;\Type\;\variable{U}\;\variable{V}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{return}\;(\variable{h}''\cdot\variable{e}''){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+Similarly, the \ensuremath{\Varid{equaliseN}\;\variable{h}\;\variable{e}\;\variable{h}'\;\variable{e}'} function implements the equality judgment
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{h}  \cdot  e  \equiv\joinrel\mathrel{[}  \millernt{h''}  \cdot  e''  \mathrel{]}\joinrel\equiv  \millernt{h'}  \cdot  e'  \in  \millernt{T} $, defined in
+Figure~\longref{fig:miller:equality-neu}, where $\millernt{h''}$, $e''$
+and $\millernt{T}$ are the results.
+
+\clearpage
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{29}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{43}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{equaliseN}\mathbin{::}{}\<[17]%
+\>[17]{}\mathsf{Head}\to \mathsf{Bwd}\;\mathsf{Elim}\to \mathsf{Head}\to \mathsf{Bwd}\;\mathsf{Elim}\to {}\<[E]%
+\\
+\>[17]{}\hsindent{4}{}\<[21]%
+\>[21]{}\mathsf{Contextual}\;(\mathsf{Head},\mathsf{Bwd}\;\mathsf{Elim},\mathsf{Type}){}\<[E]%
+\\
+\>[3]{}\Varid{equaliseN}\;\variable{h}\;\bullet\;\variable{h}'\;\bullet\mid \variable{h}\equiv \variable{h}'{}\<[43]%
+\>[43]{}\mathrel{=}(\variable{h},\bullet,)\,\langle{\scriptstyle \!\$\!}\rangle\,\ident{infer}\;\variable{h}{}\<[E]%
+\\
+\>[3]{}\Varid{equaliseN}\;\variable{h}\;(\variable{e}\mathbin{:<}\mathsf{A}\;\variable{s})\;{}\<[27]%
+\>[27]{}\variable{h}'\;(\variable{e}'\mathbin{:<}\mathsf{A}\;\variable{t}){}\<[43]%
+\>[43]{}\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\variable{h}'',\variable{e}'',\Pi\;\variable{U}\;\variable{V}){}\<[29]%
+\>[29]{}\leftarrow \Varid{equaliseN}\;\variable{h}\;\variable{e}\;\variable{h}'\;\variable{e}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{u}{}\<[29]%
+\>[29]{}\leftarrow \Varid{equalise}\;\variable{U}\;\variable{s}\;\variable{t}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{return}\;(\variable{h}'',\variable{e}''\mathbin{:<}\mathsf{A}\;\variable{u},\variable{V}\{\variable{u}\}){}\<[E]%
+\\
+\>[3]{}\Varid{equaliseN}\;\variable{h}\;(\variable{e}\mathbin{:<}\mathsf{Hd})\;{}\<[27]%
+\>[27]{}\variable{h}'\;(\variable{e}'\mathbin{:<}\mathsf{Hd}){}\<[43]%
+\>[43]{}\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\variable{h}'',\variable{e}'',\Sigma\;\variable{U}\;\variable{V})\leftarrow \Varid{equaliseN}\;\variable{h}\;\variable{e}\;\variable{h}'\;\variable{e}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{return}\;(\variable{h}'',\variable{e}''\mathbin{:<}\mathsf{Hd},\variable{U}){}\<[E]%
+\\
+\>[3]{}\Varid{equaliseN}\;\variable{h}\;(\variable{e}\mathbin{:<}\mathsf{Tl})\;{}\<[27]%
+\>[27]{}\variable{h}'\;(\variable{e}'\mathbin{:<}\mathsf{Tl}){}\<[43]%
+\>[43]{}\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\variable{h}'',\variable{e}'',\Sigma\;\variable{U}\;\variable{V})\leftarrow \Varid{equaliseN}\;\variable{h}\;\variable{e}\;\variable{h}'\;\variable{e}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{return}\;(\variable{h}'',\variable{e}''\mathbin{:<}\mathsf{Tl},\variable{V}\{\variable{h}''\cdot(\variable{e}''\mathbin{:<}\mathsf{Hd})\}){}\<[E]%
+\\
+\>[3]{}\Varid{equaliseN}\;\variable{h}\;(\variable{e}\mathbin{:<}\mathsf{If}\;\variable{T}\;\variable{u}\;\variable{v})\;\variable{h}'\;(\variable{e}'\mathbin{:<}\mathsf{If}\;\variable{T}'\;\variable{u}'\;\variable{v}')\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\variable{h}'',\variable{e}'',\Bool){}\<[25]%
+\>[25]{}\leftarrow \Varid{equaliseN}\;\variable{h}\;\variable{e}\;\variable{h}'\;\variable{e}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{U}''{}\<[25]%
+\>[25]{}\leftarrow \Varid{bindsInScope}\;\Bool\;\variable{T}\;\variable{T}'\;(\backslash\, \variable{x}\;\variable{U}\;\variable{U}'\to \Varid{equalise}\;\Type\;\variable{U}\;\variable{U}'){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{u}''{}\<[25]%
+\>[25]{}\leftarrow \Varid{equalise}\;(\variable{U}''\{\Tt\})\;\variable{u}\;\variable{u}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{v}''{}\<[25]%
+\>[25]{}\leftarrow \Varid{equalise}\;(\variable{U}''\{\Ff\})\;\variable{v}\;\variable{v}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{return}\;(\variable{h}'',\variable{e}''\mathbin{:<}\mathsf{If}\;\variable{U}''\;\variable{u}''\;\variable{v}'',\variable{U}''\{\variable{h}''\cdot\variable{e}''\}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+The \ensuremath{\ident{infer}} function looks up the type of a head, using \ensuremath{\Varid{lookupVar}} or
+\ensuremath{\Varid{lookupMeta}} from the previous section as appropriate.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{infer}\mathbin{::}\mathsf{Head}\to \mathsf{Contextual}\;\mathsf{Type}{}\<[E]%
+\\
+\>[3]{}\ident{infer}\;(\mathsf{V}\;\variable{x}\;\variable{w}){}\<[18]%
+\>[18]{}\mathrel{=}\Varid{lookupVar}\;\variable{x}\;\variable{w}{}\<[E]%
+\\
+\>[3]{}\ident{infer}\;(\mathsf{M}\;\variable{x}){}\<[18]%
+\>[18]{}\mathrel{=}\Varid{lookupMeta}\;\variable{x}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\Varid{bindInScope}} and \ensuremath{\Varid{bindsInScope}} helper operations introduce a
+binding or two and call the continuation with a variable of the given
+type in scope.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{19}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{31}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{bindInScope}\mathbin{::}{}\<[19]%
+\>[19]{}\mathsf{Type}\to \mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Tm}\to {}\<[E]%
+\\
+\>[19]{}\hsindent{2}{}\<[21]%
+\>[21]{}(\mathsf{Nom}\to \mathsf{Tm}\to \mathsf{Contextual}\;\mathsf{Tm})\to {}\<[E]%
+\\
+\>[19]{}\hsindent{2}{}\<[21]%
+\>[21]{}\mathsf{Contextual}\;(\mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Tm}){}\<[E]%
+\\
+\>[3]{}\Varid{bindInScope}\;\variable{T}\;\variable{b}\;\variable{f}\mathrel{=}\mathkw{do}\;\;{}\<[28]%
+\>[28]{}(\variable{x},\variable{b}')\leftarrow \Varid{unbind}\;\variable{b}{}\<[E]%
+\\
+\>[28]{}\ident{bind}\;\variable{x}\,\langle{\scriptstyle \!\$\!}\rangle\,\Varid{inScope}\;\variable{x}\;(\mathsf{P}\;\variable{T})\;(\variable{f}\;\variable{x}\;\variable{b}'){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{bindsInScope}\mathbin{::}{}\<[20]%
+\>[20]{}\mathsf{Type}\to \mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Tm}\to \mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Tm}\to {}\<[E]%
+\\
+\>[20]{}\hsindent{2}{}\<[22]%
+\>[22]{}(\mathsf{Nom}\to \mathsf{Tm}\to \mathsf{Tm}\to \mathsf{Contextual}\;\mathsf{Tm})\to {}\<[E]%
+\\
+\>[20]{}\hsindent{2}{}\<[22]%
+\>[22]{}\mathsf{Contextual}\;(\mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Tm}){}\<[E]%
+\\
+\>[3]{}\Varid{bindsInScope}\;\variable{T}\;\variable{a}\;\variable{b}\;\variable{f}\mathrel{=}\mathkw{do}\;\;{}\<[31]%
+\>[31]{}\mathsf{Just}\;(\variable{x},\variable{a}',\anonymous ,\variable{b}')\leftarrow \Varid{unbind2}\;\variable{a}\;\variable{b}{}\<[E]%
+\\
+\>[31]{}\ident{bind}\;\variable{x}\,\langle{\scriptstyle \!\$\!}\rangle\,\Varid{inScope}\;\variable{x}\;(\mathsf{P}\;\variable{T})\;(\variable{f}\;\variable{x}\;\variable{a}'\;\variable{b}'){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+Equality checking can return a Boolean instead of throwing an error
+when the terms are not equal.  Since typing is the diagonal of
+equality, it is easy to define a typechecking function as well.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{19}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{equal}\mathbin{::}\mathsf{Type}\to \mathsf{Tm}\to \mathsf{Tm}\to \mathsf{Contextual}\;\mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{equal}\;\variable{T}\;\variable{s}\;\variable{t}\mathrel{=}{}\<[19]%
+\>[19]{}(\Varid{equalise}\;\variable{T}\;\variable{s}\;\variable{t}\sequ \ident{return}\;\mathsf{True})\obar(\ident{return}\;\mathsf{False}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{typecheck}\mathbin{::}\mathsf{Type}\to \mathsf{Tm}\to \mathsf{Contextual}\;\mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{typecheck}\;\variable{T}\;\variable{t}\mathrel{=}\Varid{equal}\;\variable{T}\;\variable{t}\;\variable{t}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+Finally, a convenience function that tests if a heterogeneous equation
+is reflexive, by checking that the types are equal and the terms are
+equal.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{34}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{38}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{isReflexive}\mathbin{::}\mathsf{Equation}\to \mathsf{Contextual}\;\mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{isReflexive}\;((\variable{s}:\variable{S}) \approx (\variable{t}:\variable{T}))\mathrel{=}{}\<[34]%
+\>[34]{}\Varid{optional}\;(\Varid{equalise}\;\Type\;\variable{S}\;\variable{T})\bind {}\<[E]%
+\\
+\>[34]{}\hsindent{4}{}\<[38]%
+\>[38]{}\Varid{maybe}\;(\ident{return}\;\mathsf{False})\;(\backslash\, \variable{U}\to \Varid{equal}\;\variable{U}\;\variable{s}\;\variable{t}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+\section{Unification}
+\label{sec:miller:apx:unify}
+
+
+With the preliminaries out of the way, I can now present the pattern
+unification algorithm as specified in
+Section~\longref{sec:miller:spec}.  I begin with utilities for working
+with metavariables and problems, then give the implementations of
+inversion, intersection, pruning, metavariable simplification and
+problem simplification.  Finally, I show how the order of constraint
+solving is managed.
+
+
+\subsubsection{Making and filling holes}
+
+A telescope is a list of binding names and their types.  Any type can
+be viewed as consisting of a $\Pi$-bound telescope followed by a
+non-$\Pi$-type.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{31}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathsf{Telescope}\mathrel{=}\mathsf{Bwd}\;(\mathsf{Nom},\mathsf{Type}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{telescope}\mathbin{::}\mathsf{Type}\to \mathsf{Contextual}\;(\mathsf{Telescope},\mathsf{Type}){}\<[E]%
+\\
+\>[3]{}\Varid{telescope}\;(\Pi\;\variable{S}\;\variable{T}){}\<[25]%
+\>[25]{}\mathrel{=}\mathkw{do}\;\;{}\<[31]%
+\>[31]{}(\variable{x},\variable{T}')\leftarrow \Varid{unbind}\;\variable{T}{}\<[E]%
+\\
+\>[31]{}(\variable{\Delta},\variable{U})\leftarrow \Varid{telescope}\;\variable{T}'{}\<[E]%
+\\
+\>[31]{}\ident{return}\;((\bullet\mathbin{:<}(\variable{x},\variable{S}))\varodot\variable{\Delta},\variable{U}){}\<[E]%
+\\
+\>[3]{}\Varid{telescope}\;\variable{T}{}\<[25]%
+\>[25]{}\mathrel{=}\ident{return}\;(\bullet,\variable{T}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\Varid{hole}} control operator creates a metavariable of the given type
+(under a telescope of parameters), and calls the continuation with the
+metavariable in scope.  Finally, it moves the cursor back to the left
+of the metavariable, so it will be examined again in case further
+progress can be made on it.  The continuation must not move the
+cursor.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{24}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{hole}\mathbin{::}\mathsf{Telescope}\to \mathsf{Type}\to (\mathsf{Tm}\to \mathsf{Contextual}\;\variable{a})\to \mathsf{Contextual}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{hole}\;\variable{\Gamma}\;\variable{T}\;\variable{f}\mathrel{=}\mathkw{do}\;\;{}\<[24]%
+\>[24]{}\variable{\alpha}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 alpha\char34}){}\<[E]%
+\\
+\>[24]{}\Varid{pushL}\mathbin{\$}\dataCon{E}\;\variable{\alpha}\;(\Pi\variable{\Gamma}.\,\variable{T},\mathsf{HOLE}){}\<[E]%
+\\
+\>[24]{}\variable{r}\leftarrow \variable{f}\;(\Varid{meta}\;\variable{\alpha}\,{\scriptstyle \$*\$}\,\variable{\Gamma}){}\<[E]%
+\\
+\>[24]{}\Varid{goLeft}{}\<[E]%
+\\
+\>[24]{}\ident{return}\;\variable{r}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+% >     check TYPE (_Pis _Gam _T) `catchError` error
+
+Once a solution for a metavariable is found, the \ensuremath{\Varid{define}} function
+adds a definition to the context.  (The declaration of the
+metavariable should already have been removed.)  This also propagates
+a substitution that replaces the metavariable with its value.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{32}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{define}\mathbin{::}\mathsf{Telescope}\to \mathsf{Nom}\to \mathsf{Type}\to \mathsf{Tm}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{define}\;\variable{\Gamma}\;\variable{\alpha}\;\variable{S}\;\variable{v}\mathrel{=}\mathkw{do}\;\;{}\<[32]%
+\>[32]{}\Varid{pushR}\mathbin{\$}\mathsf{Left}\;[\mskip1.5mu (\variable{\alpha},\variable{t})\mskip1.5mu]{}\<[E]%
+\\
+\>[32]{}\Varid{pushR}\mathbin{\$}\mathsf{Right}\mathbin{\$}\dataCon{E}\;\variable{\alpha}\;(\variable{T},\mathsf{DEFN}\;\variable{t}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} \;{}\<[12]%
+\>[12]{}\variable{T}{}\<[16]%
+\>[16]{}\mathrel{=}\Pi\variable{\Gamma}.\,\variable{S}{}\<[E]%
+\\
+\>[12]{}\variable{t}{}\<[16]%
+\>[16]{}\mathrel{=}\lambda\variable{\Gamma}.\,\variable{v}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+% >   check _T t `catchError` error
+
+
+\subsubsection{Postponing problems}
+
+When a problem cannot be solved immediately, it can be postponed by
+adding it to the metacontext.  The \ensuremath{\Varid{postpone}} functions wraps a
+problem in the current context (as returned by \ensuremath{\Varid{ask}}) and stores it in
+the metacontext with the given status.  The \ensuremath{\Varid{active}} function
+postpones a problem on which progress can be made, while the \ensuremath{\Varid{block}}
+function postpones a problem that cannot make progress until its type
+becomes more informative, as discussed in
+Subsection~\ref{subsec:miller:impl:ambulando}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{postpone}\mathbin{::}\mathsf{Status}\to \mathsf{Problem}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{postpone}\;\variable{s}\;\variable{p}\mathrel{=}\Varid{pushR}\circ\mathsf{Right}\circ\mathsf{Q}\;\variable{s}\circ\Varid{wrapProb}\;\variable{p}\rbind \Varid{ask}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{wrapProb}\mathbin{::}\mathsf{Problem}\to \mathsf{Params}\to \mathsf{Problem}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{wrapProb}\mathrel{=}\Varid{foldr}\;(\backslash\, (\variable{x},\variable{e})\;\variable{p}\to \mathsf{All}\;\variable{e}\;(\ident{bind}\;\variable{x}\;\variable{p})){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{active},\Varid{block}\mathbin{::}{}\<[21]%
+\>[21]{}\mathsf{Problem}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{active}{}\<[11]%
+\>[11]{}\mathrel{=}\Varid{postpone}\;\mathsf{Active}{}\<[E]%
+\\
+\>[3]{}\Varid{block}{}\<[11]%
+\>[11]{}\mathrel{=}\Varid{postpone}\;\mathsf{Blocked}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsubsection{A useful combinator}
+
+The following combinator executes its first argument, and if this
+returns \ensuremath{\mathsf{False}} then it also executes its second argument.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}(\varovee)\mathbin{::}\mathsf{Monad}\;\variable{m}\Rightarrow \variable{m}\;\mathsf{Bool}\to \variable{m}\;()\to \variable{m}\;(){}\<[E]%
+\\
+\>[3]{}\variable{a}\varovee\variable{b}\mathrel{=}\mathkw{do}\;\;{}\<[17]%
+\>[17]{}\variable{x}\leftarrow \variable{a}{}\<[E]%
+\\
+\>[17]{}\Varid{unless}\;\variable{x}\;\variable{b}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+\subsection{Inversion}
+\label{subsec:miller:impl:invert}
+
+A flexible unification problem is one where one side is an applied
+metavariable and the other is an arbitrary term.  The algorithm moves
+left in the context, accumulating a list of metavariables $\Xi$
+that the term depends on, to construct the necessary
+dependency-respecting permutation.  Once the target metavariable is
+reached, it can attempt to find a solution by inversion.  This
+implements step \eqref{eqn:miller:unify:solve} in
+Figure~\longref{fig:miller:solve}, as described in
+Subsection~\longref{subsec:miller:spec:invert}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{9}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{52}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{56}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{59}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{63}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{flexTerm}\mathbin{::}{}\<[16]%
+\>[16]{}[\mskip1.5mu \mathsf{Entry}\mskip1.5mu]\to \mathsf{Equation}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{flexTerm}\;\variable{\Xi}\;\variable{q}\mathord{@}(\mathsf{M}\;\variable{\alpha}\cdot\anonymous \approx\anonymous )\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\variable{\Gamma}\leftarrow \ident{fmap}\;\ident{snd}\,\langle{\scriptstyle \!\$\!}\rangle\,\Varid{ask}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\Varid{popL}\bind \backslash\, \variable{e}\to \mathkw{case}\;\variable{e}\;\mathkw{of}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\dataCon{E}\;\variable{\beta}\;(\variable{T},\mathsf{HOLE}){}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\mid \variable{\alpha}\equiv \variable{\beta}\mathrel{\wedge}\variable{\alpha}\in \fmv \;\variable{\Xi}{}\<[52]%
+\>[52]{}\to \mathkw{do}\;\;{}\<[59]%
+\>[59]{}\Varid{pushLs}\;(\variable{e}\mathbin{:\char95 }\mathsf{Xi}){}\<[E]%
+\\
+\>[59]{}\Varid{block}\;(\mathsf{Unify}\;\variable{q}){}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\mid \variable{\alpha}\equiv \variable{\beta}{}\<[52]%
+\>[52]{}\to \mathkw{do}\;\;{}\<[59]%
+\>[59]{}\Varid{pushLs}\;\variable{\Xi}{}\<[E]%
+\\
+\>[59]{}\Varid{tryInvert}\;\variable{q}\;\variable{T}{}\<[E]%
+\\
+\>[59]{}\hsindent{4}{}\<[63]%
+\>[63]{}\varovee(\Varid{block}\;(\mathsf{Unify}\;\variable{q})\sequ \Varid{pushL}\;\variable{e}){}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\mid \variable{\beta}\in \fmv \;(\variable{\Gamma},\variable{\Xi},\variable{q}){}\<[52]%
+\>[52]{}\to {}\<[56]%
+\>[56]{}\Varid{flexTerm}\;(\variable{e}\mathbin{:}\variable{\Xi})\;\variable{q}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\anonymous {}\<[52]%
+\>[52]{}\to \mathkw{do}\;\;{}\<[59]%
+\>[59]{}\Varid{pushR}\;(\mathsf{Right}\;\variable{e}){}\<[E]%
+\\
+\>[59]{}\Varid{flexTerm}\;\variable{\Xi}\;\variable{q}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+A flex-flex unification problem is one where both sides are applied
+metavariables.  As in the general case above, the algorithm proceeds
+leftwards through the context, looking for one of the metavariables so
+it can try to solve one with the other.
+If it reaches one of the metavariables and cannot solve for the
+metavariable by inversion, it continues (using \ensuremath{\Varid{flexTerm}}), which
+ensures it will terminate after trying to solve for both.  For
+example, consider the case
+$ \alpha  \, \millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}}  \approx   \beta  \, \millercomp{ \mathit{x_{\millermv{j}}} }{\millermv{j}}$
+where only $\millercomp{\mathit{x_{\millermv{j}}}}{\millermv{j}}$ is a list of variables.  If it reaches
+$\alpha$ first then it might get stuck even if it could potentially
+solve for $\beta$.  This would be correct if order were important
+in the metacontext, for example when implementing let-generalisation
+as discussed in Chapter~\ref{chap:milner}.  Here it is not, so the
+algorithm can simply pick up $\alpha$ and carry on.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{9}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{46}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{53}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{71}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{flexFlex}\mathbin{::}{}\<[16]%
+\>[16]{}[\mskip1.5mu \mathsf{Entry}\mskip1.5mu]\to \mathsf{Equation}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{flexFlex}\;\variable{\Xi}\;\variable{q}\mathord{@}(\mathsf{M}\;\variable{\alpha}\cdot\variable{ds}\approx\mathsf{M}\;\variable{\beta}\cdot\variable{es})\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\variable{\Gamma}\leftarrow \ident{fmap}\;\ident{snd}\,\langle{\scriptstyle \!\$\!}\rangle\,\Varid{ask}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\Varid{popL}\bind \backslash\, \variable{e}\to \mathkw{case}\;\variable{e}\;\mathkw{of}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\dataCon{E}\;\variable{\gamma}\;(\variable{T},\mathsf{HOLE}){}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\mid \variable{\gamma}\in [\mskip1.5mu \variable{\alpha},\variable{\beta}\mskip1.5mu]\mathrel{\wedge}\variable{\gamma}\in \fmv \;(\variable{\Xi})\to \mathkw{do}\;\;{}\<[71]%
+\>[71]{}\Varid{pushLs}\;(\variable{e}\mathbin{:}\variable{\Xi}){}\<[E]%
+\\
+\>[71]{}\Varid{block}\;(\mathsf{Unify}\;\variable{q}){}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\mid \variable{\gamma}\equiv \variable{\alpha}{}\<[46]%
+\>[46]{}\to \mathkw{do}\;\;{}\<[53]%
+\>[53]{}\Varid{pushLs}\;\variable{\Xi}{}\<[E]%
+\\
+\>[53]{}\Varid{tryInvert}\;\variable{q}\;\variable{T}\varovee\Varid{flexTerm}\;[\mskip1.5mu \variable{e}\mskip1.5mu]\;(\Varid{sym}\;\variable{q}){}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\mid \variable{\gamma}\equiv \variable{\beta}{}\<[46]%
+\>[46]{}\to \mathkw{do}\;\;{}\<[53]%
+\>[53]{}\Varid{pushLs}\;\variable{\Xi}{}\<[E]%
+\\
+\>[53]{}\Varid{tryInvert}\;(\Varid{sym}\;\variable{q})\;\variable{T}\varovee\Varid{flexTerm}\;[\mskip1.5mu \variable{e}\mskip1.5mu]\;\variable{q}{}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\mid \variable{\gamma}\in \fmv \;(\variable{\Gamma},\variable{\Xi},\variable{q}){}\<[46]%
+\>[46]{}\to \Varid{flexFlex}\;(\variable{e}\mathbin{:}\variable{\Xi})\;\variable{q}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\anonymous {}\<[46]%
+\>[46]{}\to \mathkw{do}\;\;{}\<[53]%
+\>[53]{}\Varid{pushR}\;(\mathsf{Right}\;\variable{e}){}\<[E]%
+\\
+\>[53]{}\Varid{flexFlex}\;\variable{\Xi}\;\variable{q}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+
+Given a flexible equation whose head metavariable has just been found
+in the context, the \ensuremath{\Varid{tryInvert}} control operator calls \ensuremath{\Varid{invert}} to
+seek a solution to the equation. If it finds one, it defines the
+metavariable.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{20E}{@{}l@{}}%
+\column{24}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{tryInvert}\mathbin{::}{}\<[17]%
+\>[17]{}\mathsf{Equation}\to \mathsf{Type}\to \mathsf{Contextual}\;\mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{tryInvert}\;\variable{q}\mathord{@}(\mathsf{M}\;\variable{\alpha}\cdot\variable{e}\approx\variable{s})\;\variable{T}\mathrel{=}\Varid{invert}\;\variable{\alpha}\;\variable{T}\;\variable{e}\;\variable{s}\bind \backslash\, \variable{m}\to \mathkw{case}\;\variable{m}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{8}{}\<[11]%
+\>[11]{}\mathsf{Nothing}{}\<[20]%
+\>[20]{}\to {}\<[20E]%
+\>[24]{}\ident{return}\;\mathsf{False}{}\<[E]%
+\\
+\>[3]{}\hsindent{8}{}\<[11]%
+\>[11]{}\mathsf{Just}\;\variable{v}{}\<[20]%
+\>[20]{}\to {}\<[20E]%
+\>[24]{}\mathkw{do}\;\;{}\<[28]%
+\>[28]{}\Varid{active}\;(\mathsf{Unify}\;\variable{q}){}\<[E]%
+\\
+\>[28]{}\Varid{define}\;\bullet\;\variable{\alpha}\;\variable{T}\;\variable{v}{}\<[E]%
+\\
+\>[28]{}\ident{return}\;\mathsf{True}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+Given a metavariable $\alpha$ of type $\millernt{T}$, spine $e$ and
+term $\millernt{t}$, \ensuremath{\Varid{invert}} attempts to find a value for $\alpha$ that
+solves the equation $  \alpha   \cdot  e   \approx  \millernt{t}$.  It will throw an error if
+the problem is unsolvable due to an impossible occurrence.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{24}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{invert}\mathbin{::}{}\<[14]%
+\>[14]{}\mathsf{Nom}\to \mathsf{Type}\to \mathsf{Bwd}\;\mathsf{Elim}\to \mathsf{Tm}\to \mathsf{Contextual}\;(\mathsf{Maybe}\;\mathsf{Tm}){}\<[E]%
+\\
+\>[3]{}\Varid{invert}\;\variable{\alpha}\;\variable{T}\;\variable{e}\;\variable{t}{}\<[24]%
+\>[24]{}\mid \Varid{occurCheck}\;\mathsf{True}\;\variable{\alpha}\;\variable{t}\mathrel{=}\Varid{throwError}\;\text{\tt \char34 occur~check\char34}{}\<[E]%
+\\
+\>[24]{}\mid \variable{\alpha}\notin\fmv \;\variable{t},\mathsf{Just}\;\variable{xs}\leftarrow \Varid{toVars}\;\variable{e},\Varid{linearOn}\;\variable{t}\;\variable{xs}\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[24]{}\hsindent{4}{}\<[28]%
+\>[28]{}\variable{b}\leftarrow \Varid{local}\;(\Varid{const}\;\bullet)\;(\Varid{typecheck}\;\variable{T}\;(\lambda\variable{xs}.\,\variable{t})){}\<[E]%
+\\
+\>[24]{}\hsindent{4}{}\<[28]%
+\>[28]{}\ident{return}\mathbin{\$}\mathkw{if}\;\variable{b}\;\mathkw{then}\;\mathsf{Just}\;(\lambda\variable{xs}.\,\variable{t})\;\mathkw{else}\;\mathsf{Nothing}{}\<[E]%
+\\
+\>[24]{}\mid \ident{otherwise}\mathrel{=}\ident{return}\;\mathsf{Nothing}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Note that the solution \ensuremath{\lambda\variable{xs}.\,\variable{t}} is typechecked under no parameters,
+so typechecking will fail if an out-of-scope variable is used.
+
+The occur check, used to tell if an equation is definitely unsolvable,
+looks for occurrences of a metavariable inside a term.  In a strong
+rigid context (where the first argument is \ensuremath{\mathsf{True}}), any occurrence is
+fatal.  In a weak rigid context (where it is \ensuremath{\mathsf{False}}), the evaluation
+context of the metavariable must be a list of variables.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{38}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{38E}{@{}l@{}}%
+\column{39}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{39E}{@{}l@{}}%
+\column{41}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{42}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{45}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{occurCheck}\mathbin{::}\mathsf{Bool}\to \mathsf{Nom}\to \mathsf{Tm}\to \mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;(\lambda\;\variable{b}){}\<[38]%
+\>[38]{}\mathrel{=}{}\<[38E]%
+\>[41]{}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;\variable{t}{}\<[E]%
+\\
+\>[41]{}\hsindent{4}{}\<[45]%
+\>[45]{}\;\mathbf{where} \;(\anonymous ,\variable{t})\mathrel{=}\Varid{unsafeUnbind}\;\variable{b}{}\<[E]%
+\\
+\>[3]{}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;(\mathsf{V}\;\anonymous \;\anonymous \cdot\variable{e}){}\<[38]%
+\>[38]{}\mathrel{=}{}\<[38E]%
+\>[41]{}\Varid{getAny}\mathbin{\$}\Varid{foldMap}{}\<[E]%
+\\
+\>[41]{}\hsindent{4}{}\<[45]%
+\>[45]{}(\Varid{foldMapElim}\;(\mathsf{Any}\circ\Varid{occurCheck}\;\mathsf{False}\;\variable{\alpha}))\;\variable{e}{}\<[E]%
+\\
+\>[3]{}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;(\mathsf{M}\;\variable{\beta}\cdot\variable{e}){}\<[38]%
+\>[38]{}\mathrel{=}{}\<[38E]%
+\>[41]{}\variable{\alpha}\equiv \variable{\beta}\mathrel{\wedge}(\variable{w}\mathrel{\vee}\Varid{isJust}\;(\Varid{toVars}\;\variable{e})){}\<[E]%
+\\
+\>[3]{}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;(\mathsf{C}\;\variable{c}){}\<[38]%
+\>[38]{}\mathrel{=}{}\<[38E]%
+\>[41]{}\Varid{getAny}\mathbin{\$}\Varid{foldMap}\;(\mathsf{Any}\circ\Varid{occurCheck}\;\variable{w}\;\variable{\alpha})\;\variable{c}{}\<[E]%
+\\
+\>[3]{}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;(\Pi\;\variable{S}\;\variable{T}){}\<[38]%
+\>[38]{}\mathrel{=}{}\<[38E]%
+\>[41]{}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;\variable{S}\mathrel{\vee}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;\variable{T}'{}\<[E]%
+\\
+\>[41]{}\hsindent{4}{}\<[45]%
+\>[45]{}\;\mathbf{where} \;(\anonymous ,\variable{T}')\mathrel{=}\Varid{unsafeUnbind}\;\variable{T}{}\<[E]%
+\\
+\>[3]{}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;(\Sigma\;\variable{S}\;\variable{T}){}\<[39]%
+\>[39]{}\mathrel{=}{}\<[39E]%
+\>[42]{}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;\variable{S}\mathrel{\vee}\Varid{occurCheck}\;\variable{w}\;\variable{\alpha}\;\variable{T}'{}\<[E]%
+\\
+\>[42]{}\hsindent{3}{}\<[45]%
+\>[45]{}\;\mathbf{where} \;(\anonymous ,\variable{T}')\mathrel{=}\Varid{unsafeUnbind}\;\variable{T}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Here \ensuremath{\Varid{toVars}} tries to convert a spine to a list of variables, and
+\ensuremath{\Varid{linearOn}} determines if a list of variables is linear on the free
+variables of a term.  Since it is enough for a term in a spine to be
+$\eta$-convertible to a variable, the \ensuremath{\Varid{etaContract}} function
+implements $\eta$-contraction for terms.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{24}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{linearOn}\mathbin{::}\mathsf{Tm}\to \mathsf{Bwd}\;\mathsf{Nom}\to \mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{linearOn}\;\anonymous \;{}\<[15]%
+\>[15]{}\bullet{}\<[24]%
+\>[24]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{linearOn}\;\variable{t}\;{}\<[15]%
+\>[15]{}(\variable{as}\mathbin{:<}\variable{a}){}\<[24]%
+\>[24]{}\mathrel{=}\neg \;(\variable{a}\in \fv \;\variable{t}\mathrel{\wedge}\variable{a}\in \variable{as})\mathrel{\wedge}\Varid{linearOn}\;\variable{t}\;\variable{as}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{6}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{8}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{60}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{70}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{etaContract}\mathbin{::}\mathsf{Tm}\to \mathsf{Tm}{}\<[E]%
+\\
+\>[3]{}\Varid{etaContract}\;(\lambda\;\variable{b})\mathrel{=}\mathkw{case}\;\Varid{etaContract}\;\variable{t}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{5}{}\<[8]%
+\>[8]{}\variable{x}\cdot(\variable{e}\mathbin{:<}\mathsf{A}\;(\mathsf{V}\;\variable{y}'\;\anonymous \cdot\bullet))\mid \variable{y}\equiv \variable{y}',\neg \;(\variable{y}\in \fv \;\variable{e}){}\<[70]%
+\>[70]{}\to \variable{x}\cdot\variable{e}{}\<[E]%
+\\
+\>[3]{}\hsindent{5}{}\<[8]%
+\>[8]{}\variable{t}'{}\<[70]%
+\>[70]{}\to \lambda\variable{y}.\,\variable{t}'{}\<[E]%
+\\
+\>[3]{}\hsindent{3}{}\<[6]%
+\>[6]{}\;\mathbf{where} \;(\variable{y},\variable{t})\mathrel{=}\Varid{unsafeUnbind}\;\variable{b}{}\<[E]%
+\\
+\>[3]{}\Varid{etaContract}\;(\variable{x}\cdot\variable{as}){}\<[27]%
+\>[27]{}\mathrel{=}\variable{x}\cdot(\ident{fmap}\;(\Varid{mapElim}\;\Varid{etaContract})\;\variable{as}){}\<[E]%
+\\
+\>[3]{}\Varid{etaContract}\;(\Pair\;\variable{s}\;\variable{t}){}\<[27]%
+\>[27]{}\mathrel{=}\mathkw{case}\;(\Varid{etaContract}\;\variable{s},\Varid{etaContract}\;\variable{t})\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\variable{x}\cdot(\variable{as}\mathbin{:<}\mathsf{Hd}),\variable{y}\cdot(\variable{bs}\mathbin{:<}\mathsf{Tl}))\mid \variable{x}\equiv \variable{y},\variable{as}\equiv \variable{bs}{}\<[60]%
+\>[60]{}\to \variable{x}\cdot\variable{as}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\variable{s}',\variable{t}'){}\<[60]%
+\>[60]{}\to \Pair\;\variable{s}'\;\variable{t}'{}\<[E]%
+\\
+\>[3]{}\Varid{etaContract}\;(\mathsf{C}\;\variable{c}){}\<[27]%
+\>[27]{}\mathrel{=}\mathsf{C}\;(\ident{fmap}\;\Varid{etaContract}\;\variable{c}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{23}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{36}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{50}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{toVar}\mathbin{::}\mathsf{Tm}\to \mathsf{Maybe}\;\mathsf{Nom}{}\<[E]%
+\\
+\>[3]{}\Varid{toVar}\;\variable{v}\mathrel{=}\mathkw{case}\;\Varid{etaContract}\;\variable{v}\;\mathkw{of}\;{}\<[36]%
+\>[36]{}\mathsf{V}\;\variable{x}\;\anonymous \cdot\bullet{}\<[50]%
+\>[50]{}\to \mathsf{Just}\;\variable{x}{}\<[E]%
+\\
+\>[36]{}\anonymous {}\<[50]%
+\>[50]{}\to \mathsf{Nothing}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{toVars}\mathbin{::}\mathsf{Traversable}\;\variable{f}\Rightarrow \variable{f}\;\mathsf{Elim}\to \mathsf{Maybe}\;(\variable{f}\;\mathsf{Nom}){}\<[E]%
+\\
+\>[3]{}\Varid{toVars}\mathrel{=}\Varid{traverse}\;(\Varid{unA}>=>\Varid{toVar}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} \;{}\<[12]%
+\>[12]{}\Varid{unA}\;(\mathsf{A}\;\variable{t}){}\<[23]%
+\>[23]{}\mathrel{=}\mathsf{Just}\;\variable{t}{}\<[E]%
+\\
+\>[12]{}\Varid{unA}\;\anonymous {}\<[23]%
+\>[23]{}\mathrel{=}\mathsf{Nothing}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Intersection}
+\label{subsec:miller:impl:intersect}
+
+When a flex-flex equation has the same metavariable on both
+sides, i.e. it has the form
+$ \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx   \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}}$ where
+$\millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}}$ and $\millercomp{\mathit{y_{\millermv{i}}}}{\millermv{i}}$ are both lists of
+variables, the equation can be solved by restricting $\alpha$ to the
+arguments on which $\millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}}$ and $\millercomp{\mathit{y_{\millermv{i}}}}{\millermv{i}}$ agree
+(i.e. creating a new metavariable $\beta$ and using it to solve
+$\alpha$).  This implements step \eqref{eqn:miller:unify:same} in
+Figure~\longref{fig:miller:solve}, as described in
+Subsection~\longref{subsec:miller:spec:intersect}.
+
+The \ensuremath{\Varid{flexFlexSame}} function extracts the type of $\alpha$ as a
+telescope and calls \ensuremath{\Varid{intersect}} to generate a restricted telescope.
+If this succeeds, it calls \ensuremath{\Varid{instantiate}} to create a new metavariable
+and solve the old one. Otherwise, it leaves the equation in the
+context.  Twin annotations can be ignored here here because any twins
+will have definitionally equal types anyway.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{56}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{flexFlexSame}\mathbin{::}{}\<[20]%
+\>[20]{}\mathsf{Equation}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{flexFlexSame}\;\variable{q}\mathord{@}(\mathsf{M}\;\variable{\alpha}\cdot\variable{e}\approx\mathsf{M}\;\variable{\alpha}\cdot\variable{e}')\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\variable{\Delta},\variable{T})\leftarrow \Varid{telescope}\rbind \Varid{lookupMeta}\;\variable{\alpha}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathkw{case}\;\Varid{intersect}\;\variable{\Delta}\;\variable{e}\;\variable{e}'\;\mathkw{of}{}\<[E]%
+\\
+\>[7]{}\hsindent{4}{}\<[11]%
+\>[11]{}\mathsf{Just}\;\variable{\Delta}'\mid \fv \;\variable{T}\subset\vars \;\variable{\Delta}'{}\<[56]%
+\>[56]{}\to \Varid{instantiate}\;(\variable{\alpha},\Pi\variable{\Delta}'.\,\variable{T},\backslash\, \variable{\beta}\to \lambda\variable{\Delta}.\,\variable{\beta}\,{\scriptstyle \$*\$}\,\variable{\Delta}){}\<[E]%
+\\
+\>[7]{}\hsindent{4}{}\<[11]%
+\>[11]{}\anonymous {}\<[56]%
+\>[56]{}\to \Varid{block}\;(\mathsf{Unify}\;\variable{q}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Given a telescope and the two evaluation contexts, \ensuremath{\Varid{intersect}}
+checks the evaluation contexts are lists of variables and produces the
+telescope on which they agree.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{32}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{44}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{57}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{intersect}\mathbin{::}{}\<[17]%
+\>[17]{}\mathsf{Telescope}\to \mathsf{Bwd}\;\mathsf{Elim}\to \mathsf{Bwd}\;\mathsf{Elim}\to \mathsf{Maybe}\;\mathsf{Telescope}{}\<[E]%
+\\
+\>[3]{}\Varid{intersect}\;\bullet\;{}\<[32]%
+\>[32]{}\bullet\;{}\<[44]%
+\>[44]{}\bullet{}\<[57]%
+\>[57]{}\mathrel{=}\ident{return}\;\bullet{}\<[E]%
+\\
+\>[3]{}\Varid{intersect}\;(\variable{\Delta}\mathbin{:<}(\variable{z},\variable{S}))\;{}\<[32]%
+\>[32]{}(\variable{e}\mathbin{:<}\mathsf{A}\;\variable{s})\;{}\<[44]%
+\>[44]{}(\variable{e}'\mathbin{:<}\mathsf{A}\;\variable{t}){}\<[57]%
+\>[57]{}\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{\Delta}'{}\<[14]%
+\>[14]{}\leftarrow \Varid{intersect}\;\variable{\Delta}\;\variable{e}\;\variable{e}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{x}{}\<[14]%
+\>[14]{}\leftarrow \Varid{toVar}\;\variable{s}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{y}{}\<[14]%
+\>[14]{}\leftarrow \Varid{toVar}\;\variable{t}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathkw{if}\;\variable{x}\equiv \variable{y}\;\mathkw{then}\;\ident{return}\;(\variable{\Delta}'\mathbin{:<}(\variable{z},\variable{S}))\;\mathkw{else}\;\ident{return}\;\variable{\Delta}'{}\<[E]%
+\\
+\>[3]{}\Varid{intersect}\;\anonymous \;\anonymous \;\anonymous \mathrel{=}\mathsf{Nothing}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Pruning}
+\label{subsec:miller:impl:pruning}
+
+Given a flex-rigid or flex-flex equation, it might be possible to make
+some progress by pruning the metavariables contained within it, as
+described in Subsection~\longref{subsec:miller:spec:prune}.  The
+\ensuremath{\Varid{tryPrune}} function calls \ensuremath{\Varid{pruneTm}}: if it learns anything from
+pruning, it leaves the current problem \ensuremath{\Varid{active}} and instantiates the
+pruned metavariable.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{71}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{tryPrune}\mathbin{::}{}\<[16]%
+\>[16]{}\mathsf{Equation}\to \mathsf{Contextual}\;\mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{tryPrune}\;\variable{q}\mathord{@}(\mathsf{M}\;\variable{\alpha}\cdot\variable{e}\approx\variable{t})\mathrel{=}\Varid{pruneTm}\;(\fv \;\variable{e})\;\variable{t}\bind \backslash\, \variable{u}\to {}\<[71]%
+\>[71]{}\mathkw{case}\;\variable{u}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{8}{}\<[11]%
+\>[11]{}\variable{d}\mathbin{:\char95 }{}\<[16]%
+\>[16]{}\to \Varid{active}\;(\mathsf{Unify}\;\variable{q})\sequ \Varid{instantiate}\;\variable{d}\sequ \ident{return}\;\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\hsindent{8}{}\<[11]%
+\>[11]{}[\mskip1.5mu \mskip1.5mu]{}\<[16]%
+\>[16]{}\to \ident{return}\;\mathsf{False}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+Pruning a term requires traversing it looking for occurrences of
+forbidden variables.  If any occur rigidly, the corresponding
+constraint is impossible.  If a metavariable is encountered, it cannot
+depend on any arguments that contain rigid occurrences of forbidden
+variables, so it can be replaced by a fresh metavariable of
+restricted type.  The \ensuremath{\Varid{pruneTm}} function generates a list of triples
+\ensuremath{(\variable{\beta},\variable{U},\variable{f})} where \ensuremath{\variable{\beta}} is a metavariable, \ensuremath{\variable{U}} is a type for a
+new metavariable \ensuremath{\variable{\gamma}} and \ensuremath{\variable{f}\;\variable{\gamma}} is a solution for \ensuremath{\variable{\beta}}.  It
+maintains the invariant that \ensuremath{\variable{U}} and \ensuremath{\variable{f}\;\variable{\gamma}} depend only on
+metavariables defined prior to \ensuremath{\variable{\beta}} in the context.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{30}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{31}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{48}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{51}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{52}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{58}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{pruneTm}\mathbin{::}{}\<[15]%
+\>[15]{}\mathsf{Set}\;\mathsf{Nom}\to \mathsf{Tm}\to \mathsf{Contextual}\;[\mskip1.5mu \mathsf{Instantiation}\mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\Varid{pruneTm}\;\mathcal{V}\;(\Pi\;\variable{S}\;\variable{T}){}\<[31]%
+\>[31]{}\mathrel{=}(\plus )\,\langle{\scriptstyle \!\$\!}\rangle\,\Varid{pruneTm}\;\mathcal{V}\;\variable{S}{}\<[58]%
+\>[58]{}\,\langle\!*\!\rangle\,\Varid{pruneUnder}\;\mathcal{V}\;\variable{T}{}\<[E]%
+\\
+\>[3]{}\Varid{pruneTm}\;\mathcal{V}\;(\Sigma\;\variable{S}\;\variable{T}){}\<[31]%
+\>[31]{}\mathrel{=}(\plus )\,\langle{\scriptstyle \!\$\!}\rangle\,\Varid{pruneTm}\;\mathcal{V}\;\variable{S}{}\<[58]%
+\>[58]{}\,\langle\!*\!\rangle\,\Varid{pruneUnder}\;\mathcal{V}\;\variable{T}{}\<[E]%
+\\
+\>[3]{}\Varid{pruneTm}\;\mathcal{V}\;(\Pair\;\variable{s}\;\variable{t}){}\<[31]%
+\>[31]{}\mathrel{=}(\plus )\,\langle{\scriptstyle \!\$\!}\rangle\,\Varid{pruneTm}\;\mathcal{V}\;\variable{s}{}\<[58]%
+\>[58]{}\,\langle\!*\!\rangle\,\Varid{pruneTm}\;\mathcal{V}\;\variable{t}{}\<[E]%
+\\
+\>[3]{}\Varid{pruneTm}\;\mathcal{V}\;(\lambda\;\variable{b}){}\<[31]%
+\>[31]{}\mathrel{=}\Varid{pruneUnder}\;\mathcal{V}\;\variable{b}{}\<[E]%
+\\
+\>[3]{}\Varid{pruneTm}\;\mathcal{V}\;(\mathsf{M}\;\variable{\beta}\cdot\variable{e}){}\<[31]%
+\>[31]{}\mathrel{=}\Varid{pruneMeta}\;\mathcal{V}\;\variable{\beta}\;\variable{e}{}\<[E]%
+\\
+\>[3]{}\Varid{pruneTm}\;\mathcal{V}\;(\mathsf{C}\;\anonymous ){}\<[31]%
+\>[31]{}\mathrel{=}\ident{return}\;[\mskip1.5mu \mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\Varid{pruneTm}\;\mathcal{V}\;(\mathsf{V}\;\variable{z}\;\anonymous \cdot\variable{e}){}\<[31]%
+\>[31]{}\mid \variable{z}\in\mathcal{V}{}\<[51]%
+\>[51]{}\mathrel{=}\Varid{pruneElims}\;\mathcal{V}\;\variable{e}{}\<[E]%
+\\
+\>[31]{}\mid \ident{otherwise}{}\<[51]%
+\>[51]{}\mathrel{=}\Varid{throwError}\;\text{\tt \char34 pruning~error\char34}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{pruneUnder}\mathbin{::}\mathsf{Set}\;\mathsf{Nom}\to \mathsf{Bind}\;\mathsf{Nom}\;\mathsf{Tm}\to \mathsf{Contextual}\;[\mskip1.5mu \mathsf{Instantiation}\mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\Varid{pruneUnder}\;\mathcal{V}\;\variable{b}\mathrel{=}\mathkw{do}\;\;{}\<[26]%
+\>[26]{}(\variable{x},\variable{t})\leftarrow \Varid{unbind}\;\variable{b}{}\<[E]%
+\\
+\>[26]{}\Varid{pruneTm}\;(\mathcal{V}\cup\{\variable{x}\})\;\variable{t}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{pruneElims}\mathbin{::}\mathsf{Set}\;\mathsf{Nom}\to \mathsf{Bwd}\;\mathsf{Elim}\to \mathsf{Contextual}\;[\mskip1.5mu \mathsf{Instantiation}\mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\Varid{pruneElims}\;\mathcal{V}\;\variable{e}\mathrel{=}\Varid{fold}\,\langle{\scriptstyle \!\$\!}\rangle\,\Varid{traverse}\;\Varid{pruneElim}\;\variable{e}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{pruneElim}\;(\mathsf{A}\;\variable{a}){}\<[30]%
+\>[30]{}\mathrel{=}\Varid{pruneTm}\;\mathcal{V}\;\variable{a}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{pruneElim}\;(\mathsf{If}\;\variable{T}\;\variable{s}\;\variable{t}){}\<[30]%
+\>[30]{}\mathrel{=}(\plus )\,\langle{\scriptstyle \!\$\!}\rangle\,((\plus ){}\<[48]%
+\>[48]{}\,\langle{\scriptstyle \!\$\!}\rangle\,\Varid{pruneTm}\;\mathcal{V}\;\variable{s}\,\langle\!*\!\rangle\,\Varid{pruneTm}\;\mathcal{V}\;\variable{t}){}\<[E]%
+\\
+\>[48]{}\hsindent{4}{}\<[52]%
+\>[52]{}\,\langle\!*\!\rangle\,\Varid{pruneUnder}\;\mathcal{V}\;\variable{T}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{pruneElim}\;\anonymous {}\<[30]%
+\>[30]{}\mathrel{=}\ident{return}\;[\mskip1.5mu \mskip1.5mu]{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Once a metavariable has been found, \ensuremath{\Varid{pruneMeta}} unfolds its type as a
+telescope \ensuremath{\Pi\variable{\Delta}.\,\variable{T}}, and calls \ensuremath{\Varid{prune}} with the telescope and
+list of arguments.  If the telescope is successfully pruned (\ensuremath{\variable{\Delta}'}
+is not the same as \ensuremath{\variable{\Delta}}) and the free variables of \ensuremath{\variable{T}} remain in
+the telescope, then an instantiation of the
+metavariable is generated.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{23}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{pruneMeta}\mathbin{::}\mathsf{Set}\;\mathsf{Nom}\to \mathsf{Nom}\to \mathsf{Bwd}\;\mathsf{Elim}\to \mathsf{Contextual}\;[\mskip1.5mu \mathsf{Instantiation}\mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\Varid{pruneMeta}\;\mathcal{V}\;\variable{\beta}\;\variable{e}\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\variable{\Delta},\variable{T})\leftarrow \Varid{telescope}\rbind \Varid{lookupMeta}\;\variable{\beta}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathkw{case}\;\Varid{prune}\;\mathcal{V}\;\variable{\Delta}\;\variable{e}\;\mathkw{of}{}\<[E]%
+\\
+\>[7]{}\hsindent{4}{}\<[11]%
+\>[11]{}\mathsf{Just}\;\variable{\Delta}'{}\<[23]%
+\>[23]{}\mid \variable{\Delta}'\not\equiv \variable{\Delta},\fv \;\variable{T}\subset\vars \;\variable{\Delta}'{}\<[E]%
+\\
+\>[23]{}\hsindent{4}{}\<[27]%
+\>[27]{}\to \ident{return}\;[\mskip1.5mu (\variable{\beta},\Pi\variable{\Delta}'.\,\variable{T},\backslash\, \Varid{beta'}\to \lambda\variable{\Delta}.\,\Varid{beta'}\,{\scriptstyle \$*\$}\,\variable{\Delta}')\mskip1.5mu]{}\<[E]%
+\\
+\>[7]{}\hsindent{4}{}\<[11]%
+\>[11]{}\anonymous {}\<[27]%
+\>[27]{}\to \ident{return}\;[\mskip1.5mu \mskip1.5mu]{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\Varid{prune}} function generates a restricted telescope, removing
+arguments that contain a rigid occurrence of a forbidden variable.
+This may fail if it is not clear which arguments must be removed.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{9}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{32}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{44}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{67}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{prune}\mathbin{::}\mathsf{Set}\;\mathsf{Nom}\to \mathsf{Telescope}\to \mathsf{Bwd}\;\mathsf{Elim}\to \mathsf{Maybe}\;\mathsf{Telescope}{}\<[E]%
+\\
+\>[3]{}\Varid{prune}\;\mathcal{V}\;\bullet\;{}\<[32]%
+\>[32]{}\bullet{}\<[44]%
+\>[44]{}\mathrel{=}\mathsf{Just}\;\bullet{}\<[E]%
+\\
+\>[3]{}\Varid{prune}\;\mathcal{V}\;(\variable{\Delta}\mathbin{:<}(\variable{x},\variable{S}))\;{}\<[32]%
+\>[32]{}(\variable{e}\mathbin{:<}\mathsf{A}\;\variable{s}){}\<[44]%
+\>[44]{}\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{\Delta}'\leftarrow \Varid{prune}\;\mathcal{V}\;\variable{\Delta}\;\variable{e}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathkw{case}\;\Varid{toVar}\;\variable{s}\;\mathkw{of}{}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\mathsf{Just}\;\variable{y}{}\<[17]%
+\>[17]{}\mid \variable{y}\in\mathcal{V},\fv \;\variable{S}\subset\vars \;\variable{\Delta}'{}\<[67]%
+\>[67]{}\to \mathsf{Just}\;(\variable{\Delta}'\mathbin{:<}(\variable{x},\variable{S})){}\<[E]%
+\\
+\>[7]{}\hsindent{2}{}\<[9]%
+\>[9]{}\anonymous {}\<[17]%
+\>[17]{}\mid \fvrig \;\variable{s}\not\subset\mathcal{V}{}\<[67]%
+\>[67]{}\to \mathsf{Just}\;\variable{\Delta}'{}\<[E]%
+\\
+\>[17]{}\mid \ident{otherwise}{}\<[67]%
+\>[67]{}\to \mathsf{Nothing}{}\<[E]%
+\\
+\>[3]{}\Varid{prune}\;\anonymous \;\anonymous \;\anonymous \mathrel{=}\mathsf{Nothing}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+A metavariable \ensuremath{\variable{\alpha}} can be instantiated to a more specific type by
+moving left through the context until it is found, creating a new
+metavariable and solving for \ensuremath{\variable{\alpha}}.  The type must not depend on any
+metavariables defined after \ensuremath{\variable{\alpha}}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathsf{Instantiation}\mathrel{=}(\mathsf{Nom},\mathsf{Type},\mathsf{Tm}\to \mathsf{Tm}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{9}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{45}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{45E}{@{}l@{}}%
+\column{49}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{53}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{instantiate}\mathbin{::}\mathsf{Instantiation}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{instantiate}\;\variable{d}\mathord{@}(\variable{\alpha},\variable{T},\variable{f})\mathrel{=}\Varid{popL}\bind \backslash\, \variable{e}\to \mathkw{case}\;\variable{e}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}\dataCon{E}\;\variable{\beta}\;(\variable{U},\mathsf{HOLE}){}\<[28]%
+\>[28]{}\mid \variable{\alpha}\equiv \variable{\beta}{}\<[45]%
+\>[45]{}\to {}\<[45E]%
+\>[49]{}\Varid{hole}\;\bullet\;\variable{T}\;(\backslash\, \variable{t}\to \Varid{define}\;\bullet\;\variable{\beta}\;\variable{U}\;(\variable{f}\;\variable{t})){}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}\anonymous {}\<[45]%
+\>[45]{}\to {}\<[45E]%
+\>[49]{}\mathkw{do}\;\;{}\<[53]%
+\>[53]{}\Varid{pushR}\;(\mathsf{Right}\;\variable{e}){}\<[E]%
+\\
+\>[53]{}\Varid{instantiate}\;\variable{d}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Metavariable simplification}
+\label{subsec:miller:impl:metasimp}
+
+Given the name and type of a metavariable, \ensuremath{\Varid{lower}} attempts to
+simplify it by removing $\Sigma$-types, according to the metavariable
+simplification steps \eqref{eqn:miller:metasimp:sigma} and
+\eqref{eqn:miller:metasimp:pi-sigma} in
+Figure~\longref{fig:miller:solve}, as described in
+Subsection~\longref{subsec:miller:spec:metasimp}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{35}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{37}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{41}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{45}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{66}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{lower}\mathbin{::}\mathsf{Telescope}\to \mathsf{Nom}\to \mathsf{Type}\to \mathsf{Contextual}\;\mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{lower}\;\variable{\Phi}\;\variable{\alpha}\;(\Sigma\;\variable{S}\;\variable{T})\mathrel{=}{}\<[35]%
+\>[35]{}\Varid{hole}\;\variable{\Phi}\;\variable{S}\mathbin{\$}\backslash\, \variable{s}\to {}\<[E]%
+\\
+\>[35]{}\Varid{hole}\;\variable{\Phi}\;(\variable{T}\{\variable{s}\})\mathbin{\$}\backslash\, \variable{t}\to {}\<[E]%
+\\
+\>[35]{}\Varid{define}\;\variable{\Phi}\;\variable{\alpha}\;(\Sigma\;\variable{S}\;\variable{T})\;(\Pair\;\variable{s}\;\variable{t})\sequ {}\<[E]%
+\\
+\>[35]{}\ident{return}\;\mathsf{True}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{lower}\;\variable{\Phi}\;\variable{\alpha}\;(\Pi\;\variable{S}\;\variable{T})\mathrel{=}\mathkw{do}\;\;{}\<[37]%
+\>[37]{}\variable{x}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 x\char34}){}\<[E]%
+\\
+\>[37]{}\Varid{splitSig}\;\bullet\;\variable{x}\;\variable{S}\bind \Varid{maybe}{}\<[E]%
+\\
+\>[37]{}\hsindent{4}{}\<[41]%
+\>[41]{}(\Varid{lower}\;(\variable{\Phi}\mathbin{:<}(\variable{x},\variable{S}))\;\variable{\alpha}\;(\variable{T}\{\Varid{var}\;\variable{x}\})){}\<[E]%
+\\
+\>[37]{}\hsindent{4}{}\<[41]%
+\>[41]{}(\backslash\, (\variable{y},\variable{A},\variable{z},\variable{B},\variable{s},(\variable{u},\variable{v}))\to {}\<[E]%
+\\
+\>[41]{}\hsindent{4}{}\<[45]%
+\>[45]{}\Varid{hole}\;\variable{\Phi}\;(\Pi\variable{y}\!:\!\variable{A}.\,{}\<[66]%
+\>[66]{}\Pi\variable{z}\!:\!\variable{B}.\,\variable{T}\{\variable{s}\})\mathbin{\$}\backslash\, \variable{w}\to {}\<[E]%
+\\
+\>[41]{}\hsindent{4}{}\<[45]%
+\>[45]{}\Varid{define}\;\variable{\Phi}\;\variable{\alpha}\;(\Pi\;\variable{S}\;\variable{T})\;(\lambda\variable{x}.\,\variable{w}\,{\scriptstyle \$\$}\,\variable{u}\,{\scriptstyle \$\$}\,\variable{v})\sequ {}\<[E]%
+\\
+\>[41]{}\hsindent{4}{}\<[45]%
+\>[45]{}\ident{return}\;\mathsf{True}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{lower}\;\variable{\Phi}\;\variable{\alpha}\;\variable{T}\mathrel{=}\ident{return}\;\mathsf{False}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+Lowering a metavariable needs to split $\Sigma$-types (possibly
+underneath a bunch of parameters) into their components.  For example,
+$ \mathit{y}  \!:\!   \Pi   \mathit{x}  \!:\!   \mathit{X}    .\,   \Sigma  \mathit{z}  \!:\!  \millernt{S}  .\,  \millernt{T}   $ splits into
+$ \mathit{y_{{\mathrm{0}}}}  \!:\!   \Pi   \mathit{x}  \!:\!   \mathit{X}    .\,  \millernt{S}  $ and $ \mathit{y_{{\mathrm{1}}}}  \!:\!   \Pi   \mathit{x}  \!:\!   \mathit{X}    .\,   \millernt{T} \{  \mathit{y_{{\mathrm{0}}}}  \,  \mathit{x}  \}   $.  Given
+the name of a variable and its type, \ensuremath{\Varid{splitSig}} attempts to split it,
+returning fresh variables for the two components of the $\Sigma$-type,
+an inhabitant of the original type in terms of the new variables and
+inhabitants of the new types by projecting the original variable.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{32}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{38}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{39}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{41}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{53}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{58}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{splitSig}\mathbin{::}{}\<[16]%
+\>[16]{}\mathsf{Telescope}\to \mathsf{Nom}\to \mathsf{Type}\to {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}\mathsf{Contextual}\;(\mathsf{Maybe}\;{}\<[39]%
+\>[39]{}(\mathsf{Nom},\mathsf{Type},\mathsf{Nom},\mathsf{Type},\mathsf{Tm},(\mathsf{Tm},\mathsf{Tm}))){}\<[E]%
+\\
+\>[3]{}\Varid{splitSig}\;\variable{\Phi}\;\variable{x}\;(\Sigma\;\variable{S}\;\variable{T}){}\<[32]%
+\>[32]{}\mathrel{=}\mathkw{do}\;\;{}\<[38]%
+\>[38]{}\variable{y}{}\<[41]%
+\>[41]{}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 y\char34}){}\<[E]%
+\\
+\>[38]{}\variable{z}{}\<[41]%
+\>[41]{}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 z\char34}){}\<[E]%
+\\
+\>[38]{}\ident{return}\mathbin{\$}\mathsf{Just}\;{}\<[53]%
+\>[53]{}(\variable{y},\Pi\variable{\Phi}.\,\variable{S},\variable{z},\Pi\variable{\Phi}.\,(\variable{T}\{\Varid{var}\;\variable{y}\,{\scriptstyle \$*\$}\,\variable{\Phi}\}),{}\<[E]%
+\\
+\>[53]{}\lambda\variable{\Phi}.\,\Pair\;(\Varid{var}\;\variable{y}\,{\scriptstyle \$*\$}\,\variable{\Phi})\;(\Varid{var}\;\variable{z}\,{\scriptstyle \$*\$}\,\variable{\Phi}),{}\<[E]%
+\\
+\>[53]{}(\lambda\variable{\Phi}.\,\Varid{var}\;\variable{x}\,{\scriptstyle \$*\$}\,\variable{\Phi}\,{\scriptstyle \%\%}\,\mathsf{Hd},{}\<[E]%
+\\
+\>[53]{}\hsindent{5}{}\<[58]%
+\>[58]{}\lambda\variable{\Phi}.\,\Varid{var}\;\variable{x}\,{\scriptstyle \$*\$}\,\variable{\Phi}\,{\scriptstyle \%\%}\,\mathsf{Tl})){}\<[E]%
+\\
+\>[3]{}\Varid{splitSig}\;\variable{\Phi}\;\variable{x}\;(\Pi\;\variable{A}\;\variable{B}){}\<[32]%
+\>[32]{}\mathrel{=}\mathkw{do}\;\;{}\<[38]%
+\>[38]{}\variable{a}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 a\char34}){}\<[E]%
+\\
+\>[38]{}\Varid{splitSig}\;(\variable{\Phi}\mathbin{:<}(\variable{a},\variable{A}))\;\variable{x}\;(\variable{B}\{\Varid{var}\;\variable{a}\}){}\<[E]%
+\\
+\>[3]{}\Varid{splitSig}\;\anonymous \;\anonymous \;\anonymous \mathrel{=}\ident{return}\;\mathsf{Nothing}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Problem simplification and unification}
+\label{subsec:miller:impl:unification}
+
+Given a problem, the \ensuremath{\Varid{solver}} simplifies it according to the rules in
+Figure~\longref{fig:miller:prob-decompose}, introduces parameters and
+calls \ensuremath{\ident{unify}} defined below if it is not already reflexive.  In
+particular, problem simplification removes $\Sigma$-types from
+parameters, potentially eliminating projections, and replaces twins
+whose types are definitionally equal with a single parameter.  This
+implements the steps described in
+Subsection~\longref{subsec:miller:spec:decompose}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{24}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{42}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{67}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{solver}\mathbin{::}\mathsf{Problem}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{solver}\;(\mathsf{Unify}\;\variable{q})\mathrel{=}\mathkw{do}\;\;{}\<[26]%
+\>[26]{}\variable{b}\leftarrow \Varid{isReflexive}\;\variable{q}{}\<[E]%
+\\
+\>[26]{}\Varid{unless}\;\variable{b}\;(\ident{unify}\;\variable{q}){}\<[E]%
+\\
+\>[3]{}\Varid{solver}\;(\mathsf{All}\;\variable{p}\;\variable{b})\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\variable{x},\variable{q}){}\<[15]%
+\>[15]{}\leftarrow \Varid{unbind}\;\variable{b}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathkw{case}\;\variable{p}\;\mathkw{of}{}\<[E]%
+\\
+\>[7]{}\hsindent{4}{}\<[11]%
+\>[11]{}\anonymous \mid {}\<[16]%
+\>[16]{}\variable{x}\notin \fv \;\variable{q}\to \Varid{active}\;\variable{q}{}\<[E]%
+\\
+\>[7]{}\hsindent{4}{}\<[11]%
+\>[11]{}\mathsf{P}\;\variable{S}{}\<[24]%
+\>[24]{}\to \Varid{splitSig}\;\bullet\;\variable{x}\;\variable{S}\bind \backslash\, \variable{m}\to \mathkw{case}\;\variable{m}\;\mathkw{of}{}\<[E]%
+\\
+\>[11]{}\hsindent{4}{}\<[15]%
+\>[15]{}\mathsf{Just}\;(\variable{y},\variable{A},\variable{z},\variable{B},\variable{s},\anonymous ){}\<[42]%
+\>[42]{}\to \Varid{solver}\;(\forall\variable{y}\!:\!\variable{A}.\,{}\<[67]%
+\>[67]{}\forall\variable{z}\!:\!\variable{B}.\,\Varid{subst}\;\variable{x}\;\variable{s}\;\variable{q}){}\<[E]%
+\\
+\>[11]{}\hsindent{4}{}\<[15]%
+\>[15]{}\mathsf{Nothing}{}\<[42]%
+\>[42]{}\to \Varid{inScope}\;\variable{x}\;(\mathsf{P}\;\variable{S})\mathbin{\$}\Varid{solver}\;\variable{q}{}\<[E]%
+\\
+\>[7]{}\hsindent{4}{}\<[11]%
+\>[11]{}\twins{\variable{S}}{\variable{T}}{}\<[24]%
+\>[24]{}\to \Varid{equal}\;\Set\;\variable{S}\;\variable{T}\bind \backslash\, \variable{c}\to {}\<[E]%
+\\
+\>[11]{}\hsindent{4}{}\<[15]%
+\>[15]{}\mathkw{if}\;\variable{c}\;{}\<[21]%
+\>[21]{}\mathkw{then}\;{}\<[27]%
+\>[27]{}\Varid{solver}\;(\forall\variable{x}\!:\!\variable{S}.\,\Varid{subst}\;\variable{x}\;(\Varid{var}\;\variable{x})\;\variable{q}){}\<[E]%
+\\
+\>[21]{}\mathkw{else}\;{}\<[27]%
+\>[27]{}\Varid{inScope}\;\variable{x}\;(\twins{\variable{S}}{\variable{T}})\mathbin{\$}\Varid{solver}\;\variable{q}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\ident{unify}} function performs a single unification step:
+$\eta$-expanding elements of $\Pi$ or $\Sigma$ types via the problem
+simplification steps \eqref{eqn:miller:decompose:fun} and
+\eqref{eqn:miller:decompose:pair} in
+Figure~\longref{fig:miller:prob-decompose}, or invoking an auxiliary
+function in order to make progress.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{51}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{unify}\mathbin{::}\mathsf{Equation}\to \mathsf{Contextual}\;(){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\ident{unify}\;((\variable{f}:\Pi\;\variable{A}\;\variable{B}) \approx (\variable{g}:\Pi\;\variable{S}\;\variable{T}))\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{x}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 x\char34}){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}\forall\hat{\variable{x}}\!:\! \twins{\variable{A}}{\variable{S}}.\,(\variable{f}\,{\scriptstyle \$\$}\,\acute{\variable{x}}:\variable{B}\{\acute{\variable{x}}\}) \approx (\variable{g}\,{\scriptstyle \$\$}\,\grave{\variable{x}}:\variable{T}\{\grave{\variable{x}}\}){}\<[E]%
+\\
+\>[3]{}\ident{unify}\;((\variable{t}:\Sigma\;\variable{A}\;\variable{B}) \approx (\variable{w}:\Sigma\;\variable{C}\;\variable{D}))\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}(\Varid{hd}\;\variable{t}:\variable{A}) \approx (\Varid{hd}\;\variable{w}:\variable{C}){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}(\Varid{tl}\;\variable{t}:\variable{B}\{\Varid{hd}\;\variable{t}\}) \approx (\Varid{tl}\;\variable{w}:\variable{D}\{\Varid{hd}\;\variable{w}\}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\ident{unify}\;\variable{q}\mathord{@}(\mathsf{M}\;\variable{\alpha}\cdot\variable{e}\approx\mathsf{M}\;\variable{\beta}\cdot\variable{e}'){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mid \variable{\alpha}\equiv \variable{\beta}\mathrel{=}{}\<[26]%
+\>[26]{}\Varid{tryPrune}\;\variable{q}\varovee\Varid{tryPrune}\;(\Varid{sym}\;\variable{q})\varovee\Varid{flexFlexSame}\;\variable{q}{}\<[E]%
+\\
+\>[3]{}\ident{unify}\;\variable{q}\mathord{@}(\mathsf{M}\;\variable{\alpha}\cdot\variable{e}\approx\mathsf{M}\;\variable{\beta}\cdot\variable{e}'){}\<[51]%
+\>[51]{}\mathrel{=}\Varid{tryPrune}\;\variable{q}\varovee\Varid{tryPrune}\;(\Varid{sym}\;\variable{q})\varovee\Varid{flexFlex}\;[\mskip1.5mu \mskip1.5mu]\;\variable{q}{}\<[E]%
+\\
+\>[3]{}\ident{unify}\;\variable{q}\mathord{@}(\mathsf{M}\;\variable{\alpha}\cdot\variable{e}\approx\variable{t}){}\<[51]%
+\>[51]{}\mathrel{=}\Varid{tryPrune}\;\variable{q}\varovee\Varid{flexTerm}\;[\mskip1.5mu \mskip1.5mu]\;\variable{q}{}\<[E]%
+\\
+\>[3]{}\ident{unify}\;\variable{q}\mathord{@}(\variable{t}\approx\mathsf{M}\;\variable{\alpha}\cdot\variable{e}){}\<[51]%
+\>[51]{}\mathrel{=}\Varid{tryPrune}\;(\Varid{sym}\;\variable{q})\varovee\Varid{flexTerm}\;[\mskip1.5mu \mskip1.5mu]\;(\Varid{sym}\;\variable{q}){}\<[E]%
+\\
+\>[3]{}\ident{unify}\;\variable{q}{}\<[51]%
+\>[51]{}\mathrel{=}\Varid{rigidRigid}\;\variable{q}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+A rigid-rigid equation (between two non-metavariable terms) can either
+be decomposed into simpler equations or it is impossible to solve.
+For example, $ \Pi   \mathit{x}  \!:\!  \millernt{A}   .\,  \millernt{B}   \approx   \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{T} $ splits into
+$\millernt{A}  \approx  \millernt{S}, \millernt{B}  \approx  \millernt{T}$, but
+$ \Pi   \mathit{x}  \!:\!  \millernt{A}   .\,  \millernt{B}   \approx   \Sigma  \mathit{x}  \!:\!  \millernt{S}  .\,  \millernt{T} $ cannot be solved.
+The \ensuremath{\Varid{rigidRigid}} function implements steps
+\eqref{eqn:miller:decompose:pi}--\eqref{eqn:miller:decompose:rigid-fail}
+from Figure~\longref{fig:miller:prob-decompose}, as described in
+Subsection~\longref{subsec:miller:spec:decompose}.  Both \ensuremath{\ident{unify}} and
+\ensuremath{\Varid{rigidRigid}} will be called only when the equation is not already
+reflexive.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{33}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{rigidRigid}\mathbin{::}\mathsf{Equation}\to \mathsf{Contextual}\;(){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{rigidRigid}\;((\Pi\;\variable{A}\;\variable{B}:\Set) \approx (\Pi\;\variable{S}\;\variable{T}:\Set))\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{x}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 x\char34}){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}(\variable{A}:\Set) \approx (\variable{S}:\Set){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}\forall\hat{\variable{x}}\!:\! \twins{\variable{A}}{\variable{S}}.\,(\variable{B}\{\acute{\variable{x}}\}:\Set) \approx (\variable{T}\{\grave{\variable{x}}\}:\Set){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{rigidRigid}\;((\Sigma\;\variable{A}\;\variable{B}:\Set) \approx (\Sigma\;\variable{S}\;\variable{T}:\Set))\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{x}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 x\char34}){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}(\variable{A}:\Set) \approx (\variable{S}:\Set){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}\forall\hat{\variable{x}}\!:\! \twins{\variable{A}}{\variable{S}}.\,(\variable{B}\{\acute{\variable{x}}\}:\Set) \approx (\variable{T}\{\grave{\variable{x}}\}:\Set){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{rigidRigid}\;(\mathsf{V}\;\variable{x}\;\variable{w}\cdot\variable{e}\approx\mathsf{V}\;\variable{x}'\;\variable{w}'\cdot\variable{e}')\mathrel{=}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{matchSpine}\;\variable{x}\;\variable{w}\;\variable{e}\;\variable{x}'\;\variable{w}'\;\variable{e}'\sequ \ident{return}\;(){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{rigidRigid}\;\variable{q}{}\<[17]%
+\>[17]{}\mid \Varid{orthogonal}\;\variable{q}{}\<[33]%
+\>[33]{}\mathrel{=}\Varid{throwError}\;\text{\tt \char34 Rigid-rigid~mismatch\char34}{}\<[E]%
+\\
+\>[17]{}\mid \ident{otherwise}{}\<[33]%
+\>[33]{}\mathrel{=}\Varid{block}\mathbin{\$}\mathsf{Unify}\;\variable{q}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+A constraint has no solutions if it equates two \ensuremath{\Varid{orthogonal}} terms,
+with different constructors or variables, as defined in
+Figure~\longref{fig:miller:impossible}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{34}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{51}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{orthogonal}\mathbin{::}\mathsf{Equation}\to \mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Pi\;\anonymous \;\anonymous :\Set) \approx (\Sigma\;\anonymous \;\anonymous :\Set)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Pi\;\anonymous \;\anonymous :\Set) \approx (\Bool:\Set)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Sigma\;\anonymous \;\anonymous :\Set) \approx (\Pi\;\anonymous \;\anonymous :\Set)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Sigma\;\anonymous \;\anonymous :\Set) \approx (\Bool:\Set)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Bool:\Set) \approx (\Pi\;\anonymous \;\anonymous :\Set)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Bool:\Set) \approx (\Sigma\;\anonymous \;\anonymous :\Set)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Tt:\Bool) \approx (\Ff:\Bool)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Ff:\Bool) \approx (\Tt:\Bool)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{orthogonal}\;((\Pi\;\anonymous \;\anonymous :\Set) \approx ({}\<[34]%
+\>[34]{}\mathsf{V}\;\anonymous \;\anonymous \cdot\anonymous :\anonymous )){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Sigma\;\anonymous \;\anonymous :\Set) \approx (\mathsf{V}\;\anonymous \;\anonymous \cdot\anonymous :\anonymous )){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Bool:\Set) \approx (\mathsf{V}\;\anonymous \;\anonymous \cdot\anonymous :\anonymous )){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Tt:\Bool) \approx (\mathsf{V}\;\anonymous \;\anonymous \cdot\anonymous :\anonymous )){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\Ff:\Bool) \approx (\mathsf{V}\;\anonymous \;\anonymous \cdot\anonymous :\anonymous )){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{orthogonal}\;((\mathsf{V}\;\anonymous \;\anonymous \cdot\anonymous :\anonymous ) \approx (\Pi\;\anonymous \;\anonymous :\Set)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\mathsf{V}\;\anonymous \;\anonymous \cdot\anonymous :\anonymous ) \approx (\Sigma\;\anonymous \;\anonymous :\Set)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\mathsf{V}\;\anonymous \;\anonymous \cdot\anonymous :\anonymous ) \approx (\Bool:\Set)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\mathsf{V}\;\anonymous \;\anonymous \cdot\anonymous :\anonymous ) \approx (\Tt:\Bool)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\
+\>[3]{}\Varid{orthogonal}\;((\mathsf{V}\;\anonymous \;\anonymous \cdot\anonymous :\anonymous ) \approx (\Ff:\Bool)){}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{True}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{orthogonal}\;\anonymous {}\<[51]%
+\>[51]{}\mathrel{=}\mathsf{False}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+When there are rigid variables at the heads on both sides, proceed
+through the evaluation contexts, demanding that projections are
+identical and unifying terms in applications.  Note that \ensuremath{\Varid{matchSpine}}
+returns the types of the two sides, used when unifying applications to
+determine the types of the arguments.  For example, if
+$ \mathit{y}  \!:\!   \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,   \millernt{T} \{  \mathit{x}  \}    \rightarrow  \millernt{U} $ then the constraint $ \mathit{y}  \, \millernt{s} \, \millernt{t}  \approx   \mathit{y}  \, \millernt{u} \, \millernt{v}$
+will decompose into
+$\millersym{(}  \millernt{s}  \!:\!  \millernt{S}  \millersym{)}  \approx  \millersym{(}  \millernt{u}  \!:\!  \millernt{S}  \millersym{)}  \wedge  \millersym{(}  \millernt{t}  \!:\!   \millernt{T} \{ \millernt{s} \}   \millersym{)}  \approx  \millersym{(}  \millernt{v}  \!:\!   \millernt{T} \{ \millernt{u} \}   \millersym{)}$.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{matchSpine}\mathbin{::}{}\<[18]%
+\>[18]{}\mathsf{Nom}\to \mathsf{Twin}\to \mathsf{Bwd}\;\mathsf{Elim}\to {}\<[E]%
+\\
+\>[18]{}\mathsf{Nom}\to \mathsf{Twin}\to \mathsf{Bwd}\;\mathsf{Elim}\to {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{Contextual}\;(\mathsf{Type},\mathsf{Type}){}\<[E]%
+\\
+\>[3]{}\Varid{matchSpine}\;\variable{x}\;\variable{w}\;\bullet\;\variable{x}'\;\variable{w}'\;\bullet{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mid \variable{x}\equiv \variable{x}'{}\<[18]%
+\>[18]{}\mathrel{=}(,)\,\langle{\scriptstyle \!\$\!}\rangle\,\Varid{lookupVar}\;\variable{x}\;\variable{w}\,\langle\!*\!\rangle\,\Varid{lookupVar}\;\variable{x}'\;\variable{w}'{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mid \ident{otherwise}{}\<[18]%
+\>[18]{}\mathrel{=}\Varid{throwError}\;\text{\tt \char34 rigid~head~mismatch\char34}{}\<[E]%
+\\
+\>[3]{}\Varid{matchSpine}\;\variable{x}\;\variable{w}\;(\variable{e}\mathbin{:<}\mathsf{A}\;\variable{a})\;\variable{x}'\;\variable{w}'\;(\variable{e}'\mathbin{:<}\mathsf{A}\;\variable{s})\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\Pi\;\variable{A}\;\variable{B},\Pi\;\variable{S}\;\variable{T})\leftarrow \Varid{matchSpine}\;\variable{x}\;\variable{w}\;\variable{e}\;\variable{x}'\;\variable{w}'\;\variable{e}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}(\variable{a}:\variable{A}) \approx (\variable{s}:\variable{S}){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{return}\;(\variable{B}\{\variable{a}\},\variable{T}\{\variable{s}\}){}\<[E]%
+\\
+\>[3]{}\Varid{matchSpine}\;\variable{x}\;\variable{w}\;(\variable{e}\mathbin{:<}\mathsf{Hd})\;\variable{x}'\;\variable{w}'\;(\variable{e}'\mathbin{:<}\mathsf{Hd})\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\Sigma\;\variable{A}\;\variable{B},\Sigma\;\variable{S}\;\variable{T})\leftarrow \Varid{matchSpine}\;\variable{x}\;\variable{w}\;\variable{e}\;\variable{x}'\;\variable{w}'\;\variable{e}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{return}\;(\variable{A},\variable{S}){}\<[E]%
+\\
+\>[3]{}\Varid{matchSpine}\;\variable{x}\;\variable{w}\;(\variable{e}\mathbin{:<}\mathsf{Tl})\;\variable{x}'\;\variable{w}'\;(\variable{e}'\mathbin{:<}\mathsf{Tl})\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\Sigma\;\variable{A}\;\variable{B},\Sigma\;\variable{S}\;\variable{T})\leftarrow \Varid{matchSpine}\;\variable{x}\;\variable{w}\;\variable{e}\;\variable{x}'\;\variable{w}'\;\variable{e}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{return}\;(\variable{B}\{\mathsf{V}\;\variable{x}\;\variable{w}\cdot(\variable{e}\mathbin{:<}\mathsf{Hd})\},\variable{T}\{\mathsf{V}\;\variable{x}'\;\variable{w}'\cdot(\variable{e}'\mathbin{:<}\mathsf{Hd})\}){}\<[E]%
+\\
+\>[3]{}\Varid{matchSpine}\;\variable{x}\;\variable{w}\;(\variable{e}\mathbin{:<}\mathsf{If}\;\variable{T}\;\variable{s}\;\variable{t})\;\variable{x}'\;\variable{w}'\;(\variable{e}'\mathbin{:<}\mathsf{If}\;\variable{T}'\;\variable{s}'\;\variable{t}')\mathrel{=}\mathkw{do}\;{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}(\Bool,\Bool)\leftarrow \Varid{matchSpine}\;\variable{x}\;\variable{w}\;\variable{e}\;\variable{x}'\;\variable{w}'\;\variable{e}'{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\variable{y}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 y\char34}){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}\forall\variable{y}\!:\!\Bool.\,(\variable{T}\{\Varid{var}\;\variable{y}\}:\Type) \approx (\variable{T}'\{\Varid{var}\;\variable{y}\}:\Type){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}(\variable{s}:\variable{T}\{\Tt\}) \approx (\variable{s}':\variable{T}'\{\Tt\}){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{active}\mathbin{\$}(\variable{t}:\variable{T}\{\Ff\}) \approx (\variable{t}':\variable{T}'\{\Ff\}){}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{return}\;(\variable{T}\{\mathsf{V}\;\variable{x}\;\variable{w}\cdot\variable{e}\},\variable{T}'\{\mathsf{V}\;\variable{x}'\;\variable{w}'\cdot\variable{e}'\}){}\<[E]%
+\\
+\>[3]{}\Varid{matchSpine}\;\anonymous \;\anonymous \;\anonymous \;\anonymous \;\anonymous \;\anonymous \mathrel{=}\Varid{throwError}\;\text{\tt \char34 spine~mismatch\char34}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+
+\subsection{Solvitur ambulando}
+\label{subsec:miller:impl:ambulando}
+
+Constraint solving is started by the \ensuremath{\Varid{ambulando}} function, which
+lazily propagates a substitution rightwards through the metacontext,
+making progress on problems where possible.  It maintains the
+invariant that the entries to the left of the cursor include no active
+problems.  This is not the only possible strategy: indeed, it is
+crucial for guaranteeing most general solutions that solving the
+constraints in any order would produce the same result.  However, it
+is simple to implement and often works well with the heterogeneity
+invariant, because the problems making a constraint homogeneous will
+usually be solved before the constraint itself.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{4}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{24}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{33}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{33E}{@{}l@{}}%
+\column{37}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{41}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{ambulando}\mathbin{::}\mathsf{Subs}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{ambulando}\;\variable{\theta}\mathrel{=}\Varid{optional}\;\Varid{popR}\bind \backslash\, \variable{x}\to \mathkw{case}\;\variable{x}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{1}{}\<[4]%
+\>[4]{}\mathsf{Nothing}{}\<[24]%
+\>[24]{}\to \ident{return}\;(){}\<[E]%
+\\
+\>[3]{}\hsindent{1}{}\<[4]%
+\>[4]{}\mathsf{Just}\;(\mathsf{Left}\;\variable{\theta}'){}\<[24]%
+\>[24]{}\to \Varid{ambulando}\;(\variable{\theta}\circ\variable{\theta}'){}\<[E]%
+\\
+\>[3]{}\hsindent{1}{}\<[4]%
+\>[4]{}\mathsf{Just}\;(\mathsf{Right}\;\variable{e}){}\<[24]%
+\>[24]{}\to \mathkw{case}\;\Varid{update}\;\variable{\theta}\;\variable{e}\;\mathkw{of}{}\<[E]%
+\\
+\>[4]{}\hsindent{3}{}\<[7]%
+\>[7]{}\variable{e}'\mathord{@}(\dataCon{E}\;\variable{\alpha}\;(\variable{T},\mathsf{HOLE})){}\<[33]%
+\>[33]{}\to {}\<[33E]%
+\>[37]{}\mathkw{do}\;\;{}\<[41]%
+\>[41]{}\Varid{lower}\;\bullet\;\variable{\alpha}\;\variable{T}\varovee\Varid{pushL}\;\variable{e}'{}\<[E]%
+\\
+\>[41]{}\Varid{ambulando}\;\variable{\theta}{}\<[E]%
+\\
+\>[4]{}\hsindent{3}{}\<[7]%
+\>[7]{}\mathsf{Q}\;\mathsf{Active}\;\variable{p}{}\<[33]%
+\>[33]{}\to {}\<[33E]%
+\>[37]{}\mathkw{do}\;\;{}\<[41]%
+\>[41]{}\Varid{pushR}\;(\mathsf{Left}\;\variable{\theta}){}\<[E]%
+\\
+\>[41]{}\Varid{solver}\;\variable{p}{}\<[E]%
+\\
+\>[41]{}\Varid{ambulando}\;[\mskip1.5mu \mskip1.5mu]{}\<[E]%
+\\
+\>[4]{}\hsindent{3}{}\<[7]%
+\>[7]{}\variable{e}'{}\<[33]%
+\>[33]{}\to {}\<[33E]%
+\>[37]{}\mathkw{do}\;\;{}\<[41]%
+\>[41]{}\Varid{pushL}\;\variable{e}'{}\<[E]%
+\\
+\>[41]{}\Varid{ambulando}\;\variable{\theta}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Each problem records its status, which is either \ensuremath{\mathsf{Active}} and ready to
+be worked on or \ensuremath{\mathsf{Blocked}} and unable to make progress.  The \ensuremath{\Varid{update}}
+function applies a substitution to an entry, updating the status of a
+problem if its type changes.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{29}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{update}\mathbin{::}\mathsf{Subs}\to \mathsf{Entry}\to \mathsf{Entry}{}\<[E]%
+\\
+\>[3]{}\Varid{update}\;\variable{\theta}\;(\mathsf{Q}\;\variable{s}\;\variable{p})\mathrel{=}\mathsf{Q}\;\variable{s}'\;\variable{p}'{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} \;{}\<[12]%
+\>[12]{}\variable{p}'{}\<[16]%
+\>[16]{}\mathrel{=}\Varid{substs}\;\variable{\theta}\;\variable{p}{}\<[E]%
+\\
+\>[12]{}\variable{s}'{}\<[16]%
+\>[16]{}\mid \variable{p}\equiv \variable{p}'{}\<[29]%
+\>[29]{}\mathrel{=}\variable{s}{}\<[E]%
+\\
+\>[16]{}\mid \ident{otherwise}{}\<[29]%
+\>[29]{}\mathrel{=}\mathsf{Active}{}\<[E]%
+\\
+\>[3]{}\Varid{update}\;\variable{\theta}\;\variable{e}\mathrel{=}\Varid{substs}\;\variable{\theta}\;\variable{e}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+For simplicity, \ensuremath{\mathsf{Blocked}} problems do not store any information about
+when they may be resumed.  An optimisation would be to track the
+conditions under which they should become active, typically when
+particular metavariables are solved or types become definitionally
+equal.

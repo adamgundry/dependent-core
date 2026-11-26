@@ -1,0 +1,2322 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+\renewcommand{\ottaltcurrentprefix}{miller}
+
+\chapter{Miller pattern unification}
+\label{chap:miller}
+\setcounter{subsection}{0}
+
+Higher-order unification is the problem of finding definitions for
+metavariables in order to solve an equation between two
+$\lambda$-calculus terms.  It extends first-order unification, as
+discussed in Chapter~\ref{chap:milner}, in that
+\begin{itemize}
+\item terms have a binding structure, so unifiers must respect
+  variable scope: e.g.\ $\lambda  \mathit{x}  \millersym{.}   \alpha   \approx  \lambda  \mathit{x}  \millersym{.}   \mathit{x} $ can only be
+  solved by $\alpha  \millersym{:=}   \mathit{x} $ if the metavariable $\alpha$ may
+  depend on the bound variable $\mathit{x}$; and
+\item terms have a nontrivial equational theory, given by the $\beta$-
+  and $\eta$-rules:\footnote{One can consider $\beta$-equality
+    alone, but for the purposes of this chapter I will need both.}
+  for example, $\lambda  \mathit{x}  \millersym{.}   \mathit{x}   \approx  \lambda  \mathit{x}  \millersym{.}  \lambda  \mathit{y}  \millersym{.}   \alpha  \,  \mathit{x}  \,  \mathit{y} $ can be solved
+  by $\alpha  \millersym{:=}  \lambda  \mathit{z}  \millersym{.}   \mathit{z} $ since
+    $$\lambda  \mathit{x}  \millersym{.}  \lambda  \mathit{y}  \millersym{.}  \millersym{(}  \lambda  \mathit{z}  \millersym{.}   \mathit{z}   \millersym{)} \,  \mathit{x}  \,  \mathit{y}  \;\!\equiv_{\beta}\!\; \lambda  \mathit{x}  \millersym{.}  \lambda  \mathit{y}  \millersym{.}   \mathit{x}  \,  \mathit{y} 
+                                     \;\!\equiv_{\eta}\!\; \lambda  \mathit{x}  \millersym{.}   \mathit{x} .$$
+\end{itemize}
+Given these complications it is perhaps unsurprising that full
+higher-order unification is undecidable
+\citep{huet1973:undecidability}. Most general unifiers do not
+necessarily exist and terms may have infinite sets of unifiers, though
+they can be generated by a semidecision procedure
+\citep{huet1975:unification}. \citet{miller1992} observed that a
+useful subproblem, unification in the \demph{pattern fragment}, is
+decidable and has unique most general unifiers if they exist at
+all. Here metavariables must be applied to spines of distinct bound
+variables, so $\lambda  \mathit{x}  \millersym{.}   \mathit{x}   \approx  \lambda  \mathit{x}  \millersym{.}  \lambda  \mathit{y}  \millersym{.}   \alpha  \,  \mathit{x}  \,  \mathit{y} $ is included but
+$\lambda  \mathit{x}  \millersym{.}   \alpha  \,  \mathit{x}  \,  \mathit{x}   \approx  \lambda  \mathit{x}  \millersym{.}   \mathit{x} $ is not; observe that the latter has
+two incompatible solutions $\alpha  \millersym{:=}  \lambda  \mathit{x}  \millersym{.}  \lambda  \mathit{y}  \millersym{.}   \mathit{x} $ and
+$\alpha  \millersym{:=}  \lambda  \mathit{y}  \millersym{.}  \lambda  \mathit{x}  \millersym{.}   \mathit{x} $.  Equations that look like definitions,
+are definitions: $ \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx  \millernt{t}$ can be solved by
+$\alpha  \millersym{:=}  \lambda \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millersym{.}  \millernt{t}$.  An application to variables
+determines a metavariable fully, while an application to other terms
+determines it only in part (for example, $ \alpha  \, \millersym{(}  \lambda  \mathit{x}  \millersym{.}   \mathit{x}   \millersym{)}  \approx  \millernt{t}$
+cannot easily be solved).
+
+Dependently typed programming languages rely on higher-order
+unification for elaborating source programs, much as
+\hindleymilner\ type inference makes use of first-order unification.
+Languages with a kernel type theory, such as \Coq\ \citep{coq:manual}
+and \Epigram\ \citep{mcbride2004:view-from-the-left}, do not need
+unification in the kernel, but they depend on it to elaborate
+human-readable syntax.  Likewise, \Agda\ \citep{norell2007} uses
+higher-order unification for pattern matching and implicit argument
+synthesis.  During the elaboration of a source language program,
+metavariables are inserted to stand for function arguments that the
+user has omitted, and unification problems arise when types do not
+match exactly.  Elaboration will be considered in more detail in
+Chapter~\ref{chap:elaboration}.  Dependent types naturally lead to
+higher-order unification problems, since functions express dependency
+(for example, consider solving for $\alpha$ and $\beta$ in
+$ \Pi   \mathit{x}  \!:\!   \alpha    .\,   \beta  \,  \mathit{x}    \approx  \millernt{T}$).
+
+Programmers in a dependently typed language need to grasp the
+capabilities of unification if they are to become productive users of
+the language.  Knowing what to omit, because the machine can
+reconstruct it for you, is a crucial aspect of writing comprehensible
+programs.
+
+Languages with simple pairs or $\Sigma$-types (pairs in which the type
+of the second component may depend on the value of the first
+component) motivate extending the pattern fragment to projections.
+For example, consider $  \alpha   \,\hd  \,  \mathit{x}   \approx   \mathit{x} $ where postfix $ \hd $ is
+first projection.  This does not fall in the original pattern fragment
+but has most general solution $\millersym{[}   ( \lambda  \mathit{x}  \millersym{.}   \mathit{x}  ,   \beta  )   \millersym{/}  \alpha  \millersym{]}$ where
+$\beta$ is a fresh variable.
+
+For many applications, the static pattern fragment is overly
+restrictive: one often has multiple constraints, some of which fall
+into the fragment and some of which do not, but solving one constraint
+may make bring others into pattern form.  This leads to
+\scare{dynamic} pattern unification, where non-pattern constraints may
+be postponed in case they are solvable later.
+For example, given the constraints $ \alpha  \,  \mathit{x}   \approx   \beta $ and
+$ \alpha  \,  \mathit{y}  \,  \mathit{y}   \approx  \millernt{t}$, the latter is not in the pattern fragment, but
+after solving the first constraints via $\alpha  \millersym{:=}  \lambda  \mathit{x}  \millersym{.}   \beta $
+the second becomes $ \beta  \,  \mathit{y}   \approx  \millernt{t}$.
+
+Dynamic treatment of constraints is necessary even in first-order
+problems, because there is no fixed positional order of constraint
+solving that will work in all cases.  For example, consider the
+problem $ (  \alpha   \millersym{+}   \beta  ,   \alpha  )   \approx   ( 3 ,  0 ) $ where $\alpha$ and
+$\beta$ are natural number metavariables.  If an algorithm always
+unifies the components of pairs from left to right, it gets stuck on
+the constraint $ \alpha   \millersym{+}   \beta   \approx  3$.  On the other hand, after
+solving $ \alpha   \approx  0$, the first constraint computes to the much
+easier $ \beta   \approx  3$.\footnote{Always unifying from right to left is
+  no better: what if we swap the pair's components?}  The \Coq\ proof
+assistant, used as a dependently typed programming language, suffers
+from exactly this problem.
+
+In this chapter, I present a dynamic pattern unification algorithm
+for a language with full-spectrum dependent types including
+$\Sigma$-types. It includes:
+\begin{itemize}
+\item the use of heterogeneous equality constraints to maintain typing
+  discipline;
+\item a novel notion of \scare{twin variables} used to simplify
+  problems heterogeneously when a variable must be assigned two
+  intensionally distinct types, as in
+   $\millersym{(}  \lambda  \mathit{x}  \millersym{.}  \millernt{s}  \!:\!   \Pi   \mathit{x}  \!:\!  \millernt{A}   .\,  \millernt{B}   \millersym{)}  \approx  \millersym{(}  \lambda  \mathit{x}  \millersym{.}  \millernt{t}  \!:\!   \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{T}   \millersym{)}$;
+\item an extension of the context structure from previous chapters,
+  suitable for managing dependency and partial progress on unification
+  problems; and
+\item the demonstration of a minimal-commitment unification algorithm
+  that makes it easy to deliver most general unifiers, when they
+  exist.
+\end{itemize}
+
+In Section~\ref{sec:miller:basics}, I describe the type theory in
+which I will work.  I give the algorithm in
+Section~\ref{sec:miller:spec}, with a high-level specification via
+rewrite rules.  Correctness properties of the algorithm are proved in
+Section~\ref{sec:miller:correctness}, although termination is
+problematic.  Finally, some concluding remarks form
+Section~\ref{sec:miller:discussion}.  A Haskell reference
+implementation of the algorithm is given in
+Appendix~\longref{apx:miller}.
+
+
+\subsection{Related work}
+
+Since Huet's seminal work on higher-order unification for simply typed
+$\lambda$-calculus \citep{huet1975:unification}, many people have
+sought to extend it to dependently typed calculi, in particular the
+Edinburgh Logical Framework \citep{harper1993:framework}, also known
+as \lambdaPi-calculus.  \citet{elliot1990:unification} and
+\citet{pym1992:unification} both demonstrated semidecision procedures
+for unification based on Huet's, using the fact that dependencies are
+erasable in the LF to give notions of \scare{type similarity} (in
+Pym's terminology) that relate the types of terms being unified.
+\citet{brown1996:unification} studied the metatheory of a variant of
+\lambdaPi-calculus with type similarity, and used this to re-present
+unification as a system of reduction rules.
+
+In contrast to Huet-style semidecision procedures, which generate a
+sequence of unifiers, Miller's pattern unification \citep{miller1992}
+finds most general unifiers when they exist, but applies only to a
+fragment.  \citet{duggan1998:unification} generalised the pattern
+condition to support \SystemFomega\ with simple product types.
+\citet{reed2009:constraint-simplification} described how to apply
+dynamic pattern unification to LF.  He introduced \scare{typing
+  modulo} (discussed in Subsection~\ref{subsec:miller:heterogeneous})
+as a neat simplification of type similarity and similar invariants
+used to handle the complications of type dependency.
+\citet{abel2011:pattern-unification} extended Reed's algorithm to
+support \lambdaPiSigma-calculus (LF with $\Sigma$-types) and
+implemented it for the \Beluga\ language.
+
+Separately, higher-order unification algorithms have been developed
+for languages based on \MLTT, such as \Agda, or the Calculus of
+Constructions, such as \Coq.  Here, unlike in LF, \demph{full-spectrum
+  dependency} means that types may be recursively defined and computed
+from terms by \demph{large elimination}.  Thus term dependencies in
+types are not erasable to produce simple non-dependent types, and the
+work on unification for LF is not immediately applicable.
+\citet{pfenning1991:unification-coc} extended pattern unification to
+the Calculus of Constructions, characterising exactly those terms that
+fall in the pattern fragment statically; hence the types can always be
+unified first.
+
+This chapter builds on the work of
+\citet{reed2009:constraint-simplification} and
+\citet{abel2011:pattern-unification} to describe unification for a
+full-spectrum dependent type theory, rather than LF.
+
+
+\subsection{Intensional vs.\ extensional equality}
+
+\define{Definitional equality} in an intensional type theory is the
+$\beta\delta\eta$-convertibility relation, written $\millernt{s} \, \equiv \, \millernt{t}$.
+For a strongly normalising theory, it is easy to test in a
+type-directed fashion, by checking that $\millernt{s}$ and $\millernt{t}$ have the
+same normal form (up to $\alpha$-equivalence) after computation
+($\beta$-reduction), expansion of definitions ($\delta$-expansion) and
+$\eta$-expansion.  It is intensional in the sense that
+extensionally equal terms need not be definitionally equal: for
+example, $\millernt{s} \, \!=\! \, \lambda  \mathit{x}  \millersym{.}   \Tt $ and $\millernt{t} \, \!=\! \, \lambda  \mathit{x}  \millersym{.}  \millerkw{if} \,  \mathit{x}  \, \millerkw{then} \,  \mathit{x}  \, \millerkw{else} \,  \Tt $
+are equal on all boolean inputs, but $\millernt{s} \, \not\equiv \, \millernt{t}$.
+
+Extensional type theories typically add a propositional equality type
+$ \mathsf{Id}_{ \millernt{T} }\,  \millernt{s} \,  \millernt{t} $ of proofs that $\millernt{s}$ and $\millernt{t}$ are equal, together
+with the equality reflection rule
+\displayrule{\millerdrule
+{\millerpremise{\Gamma \vdash \millernt{u} :  \mathsf{Id}_{ \millernt{T} }\,  \millernt{s} \,  \millernt{t} }}
+{\Gamma \vdash \millernt{s} \equiv \millernt{t} : \millernt{T}}
+{\millerdrulename{eq\_ref}}}
+that embeds arbitrary proofs into the definitional equality.
+Extensional equality is undecidable in general: given a description of
+a Turing machine $M$, consider the function that maps a natural number
+$n$ to the boolean indicating whether $M$ halts within $n$ steps.  One
+cannot hope to decide whether this function is extensionally equal to
+the constantly false function!
+
+The unification algorithm I will describe finds solutions up to the
+intensional definitional equality, not extensional equality.  Finding
+solutions up to extensional equality involves proof search and most
+general solutions are not (intensionally) unique.  For example, if
+$\alpha  \!:\!   \Bool   \rightarrow   \Bool $ is a metavariable and $ \mathit{x}  \!:\!   \Bool  $ is a
+variable, the problem $ \alpha  \,  \mathit{x}   \approx   \Tt $ has unique solution
+$\lambda  \mathit{x}  \millersym{.}   \Tt $ up to definitional equality, but solutions up to
+extensional equality include $\lambda  \mathit{x}  \millersym{.}  \millerkw{if} \,  \mathit{x}  \, \millerkw{then} \,  \mathit{x}  \, \millerkw{else} \,  \Tt $ and
+other terms.
+
+Most type theories have some internal notion of \define{propositional
+  equality} in which equations can be proved, such as the identity
+type in \MLTT\ \citep{martin-loef1984:bibliopolis}, which reflects the
+definitional equality as a type, or coercion types in
+\SystemFC\ \citep{sulzmann2007}, where equality evidence is explicit
+but in a different syntactic category to terms.  Given a type theory
+with a sufficiently expressive propositional equality, one could
+represent unification problems as types, and unification could deliver
+terms (equality proofs) as evidence.  However, in this chapter I
+prefer to make fewer assumptions about the object type theory,
+emphasising that the work is more widely applicable.
+
+
+\subsection{Heterogeneous equality}
+\label{subsec:miller:heterogeneous}
+
+Given the problem $ \Pi   \mathit{x}  \!:\!  \millernt{A}   .\,  \millernt{B}   \approx   \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{T} $, a reasonable
+step to take is to simplify it to $\millernt{A}  \approx  \millernt{S}, \millernt{B}  \approx  \millernt{T}$.  However,
+at this stage $\millernt{B}$ and $\millernt{T}$ expect different types for $\mathit{x}$,
+as the equation between $\millernt{A}$ and $\millernt{S}$ may not be solved
+immediately.  This shows the need for a heterogeneous notion of
+equality, in an intensional setting: it permits the expression of
+equations where the two sides belong to provably (extensionally) equal
+but not definitionally (intensionally) equal types.  Such equations
+would be homogeneous in an extensional setting.  In general,
+unification must formulate and solve equations between vectors of
+terms in a telescope, where unifying the first $n\!-\!1$ terms will
+make the types of the $n^\text{th}$ terms equal.  The unification
+algorithm will maintain the \demph{heterogeneity invariant}, that
+every heterogeneous equation involves types whose equality is implied
+by preceding equations; thus solutions will always be homogeneous.
+
+\citet{reed2009:constraint-simplification} elegantly dealt with
+heterogeneity using a weaker invariant on homogeneous equations,
+\demph{typing modulo}, which requires that the two sides be well typed
+up to the equational theory of the constraints yet to be solved.
+However, this means that if there are unsolved constraints left when
+the algorithm terminates, then some solved metavariables may be ill
+typed, up to the definitional equality.  This is problematic for
+elaboration of a full-spectrum dependently typed source language,
+where typechecking is interleaved with unification, so unification
+must not create ill-typed terms.  \citet[Ch.~3]{norell2007} shows how
+ill-typed solutions to metavariables can lead to non-normalising terms
+and hence non-terminating elaboration.  The algorithm I present avoids
+this difficulty by ensuring that all outputs are well typed, provided
+it is given well typed input.
+
+
+
+\section{Back to basics}
+\label{sec:miller:basics}
+
+The type theory for which I will describe pattern unification
+essentially consists of \MLTT\ with $\Pi$ and $\Sigma$-types, a type
+of booleans $ \Bool $ and one small universe $ \Set $.  The only
+form of dependency is a type-level if-expression, allowing large
+elimination.  It is based on \Kipling, a theory described by
+\citet{mcbride2010:kipling} with a model construction in the
+dependently typed language \Agda.
+
+In this section, I introduce the representations of terms and
+contexts, give the typing rules, discuss the use of \scare{twins} for
+representing variables with two provably equal types, explain the role
+of substitutions, and recall some standard metatheoretic properties.
+These concepts will be used in Section~\ref{sec:miller:spec}, where I
+specify the unification algorithm.
+
+
+\subsection{Term representation}
+\label{subsec:miller:terms}
+
+\begin{figure}
+\ottshortgrammar
+$$\begin{array}{lrcll}
+\text{Variables}     &\multicolumn{3}{l}{x, y, z, X, Y, Z} \\
+\text{Metavariables} &\multicolumn{3}{l}{\alpha, \beta, \gamma} \\
+\text{Terms}                  &\millerFAKEs        \\
+\text{Constructors}           &\millercan          \\
+\text{Heads}                  &\millerh            \\
+\text{Evaluation contexts}    &\millerE            \\
+\text{Neutral terms}          &\millerNEU          \\
+% \text{Redexes}                &\millerREDEX        \\
+\text{Metacontexts}           &\millerMCx          \\
+\text{Contexts}               &\millerGam          \\
+\text{Substitutions}          &\millersubs         \\
+\text{Metasubstitutions}      &\millertheta        \\
+\text{Problems}               &\millerP            \\
+\multicolumn{4}{r}{\mid\,  \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{T} }   .\,  \millernt{P} } \\
+\end{array}$$
+\caption{Syntax}
+\label{fig:miller:syntax}
+\end{figure}
+
+\begin{figure}
+\noimplicitbreaks{
+\millerdefnreduce{}
+\millerdefnsubstt{}
+\millerdefnsubstE{}
+}
+
+\begin{align*}
+\delta \, \millersym{(}   \mathit{x}   \millersym{)}     &\quad\mapsto\quad \millernt{t} \qquad\text{where}~ \millernt{t}  \millersym{/}   \mathit{x}   \in  \delta \\
+\delta \, \millersym{(}   \acute{ \mathit{x} }   \millersym{)}   &\quad\mapsto\quad \millernt{s} \qquad\text{where}~  ( \millernt{s} ,  \millernt{t} ) / \hat{ \mathit{x} }   \in  \delta \\
+\delta \, \millersym{(}   \grave{ \mathit{x} }   \millersym{)}   &\quad\mapsto\quad \millernt{t} \qquad\text{where}~  ( \millernt{s} ,  \millernt{t} ) / \hat{ \mathit{x} }   \in  \delta \\
+\delta \, \millersym{(}   \alpha   \millersym{)} &\quad\mapsto\quad \alpha
+\\[1em]
+\theta \, \millersym{(}  x  \millersym{)}    &\quad\mapsto\quad x \\
+\theta \, \millersym{(}   \alpha   \millersym{)} &\quad\mapsto\quad \millernt{t} \qquad\text{where}~ \millernt{t}  \millersym{/}  \alpha  \in  \theta
+\end{align*}
+\caption{Hereditary substitution}
+\label{fig:miller:heresubst}
+\end{figure}
+
+The syntax of terms is given in Figure~\ref{fig:miller:syntax}.  Types
+and terms live in a single syntactic category, though I will typically
+write $\millernt{s}, \millernt{t}, \millernt{u}$ or $\millernt{v}$ for terms and $\millernt{S}$, $\millernt{T}$,
+$\millernt{U}$ or $\millernt{V}$ for types.  A neutral (stuck) term $n$ is represented
+as $ \millernt{h}  \cdot  e $ where $\millernt{h}$ is a head and $e$ is an evaluation
+context, generalising the spine form of \citet{cervesato2003:spine}.
+This allows easy access to the head, which may be a variable
+$\mathit{x}, \mathit{y}, \mathit{z}$ or a metavariable $\alpha, \beta$.  The
+accents on variables will be used to deal with heterogeneity, as
+discussed in Subsection~\ref{subsec:miller:twins}.  Evaluation
+contexts include applications, if-expressions and projections from
+$\Sigma$-types (written postfix $ \hd $ for first projection and
+$ \tl $ for second projection).  Embedding neutral terms into normal
+forms is written $ \underline{ n } $, though the underline will sometimes be
+omitted.  Evaluation contexts can be composed in the obvious way,
+written $ e  \cdot  e' $.
+
+In this representation, terms $\millernt{t}$ are always $\beta$-normal
+but not necessarily $\eta$-long.  This is possible thanks to hereditary
+substitution \citep{watkins2003:clf}, defined in
+Figure~\ref{fig:miller:heresubst}.  Here $  \millernt{s}  \cdot  e   \Downarrow  \millernt{t} $ means
+$ \millernt{s}  \cdot  e $ reduces to $\millernt{t}$, while $ \delta \, \millernt{t}  \Downarrow  \millernt{t'} $ or
+$ \delta  \,  e  \Downarrow  e' $ means applying the substitution $\delta$ to the
+term $\millernt{t}$ or evaluation context $e$ results in the normal form
+$\millernt{t'}$ or $e'$ respectively.  These reduction relations are all
+functional, and are decidable for well-typed inputs.  Moreover,
+projecting from any term (even if it is ill typed), or applying any
+term to a variable, will terminate; I make use of this in the
+definitional equality rules for functions and pairs.  In the rules, I
+sometimes write redexes in terms, where formally there should be
+additional premises referring to the reduction relations.
+
+A \demph{telescope} $\Delta \, \!=\! \, \millersym{(}  \millercomp{ \mathit{x_{\millermv{i}}}  \!:\!  \millernt{T_{\millermv{i}}} }{\millermv{i}}  \millersym{)}$ is a vector of
+name bindings with corresponding types, where each type $\millernt{T_{\millermv{i}}}$ may
+depend on the variables $\mathit{x_{{\mathrm{0}}}}, \dots, \mathit{x}_{i-1}$.  The single
+binding notation $ \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{T} $ or $\lambda  \mathit{x}  \millersym{.}  \millernt{t}$ generalises in
+the obvious way to bind a telescope $ \Pi  \Delta  .\,  \millernt{T} $ or
+$\lambda  \Delta  \millersym{.}  \millernt{t}$.  Similarly $ \millernt{h} \,  \Delta $ is the application of the
+head $\millernt{h}$ to the variables bound in $\Delta$.  The non-dependent
+$\Pi$ and $ \Sigma $, where $\mathit{x}$ does not occur in the codomain
+$\millernt{T}$, are written $\millernt{S}  \rightarrow  \millernt{T}$ and $ \millernt{S}  \times  \millernt{T} $ respectively.
+
+
+\FloatBarrier
+\subsection{Contexts and unification problems}
+\label{subsec:miller:contexts}
+
+In the style of contextual type theory \citep{nanevski2008:cmtt}, I
+separate the metacontext $\Theta$, which contains metavariables and
+unification problems, from the context $\Gamma$, which binds
+variables.  In terms of mixed quantifier prefixes, this amounts to
+maintaining an $\exists\forall$-prefix, a normalised representation of
+contexts in which the existential quantifiers (metavariables) appear
+before the universal quantifiers (variables).  This avoids the need
+for Miller's explicit \scare{raising} step.
+
+Unlike contextual type theory, however, I do not represent
+metavariable contexts explicitly: metavariables simply have
+$\Pi$-types.  This identification of the object language function
+space with parametrisation in the metalanguage is convenient, when the
+object type theory is sufficiently expressive, but is not essential.
+In Chapter~\ref{chap:elaboration}, where the type language lacks
+first-class higher-order functions, I will make use of parametrised
+metavariables instead.
+
+A \demph{context} $\Gamma$ is a telescope that may also include a
+novel form of binding, to deal with heterogeneous hypotheses for
+unification problems (see Subsection~\ref{subsec:miller:twins}).  The
+set of variables bound by a context is written $ \vars   \millersym{(}  \Gamma  \millersym{)}$.
+
+
+A \demph{metacontext} $\Theta$ is a list of metavariables
+$\alpha$, each carrying a type and possibly a definition, and
+unification problems $\millernt{P}$.  Scope is managed according to the
+invariant that each entry depends only on those that precede it, and
+in terms, metavariables are explicitly applied to all the variables
+they may depend upon.
+
+Unification problems include heterogeneous equations
+$\millersym{(}  \millernt{s}  \!:\!  \millernt{S}  \millersym{)}  \approx  \millersym{(}  \millernt{t}  \!:\!  \millernt{T}  \millersym{)}$, universally quantified variables, truth,
+falsehood and conjunctions.  For brevity, I will sometimes omit the
+types in equations, writing $\millernt{s}  \approx  \millernt{t}$.  In
+Subsection~\ref{subsec:miller:heterogeneous} I remarked on the need
+for the terms being unified to have different types.
+
+For example,
+$$\alpha  \!:\!   \Bool   \rightarrow   \Bool   \millersym{,}  \beta  \!:\!   \Bool   \millersym{,}   ? \,   \forall   \mathit{x}  \!:\!   \Bool   \rightarrow   \Bool    .\,  \millersym{(}   \alpha  \, \millersym{(}   \mathit{x}  \,  \beta   \millersym{)}  \!:\!   \Bool   \millersym{)}  \approx  \millersym{(}   \mathit{x}  \,  \beta   \!:\!   \Bool   \millersym{)}  $$
+is a valid metacontext, which declares metavariables $\alpha$ and
+$\beta$ and has a single unification problem with parameter $\mathit{x}$.
+
+A substitution $\delta$ or metasubstitution $\theta$ contains
+terms with which to replace variables or metavariables from a context
+or metacontext.  The identity (meta)substitution is written $\iota$,
+and a substitution written as a finite map (such as $\millersym{[}  \millernt{s}  \millersym{/}   \mathit{x}   \millersym{]}$)
+implicitly acts as the identity on all other variables.  I will
+sometimes write $ \millernt{t} \{ \millernt{s} \} $ instead of $\millersym{[}  \millernt{s}  \millersym{/}   \mathit{x}   \millersym{]} \, \millernt{t}$ where the
+choice of free variable $\mathit{x}$ is obvious, or to represent a term
+that includes $\millernt{s}$ as a subterm.  Typing rules for
+(meta)substitutions are given in
+Subsection~\ref{subsec:miller:substitution}.
+
+
+\subsection{Typing rules}
+\label{subsec:miller:typing-rules}
+
+The typing rules are given in the following figures.  They define
+judgments for well-formed metacontexts, contexts and problems; for
+definitionally equal $\beta\delta$-normal terms; and for true
+propositions of the unification logic.  In the usual bidirectional
+style \citep{pierce2000:local-type-inference}, the definitional
+equality judgment is split in two: there is one judgment for normal
+terms, where a type is given as input, and one for neutral terms,
+where a type is produced as output.  In the interest of brevity,
+definitional equality is treated as a partial equivalence relation,
+with the typing judgment being the diagonal of equality.  Crucially,
+the definitional equality, and hence typechecking, is
+decidable\footnote{Strictly speaking, it is not possible to decide
+  well-formedness because it depends on the truth of propositions in
+  the unification logic, which is not decidable.  In practice, this
+  does not matter, because I can always assume that the algorithms are
+  given well-formed inputs.} using standard techniques
+\citep{coquand1996:typechecking, chapman2005:epigram-reloaded,
+  loeh2010:tutorial}.  Appendix~\longref{sec:miller:apx:check} gives a
+Haskell implementation of the typechecking algorithm.
+
+In particular, the theory is well-founded because there is only one
+universe $ \Set   \!:\!   \Type $, and $ \Type $ itself is not a well-typed
+term.  (Formally, $\millernt{T}  \!:\!   \Type $ should be considered a separate
+judgment to $\millernt{t}  \!:\!  \millernt{T}$.)
+
+The judgments $\Theta  \vdash \, \millerkw{mctx}$, $\Theta  \,\vert\,  \Gamma  \vdash \, \millerkw{ctx}$ and
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{P}  \:\millerkw{wf} $, defined in Figure~\ref{fig:miller:contexts},
+mean respectively that $\Theta$, $\Gamma$ and $\millernt{P}$ are
+well-formed.  Contexts and metacontexts must bind distinct
+variables, as $\mathit{x}  \millersym{\#}  \Gamma$ means $\mathit{x}$ is fresh for $\Gamma$ and
+$\alpha  \millersym{\#}  \Theta$ means $\alpha$ is fresh for $\Theta$.
+Note that well-formed problems are required to satisfy
+the heterogeneity invariant: for $\millersym{(}  \millernt{s}  \!:\!  \millernt{S}  \millersym{)}  \approx  \millersym{(}  \millernt{t}  \!:\!  \millernt{T}  \millersym{)}$ to be
+well-formed, $\millersym{(}  \millernt{S}  \!:\!   \Type   \millersym{)}  \approx  \millersym{(}  \millernt{T}  \!:\!   \Type   \millersym{)}$ must be true in the
+unification logic.  
+
+The judgment $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t} $, defined in
+Figure~\ref{fig:miller:equality}, means that $\millernt{s}$ and $\millernt{t}$ are
+definitionally equal terms checked at type $\millernt{T}$, with $\eta$-long
+standard form $\millernt{u}$ (regarded as an output).  This ternary
+presentation of equality is novel, to my knowledge.  It is often
+useful to pick a canonical representative when working up to an
+equivalence; for example, it makes the admissibility of symmetry easy
+to prove.  As in the work on \Kipling\ by \citet{mcbride2010:kipling},
+this judgment really expresses the fact that $\millernt{s}$ and $\millernt{t}$ are
+equivalent syntactic presentations of $\millernt{u}$.
+
+The definitional equality includes type-directed rules that compare
+functions by applying them to a fresh variable, and compare pairs by
+computing their projections, thereby covering both the $\eta$-laws and
+congruence for functions and pairs.  A type is \define{atomic} if it
+is not a $\Pi$- or $\Sigma$-type: this is used in the change of
+direction rule to ensure that the equality judgment is
+syntax-directed, as otherwise it would overlap with the rules for
+functions and pairs.
+
+The judgment $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{h}  \cdot  e  \equiv\joinrel\mathrel{[}  \millernt{h''}  \cdot  e''  \mathrel{]}\joinrel\equiv  \millernt{h'}  \cdot  e'  \in  \millernt{T} $,
+defined in Figure~\ref{fig:miller:equality-neu}, means that the
+neutral terms $ \millernt{h}  \cdot  e $ and $ \millernt{h'}  \cdot  e' $ are definitionally equal
+with inferred type $\millernt{T}$ and standard form $ \millernt{h''}  \cdot  e'' $.  Note
+that there is no rule for inferring the type of a defined metavariable
+$\alpha  \millersym{:=}  \millernt{t}  \!:\!  \millernt{T}$; rather, definitions must be immediately
+substituted out, which simplifies the presentation of the algorithm.
+
+The judgment $ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{P} } $, defined in
+Figures~\ref{fig:miller:prob} and \ref{fig:miller:prob-cong}, means
+that $\millernt{P}$ is \demph{true}, i.e. it follows from hypotheses in the
+metacontext.  This defines a \define{unification logic} in the sense
+of \citet{pfenning1991:logic-programming-lf}, where the separation of
+the metacontext from the context amounts to keeping all existential
+quantifiers outermost.  In terms of the analysis by
+\citet{martin-loef1996:meanings}, this judgment says that $\millernt{P}$
+\scare{is true}, whereas the judgment $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{P}  \:\millerkw{wf} $ says
+that $\millernt{P}$ \scare{is a proposition}.
+
+I will sometimes omit the standard form, writing
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv  \millernt{t} $ instead of
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t} $.  The typing judgment
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{t} $ is defined as
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{t}  \equiv  \millernt{t} $, meaning the equivalence relation is
+reflexive on well-typed terms by definition.  Similarly, I will 
+sometimes write $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{h} \cdot e  \in  \millernt{T} $ instead of
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{h}  \cdot  e  \equiv\joinrel\mathrel{[}  \millernt{h'}  \cdot  e'  \mathrel{]}\joinrel\equiv  \millernt{h}  \cdot  e  \in  \millernt{T} $.
+
+\begin{figure}
+\millerdefnmctx{}
+\millerdefnctx{}
+\millerdefnprobXXwf{}
+\caption{Well-formed contexts}
+\label{fig:miller:contexts}
+\end{figure}
+
+\begin{figure}
+\millerdefneq{}
+\caption{Definitional equality: normal terms}
+\label{fig:miller:equality}
+\end{figure}
+
+\begin{figure}
+\millerdefneqXXneu{}
+\caption{Definitional equality: neutral terms}
+\label{fig:miller:equality-neu}
+\end{figure}
+
+\begin{figure}
+\millerdefnprobXXtrue{}
+\caption{Unification logic}
+\label{fig:miller:prob}
+\end{figure}
+
+\begin{figure*}
+\noimplicitbreaks{\millerdefnprobXXtrueXXcong{}}
+\caption{Unification logic: congruence rules}
+\label{fig:miller:prob-cong}
+\end{figure*}
+
+
+\FloatBarrier
+\subsection{Twins}
+\label{subsec:miller:twins}
+
+Unification will require the incremental simplification of
+unification problems.  In a heterogeneous setting, an immediate
+question is how to simplify the problem
+$$\millersym{(}  \millernt{s}  \!:\!   \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{T}   \millersym{)}  \approx  \millersym{(}  \millernt{t}  \!:\!   \Pi   \mathit{x}  \!:\!  \millernt{U}   .\,  \millernt{V}   \millersym{)},$$
+since it would not be type-correct (absent typing modulo) to produce
+$$ \forall   \mathit{x}  \!:\!  \millernt{S}   .\,  \millersym{(}   \millernt{s} \,  \mathit{x}    \!:\!  \millernt{T}  \millersym{)}  \approx  \millersym{(}   \millernt{t} \,  \mathit{x}    \!:\!  \millernt{V}  \millersym{)} .$$
+We need $ \mathit{x}  \!:\!  \millernt{S} $ on the left and $ \mathit{x}  \!:\!  \millernt{U} $ on the right, and we
+need to know that they are the same $\mathit{x}$.  This motivates the
+introduction of \define{twin variables}, allowing the problem to be
+simplified to
+$$ \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{U} }   .\,  \millersym{(}   \millernt{s} \,  \acute{ \mathit{x} }    \!:\!   \millernt{T} \{  \acute{ \mathit{x} }  \}   \millersym{)}  \approx  \millersym{(}   \millernt{t} \,  \grave{ \mathit{x} }    \!:\!   \millernt{V} \{  \grave{ \mathit{x} }  \}   \millersym{)} $$
+where $ \acute{ \mathit{x} } $ and $ \grave{ \mathit{x} } $ represent the same variable at two
+different types, bound by $ \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{U} } $.  The heterogeneity
+invariant (Subsection~\ref{subsec:miller:heterogeneous}) means that
+$\millernt{S}$ and $\millernt{U}$ will be constrained to be equal by problems in the
+metacontext, but have not yet necessarily been unified.  If the types
+become definitionally equal, the twins can be replaced with a single
+variable.  On the other hand, the fact that they are different might
+not prevent the problem from being solved (if at least one of $\millernt{s}$
+and $\millernt{t}$ is a constant function, for example).
+
+Twins bind a single name, but occurrences of the variable mark which
+twin they refer to.  Thus they can be distinguished when typechecking,
+and substitution must replace them with a pair of terms that are
+provably equal.  Of course, twins are bound as parameters of
+unification problems, not in terms, so $\beta$-reduction never
+substitutes for twins.  I write $  \mathit{x}   \sim   \mathit{y}  $ if $\mathit{x}$ and $\mathit{y}$ are
+identical or twins.
+
+If unification problems were represented as types, twins could be
+distinct variables with a proof of their (propositional) equality;
+replacing them with a single variable would exploit the elimination
+principle for propositional equality.
+
+Definitional equality is tested in the algorithm when typechecking a
+candidate solution for a metavariable, but it treats twins as
+distinct, so the presence of twins may prevent a metavariable being
+instantiated with a purported solution, as indeed it should.  When
+calculating the free variables of a term, the twin annotations are
+ignored, so $ \fv   \millersym{(}   \acute{ \mathit{x} }   \millersym{)} =  \fv   \millersym{(}   \grave{ \mathit{x} }   \millersym{)} =  \fv   \millersym{(}   \mathit{x}   \millersym{)} = \{ \mathit{x} \}$.
+
+
+\subsection{Substitutions and metasubstitutions}
+\label{subsec:miller:substitution}
+
+\begin{figure}
+\millerdefnsubs{}
+\noimplicitbreaks{\millerdefninc{}}
+\caption{Typing rules for substitutions and metasubstitutions}
+\label{fig:miller:subs}
+\end{figure}
+
+Figure~\ref{fig:miller:subs} defines well-typed substitutions
+$\delta$ and metasubstitutions $\theta$.  They are applied to
+terms as defined in Figure~\ref{fig:miller:heresubst}, and extended
+homomorphically to syntax containing terms in the usual way.
+
+The judgment $\Theta  \,\vert\,  \Gamma  \vdash  \delta  \!:\!  \Delta$ means that $\delta$
+substitutes a well-typed term in $\Gamma$ for every variable in
+$\Delta$.  Note that two provably equal terms may be substituted for
+twins, since twins are not required to be definitionally equal.
+
+The judgment $\theta  \!:\!  \Theta  \sqsubseteq  \Theta'$ means that $\theta$
+substitutes a well-typed term in $\Theta'$ for every metavariable in
+$\Theta$.  Moreover, any problem hypothesised in the original
+metacontext must be true somehow in the new metacontext.  This allows
+metasubstitutions to be lifted to apply on derivations, as shown by
+Lemma~\ref{lem:miller:metasubs} below.  Thus they give rise to an
+appropriate notion of stability, as in
+Subsection~\longref{subsec:milner:msubs}.  Two metasubstitutions are
+equivalent if they assign definitionally equal terms to each
+metavariable, as defined in Figure~\ref{fig:miller:msubsequiv}.
+
+The identity substitution $\iota$ on $\Delta$ includes $ \mathit{x}   \millersym{/}   \mathit{x} $ for
+each $ \mathit{x}  \!:\!  \millernt{T} $ and $ (  \acute{ \mathit{x} }  ,   \grave{ \mathit{x} }  ) / \hat{ \mathit{x} } $ for each $ \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{T} } $ in
+$\Delta$.  Weakening is silent, so $\Theta  \,\vert\,  \Gamma  \vdash  \iota  \!:\!  \Delta$ holds
+whenever $\Gamma$ binds all the variables bound in $\Delta$.
+
+I will also use $\iota  \!:\!  \Theta  \sqsubseteq  \Theta'$ for metacontexts, to represent
+an identity or inclusion metasubstitution.  If $\Theta'$ contains
+definitions for some of the metavariables in $\Theta$ then these
+definitions will be expanded by $\iota$, to maintain the invariant
+that well-typed terms are always $\beta\delta$-normal.
+
+\begin{figure}[t]
+\millerdefnmsubsequiv{}
+\caption{Equivalence of metasubstitutions}
+\label{fig:miller:msubsequiv}
+\end{figure}
+
+
+\subsection{Properties}
+
+All the usual metatheoretic properties hold.  Where proofs have been
+omitted, they are by structural induction on derivations.
+
+\begin{lemma}[Substitution]
+\label{lem:miller:subs}
+Suppose $\Theta  \,\vert\,  \Gamma  \vdash  \delta  \!:\!  \Delta$.  Then
+\begin{enumerate}[(a)]
+\item If $\Theta  \,\vert\,  \Gamma  \millersym{,}  \Delta  \millersym{,}  \Gamma'  \vdash \, \millerkw{ctx}$ then
+  $\Theta  \,\vert\,  \Gamma  \millersym{,}  \delta \, \Gamma'  \vdash \, \millerkw{ctx}$.
+\item If $ \Theta  \,\vert\,  \Gamma  \millersym{,}  \Delta  \millersym{,}  \Gamma'  \vdash  \millernt{P}  \:\millerkw{wf} $ then
+  $ \Theta  \,\vert\,  \Gamma  \millersym{,}  \delta \, \Gamma'  \vdash  \delta \, \millernt{P}  \:\millerkw{wf} $.
+\item If $ \Theta  \,\vert\,  \Gamma  \millersym{,}  \Delta  \millersym{,}  \Gamma'  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t} $ then
+  $ \Theta  \,\vert\,  \Gamma  \millersym{,}  \delta \, \Gamma'  \vdash  \delta \, \millernt{T}  \ni  \delta \, \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{v}  \mathrel{]}\joinrel\equiv  \delta \, \millernt{t} $.
+\item If $ \Theta  \,\vert\,  \Gamma  \millersym{,}  \Delta  \millersym{,}  \Gamma'  \vdash  \millernt{h_{{\mathrm{0}}}}  \cdot  e_{{\mathrm{0}}}  \equiv\joinrel\mathrel{[}  \millernt{h_{{\mathrm{2}}}}  \cdot  e_{{\mathrm{2}}}  \mathrel{]}\joinrel\equiv  \millernt{h_{{\mathrm{1}}}}  \cdot  e_{{\mathrm{1}}}  \in  \millernt{T} $
+  then \\
+  $ \Theta  \,\vert\,  \Gamma  \millersym{,}  \delta \, \Gamma'  \vdash  \delta \, \millernt{T}  \ni  \delta \, \millersym{(}   \millernt{h_{{\mathrm{0}}}}  \cdot  e_{{\mathrm{0}}}   \millersym{)}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \delta \, \millersym{(}   \millernt{h_{{\mathrm{1}}}}  \cdot  e_{{\mathrm{1}}}   \millersym{)} $.
+\item If $ \Theta  \,\vert\,  \Gamma  \millersym{,}  \Delta  \millersym{,}  \Gamma'  \vdash \Jtrue{ \millernt{P} } $ then
+  $ \Theta  \,\vert\,  \Gamma  \millersym{,}  \delta \, \Gamma'  \vdash \Jtrue{ \delta \, \millernt{P} } $.
+\item If $\Theta  \,\vert\,  \Gamma  \millersym{,}  \Delta  \millersym{,}  \Gamma'  \vdash  \delta'  \!:\!  \Gamma''$ then
+  $\Theta  \,\vert\,  \Gamma  \millersym{,}  \delta \, \Gamma'  \vdash   \delta  \cdot  \delta'   \!:\!  \delta \, \Gamma''$.
+%% \item If $ \Theta  \,\vert\,  \Gamma  \millersym{,}  \Delta  \millersym{,}  \Gamma'  \vdash \Jholds{ \millernt{P} } $ then
+%%  $ \Theta  \,\vert\,  \Gamma  \millersym{,}  \delta \, \Gamma'  \vdash \Jholds{ \delta \, \millernt{P} } $.
+\end{enumerate}
+\end{lemma}
+
+
+\begin{lemma}[Metasubstitution]
+\label{lem:miller:metasubs}
+Suppose $\theta  \!:\!  \Theta  \sqsubseteq  \Theta'$.
+\begin{enumerate}[(a)]
+\item If $\Theta  \,\vert\,  \Gamma  \vdash \, \millerkw{ctx}$ then $\Theta'  \,\vert\,   \theta   \Gamma   \vdash \, \millerkw{ctx}$.
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{P}  \:\millerkw{wf} $ then
+  $ \Theta'  \,\vert\,   \theta   \Gamma   \vdash  \theta \, \millernt{P}  \:\millerkw{wf} $.
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t} $ then
+  $ \Theta'  \,\vert\,   \theta   \Gamma   \vdash  \theta \, \millernt{T}  \ni  \theta \, \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{v}  \mathrel{]}\joinrel\equiv  \theta \, \millernt{t} $.
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{h}  \cdot  e  \equiv\joinrel\mathrel{[}  \millernt{h''}  \cdot  e''  \mathrel{]}\joinrel\equiv  \millernt{h'}  \cdot  e'  \in  \millernt{T} $ then
+  $ \Theta'  \,\vert\,   \theta   \Gamma   \vdash  \theta \, \millernt{T}  \ni  \theta \, \millersym{(}   \millernt{h}  \cdot  e   \millersym{)}  \equiv  \theta \, \millersym{(}   \millernt{h'}  \cdot  e'   \millersym{)} $.
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{P} } $ then
+  $ \Theta'  \,\vert\,   \theta   \Gamma   \vdash \Jtrue{ \theta \, \millernt{P} } $.
+\item If $\Theta  \,\vert\,  \Gamma  \vdash  \delta  \!:\!  \Delta$ then
+  $\Theta'  \,\vert\,   \theta   \Gamma   \vdash  \theta \, \delta  \!:\!   \theta   \Delta $.
+%% \item If $ \Theta  \,\vert\,  \Gamma  \vdash \Jholds{ \millernt{P} } $ then
+%%   $ \Theta  \,\vert\,   \theta   \Gamma   \vdash \Jholds{ \theta \, \millernt{P} } $.
+\end{enumerate}
+\end{lemma}
+
+
+\begin{enumlemma}[Sanity conditions]
+\item If $\Theta  \,\vert\,  \Gamma  \vdash \, \millerkw{ctx}$ then $\Theta  \vdash \, \millerkw{mctx}$.
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{P}  \:\millerkw{wf} $ then $\Theta  \,\vert\,  \Gamma  \vdash \, \millerkw{ctx}$.
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t} $ then
+  $\Theta  \,\vert\,  \Gamma  \vdash \, \millerkw{ctx}$.
+  % and either $\millernt{V} \, \!=\! \,  \Type $ or $ \Theta  \,\vert\,  \Gamma  \vdash   \Type   \ni  \millernt{V} $.
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{h}  \cdot  e  \equiv\joinrel\mathrel{[}  \millernt{h''}  \cdot  e''  \mathrel{]}\joinrel\equiv  \millernt{h'}  \cdot  e'  \in  \millernt{T} $ then
+  $ \Theta  \,\vert\,  \Gamma  \vdash   \Type   \ni  \millernt{T} $.
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{P} } $ then $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{P}  \:\millerkw{wf} $.
+%% \item If $ \Theta  \,\vert\,  \Gamma  \vdash \Jholds{ \millernt{P} } $ then $ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{P} } $.
+\end{enumlemma}
+
+
+\begin{enumlemma}[Definitional equality is an equivalence relation]
+\label{lem:miller:equivalence}
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{t} $ then
+  $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{t}  \equiv  \millernt{t} $.
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{v}  \mathrel{]}\joinrel\equiv  \millernt{t} $ then
+  $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{t}  \equiv\joinrel\mathrel{[}  \millernt{v}  \mathrel{]}\joinrel\equiv  \millernt{s} $.
+\item If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{t}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t'} $ and
+  $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{t'}  \equiv\joinrel\mathrel{[}  \millernt{v}  \mathrel{]}\joinrel\equiv  \millernt{t''} $ then
+  $\millernt{u} \, \!=\! \, \millernt{v}$ and $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{t}  \equiv\joinrel\mathrel{[}  \millernt{v}  \mathrel{]}\joinrel\equiv  \millernt{t''} $.
+\end{enumlemma}
+
+\begin{proof}
+Reflexivity, part (a), is precisely the definition of the typing
+judgment.
+
+Symmetry, part (b), is by structural induction on the derivation.
+Since the standard form is preserved, it is easy to establish
+symmetry, because the rules use the standard form rather than choosing
+one side arbitrarily (and asymmetrically).
+
+Transitivity, part (c), is by structural induction on the first
+derivation and inversion on the second.  The rules are
+syntax-directed, so in each case, the last rule of the second
+derivation must be the same as the last rule of the first.
+\end{proof}
+
+
+\begin{lemma}[Context conversion]
+\label{lem:miller:context-conversion}
+Suppose $ \Theta  \,\vert\,  \Gamma  \vdash   \Type   \ni  \millernt{S}  \equiv  \millernt{T} $.  Then
+\begin{enumerate}[(a)]
+\item $\Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{S}   \millersym{,}  \Delta  \vdash \, \millerkw{ctx}$ implies
+  $\Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{T}   \millersym{,}  \Gamma'  \vdash \, \millerkw{ctx}$;
+\item $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{S}   \millersym{,}  \Gamma'  \vdash  \millernt{P}  \:\millerkw{wf} $ implies
+  $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{T}   \millersym{,}  \Gamma'  \vdash  \millernt{P}  \:\millerkw{wf} $;
+\item $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{S}   \millersym{,}  \Gamma'  \vdash  \millernt{U}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t} $ implies
+  $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{T}   \millersym{,}  \Gamma'  \vdash  \millernt{U}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t} $;
+\item $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{S}   \millersym{,}  \Gamma'  \vdash  \millernt{h}  \cdot  e  \equiv\joinrel\mathrel{[}  \millernt{h''}  \cdot  e''  \mathrel{]}\joinrel\equiv  \millernt{h'}  \cdot  e'  \in  \millernt{U} $
+  implies there is some $\millernt{V}$ such that
+  $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{T}   \millersym{,}  \Gamma'  \vdash  \millernt{h}  \cdot  e  \equiv\joinrel\mathrel{[}  \millernt{h''}  \cdot  e''  \mathrel{]}\joinrel\equiv  \millernt{h'}  \cdot  e'  \in  \millernt{V} $ and \\
+  $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{T}   \millersym{,}  \Gamma'  \vdash   \Type   \ni  \millernt{U}  \equiv  \millernt{V} $;
+\item $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{S}   \millersym{,}  \Gamma'  \vdash \Jtrue{ \millernt{P} } $ implies
+  $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{T}   \millersym{,}  \Gamma'  \vdash \Jtrue{ \millernt{P} } $.
+\item $\Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{S}   \millersym{,}  \Gamma'  \vdash  \delta  \!:\!  \Delta$ implies
+  $\Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{T}   \millersym{,}  \Gamma'  \vdash  \delta  \!:\!  \Delta$.
+\end{enumerate}
+A similar result applies to twins.
+\end{lemma}
+
+
+\begin{lemma}[Conversion]
+\label{lem:miller:conversion}
+If $ \Theta  \,\vert\,  \Gamma  \vdash   \Type   \ni  \millernt{S}  \equiv  \millernt{T} $ and
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{S}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t} $ then
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv\joinrel\mathrel{[}  \millernt{u}  \mathrel{]}\joinrel\equiv  \millernt{t} $.
+\end{lemma}
+
+
+
+\section{Specification of unification}
+\label{sec:miller:spec}
+
+Having shown how to represent unification problems in context, let me
+address the question of how to solve them.  Following the approach of
+the previous chapters, the idea is always to make small, local changes
+to the metacontext, each of which is type-correct, makes the problem
+simpler and makes no unforced intensional choices.  This ensures that
+any solution found is most general.
+
+In the following subsections, I will examine the range of problems one
+might encounter, and discuss the step to take in each case.  Then I
+will summarise all the steps of the algorithm.  The steps are divided
+into five main groups:
+\begin{itemize}
+\item solving equations of the form $ \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx  \millernt{t}$ by
+  $\alpha  \millersym{:=}  \lambda \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millersym{.}  \millernt{t}$
+  (Subsection~\ref{subsec:miller:spec:invert});
+\item solving equations
+  $ \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx   \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}}$ by limiting the
+  domain of $\alpha$
+  (Subsection~\ref{subsec:miller:spec:intersect});
+\item gaining information via pruning
+  (Subsection~\ref{subsec:miller:spec:prune});
+\item simplifying metavariables by removing $\Sigma$-types
+  (Subsection~\ref{subsec:miller:spec:metasimp}); and
+\item simplifying problems locally
+  (Subsection~\ref{subsec:miller:spec:decompose}).
+\end{itemize}
+
+The rules are not deterministic, as they permit working on problems in
+any order, but the nondeterminism does not matter: every step is most
+general, so the order will not affect the final result.  A
+deterministic algorithm can be obtained from the rules by choosing a
+suitable order (such as leftmost problem first).
+
+Since definitions must be immediately substituted out, in order to
+keep everything $\delta$-normal, I write
+$\Theta  \millersym{,}  \alpha  :=^*  \millernt{t}  \!:\!  \millernt{T}  \millersym{,}  \Xi$ to represent
+$\Theta  \millersym{,}  \alpha  \millersym{:=}  \millernt{t}  \!:\!  \millernt{T}  \millersym{,}   \millersym{[}  \millernt{t}  \millersym{/}  \alpha  \millersym{]}   \Xi $.
+
+
+\subsection{Solving problems by inversion}
+\label{subsec:miller:spec:invert}
+
+Given the metacontext
+$$\Theta  \millersym{,}  \alpha  \!:\!  \millernt{T}  \rightarrow  \millernt{T}  \millersym{,}   ? \,   \forall   \mathit{x}  \!:\!  \millernt{T}   .\,   \alpha  \,  \mathit{x}   \approx   \mathit{x}   ,$$
+where the equation looks like a definition, it should
+be unsurprising that
+$$\Theta  \millersym{,}  \alpha  \millersym{:=}  \lambda  \mathit{x}  \millersym{.}   \mathit{x}   \!:\!  \millernt{T}  \rightarrow  \millernt{T}  \millersym{,}   ? \,   \forall   \mathit{x}  \!:\!  \millernt{T}   .\,   \mathit{x}   \approx   \mathit{x}   $$
+is a most general solution.  \citet{miller1992} observed that, in
+general, the problem $ \forall  \Gamma  .\,   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx  \millernt{t} $ has
+unique solution $\alpha  \millersym{:=}  \lambda \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millersym{.}  \millernt{t}$ provided that the
+evaluation context of $\alpha$ is a list of distinct variables
+containing all the free variables of $\millernt{t}$, and $\alpha$ does not
+occur in $\millernt{t}$.
+
+On the other hand, an equation like $ \alpha  \,  \Tt   \approx  \millernt{t}$ is not a good
+definition for $\alpha$: taking $\alpha  \millersym{:=}  \lambda  \mathit{x}  \millersym{.}  \millernt{t}$ is a
+solution but is not most general, because another equation might
+require $ \alpha  \,  \Ff   \approx  \millernt{s}$ for some $\millernt{s} \, \neq \, \millernt{t}$.  Defining
+$\alpha$ by case analysis is not most general as it makes an
+unforced intensional choice: a later equation might demand
+$ \alpha   \approx  \lambda  \mathit{x}  \millersym{.}   \Ff $.  Intuitively, Miller's \define{pattern
+  condition} says that only an application to variables
+\scare{captures the whole nature} of the metavariable; an application
+to non-variables only determines it for those specific arguments.
+
+
+%% Step~\eqref{eqn:miller:unify:solve} solves equations between
+%% eliminated metavariables and other terms.
+
+\subsubsection{Linearity}
+
+It is crucial that variables occurring in $\millernt{t}$ appear linearly
+(exactly once) in $\millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}}$.  The equation
+$ \beta  \,  \mathit{x}  \,  \mathit{x}   \approx   \mathit{x} $ cannot be solved immediately, as $\beta$ could
+project either its first or second argument, so there is no unique
+most general solution.  On the other hand, $ \gamma  \,  \mathit{y}  \,  \mathit{x}  \,  \mathit{y}   \approx   \mathit{x} $ can
+be solved unambiguously by $\gamma  \millersym{:=}  \lambda  \mathit{y_{{\mathrm{0}}}} \, \mathit{x} \, \mathit{y_{{\mathrm{1}}}}  \millersym{.}   \mathit{x} $ despite the
+repetition of $\mathit{y}$.  The $\millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}}$ may include
+twins, which are treated as equal for the purposes of this check.
+
+
+\subsubsection{Occurs check}
+
+If $\alpha$ occurs in $\millernt{t}$, then it is obviously unsound to use
+$\millernt{t}$ as the definition for $\alpha$.  However, the question of
+whether the problem can have a solution \remph{at all} is more subtle,
+and depends on the exact form of the occurrence.
+
+A subterm occurs \demph{flexibly} if it is in the evaluation context
+of a metavariable, and \demph{rigidly} if not.  In the
+term $ \alpha  \,  \mathit{x}   \rightarrow   \mathit{y}  \,  \mathit{z} $, $\alpha$, $\mathit{y}$ and $\mathit{z}$ occur
+rigidly while $\mathit{x}$ occurs flexibly.  \citet[p.~26]{miller1992}
+describes rigid occurrences as \scare{permanent} and flexible
+occurrences as \scare{possible}, because flexible occurrences might be
+removed by substituting for metavariables but rigid occurrences
+cannot.  A rigid occurrence is \demph{strong} if it is not in the
+evaluation context of a variable, so no substitution for variables can
+remove it.  In the example, $\mathit{y}$ occurs strong rigidly but $\mathit{z}$
+does not.
+
+I write $ \fmv   \millersym{(}  \millernt{t}  \millersym{)}$ for the set of free metavariables and $ \fv   \millersym{(}  \millernt{t}  \millersym{)}$
+for the set of free variables of $\millernt{t}$.  Either may have a
+$\cdot^\defined{rig}$ or $\cdot^\defined{srig}$ superscript to include
+only those that occur rigidly or strong rigidly (respectively).
+
+\citet[\S 5.1.5]{reed2009:thesis} observes that when performing the
+occurs check before solving a metavariable, a problem is definitely
+unsolvable if
+\begin{itemize}
+\item the metavariable occurs strong rigidly in its own candidate
+  solution, such as in
+  $ \alpha  \,  \mathit{x}   \approx   \alpha  \,  \Tt   \rightarrow   \alpha  \,  \Ff $; or
+\item an application of the metavariable \remph{to variables} occurs
+  rigidly in its own candidate solution, such as in
+  $ \alpha  \,  \mathit{x}   \approx   \mathit{x}  \, \millersym{(}   \alpha  \,  \mathit{x}   \millersym{)}$.
+\end{itemize}
+If a weak rigid occurrence of a metavariable is applied to
+non-variables, the problem may have solutions, for example
+$ \beta  \,  \mathit{y}   \approx   \mathit{y}  \, \millersym{(}   \beta  \, \millersym{(}  \lambda  \mathit{x}  \millersym{.}   \mathit{x}   \millersym{)}  \millersym{)}$ is solvable (by taking
+$\beta  \millersym{:=}  \lambda  \mathit{y}  \millersym{.}   \mathit{y}  \,  \Tt $, amongst other things).  Again, Miller's
+pattern condition appears: only an application to variables determines
+the whole nature of a metavariable.
+
+
+\subsubsection{Permuting the metacontext}
+
+If $\millernt{t}$ depends on some metavariables declared after $\alpha$,
+these must be moved prior to $\alpha$ for the definition to be
+well-scoped.  However, other metavariables may depend on $\alpha$,
+so they must remain after it.  For example, given the context
+$$\Theta  \millersym{,}  \alpha  \!:\!   \Set   \millersym{,}  \beta  \!:\!   \Set   \millersym{,}  \gamma  \!:\!   \alpha   \millersym{,}   ? \,   \alpha   \approx   \beta   \rightarrow   \beta  $$
+an appropriate solution is
+$$\Theta  \millersym{,}  \beta  \!:\!   \Set   \millersym{,}  \alpha  \millersym{:=}   \beta   \rightarrow   \beta   \!:\!   \Set   \millersym{,}  \gamma  \!:\!   \beta   \rightarrow   \beta .$$
+In general, solving
+$$\Theta  \millersym{,}  \alpha  \!:\!  \millernt{T}  \millersym{,}  \Xi  \millersym{,}   ? \,   \forall  \Gamma  .\,   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx  \millernt{t}  $$
+requires finding a dependency-respecting permutation of $\Xi$ into
+two segments $\Xi_{{\mathrm{0}}}$ and $\Xi_{{\mathrm{1}}}$ (written $\Xi  \cong  \Xi_{{\mathrm{0}}}  \millersym{,}  \Xi_{{\mathrm{1}}}$),
+where $\Xi_{{\mathrm{0}}}$ contains all the metavariables that occur in $\millernt{t}$
+and its type, and does not depend on $\alpha$.  If the necessary
+permutation does not exist, then $\alpha$ cannot be solved
+immediately, though solving other metavariables may remove
+the dependency cycle.  The existence of such a permutation can be
+determined in a small-step fashion by scanning dependencies from right
+to left, as in the instantiation judgment for first-order unification
+(Figure~\longpref{fig:milner:unify-rules}).
+
+
+\subsubsection{Typechecking}
+
+Once the algorithm has a candidate solution $\lambda \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millersym{.}  \millernt{t}$
+for $\alpha$, it must check that the solution is well typed, as
+heterogeneity means that this is not guaranteed.  In particular, the
+type of $\millernt{t}$ might not be definitionally equal to the type of
+$ \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}$, or if some twin variable $ \acute{ \mathit{y} } $ occurs
+in $\millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}}$ and $ \grave{ \mathit{y} } $ occurs in $\millernt{t}$, then the
+solution will not be valid until the types of $ \acute{ \mathit{y} } $ and $ \grave{ \mathit{y} } $
+become definitionally equal.  Strictly speaking it is not necessary to
+fully recheck the solution: it is enough to test these conditions
+directly and rely on the fact that the original problem was
+well-typed.  A real implementation would record the desired solution
+for $\alpha$ and the constraints that must be solved before it can
+be applied, as in \Agda\ \citep[Ch.~3]{norell2007}.
+
+
+\subsection{Solving flex-flex problems by intersection}
+\label{subsec:miller:spec:intersect}
+
+\begin{figure}
+\begin{align*}
+\defined{intersect} \, \cdot \, \cdot \, \cdot \, \, \, \, \, \,
+    &\;\mapsto\; \cdot
+\\
+\defined{intersect} \, \millersym{(}  \Delta  \millersym{,}   \mathit{z}  \!:\!  \millernt{S}   \millersym{)} \, \millersym{(}  \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}}  \millersym{,}  \mathit{x}  \millersym{)} \, \millersym{(}  \millercomp{\mathit{y_{\millermv{i}}}}{\millermv{i}}  \millersym{,}  \mathit{y}  \millersym{)}
+    &\;\mapsto\; \begin{cases}
+       \defined{intersect} \, \Delta \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millercomp{\mathit{y_{\millermv{i}}}}{\millermv{i}}  \millersym{,}   \mathit{z}  \!:\!  \millernt{S} 
+           &\text{if}~   \mathit{x}   \sim   \mathit{y}   \\
+       \defined{intersect} \, \Delta \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millercomp{\mathit{y_{\millermv{i}}}}{\millermv{i}}
+           &\text{otherwise}
+       \end{cases}
+\end{align*}
+\caption{Intersection}
+\label{fig:miller:intersection}
+\end{figure}
+
+As well as equations between an eliminated metavariable and an
+arbitrary term, some equations have the form
+$  \alpha   \cdot  e   \approx    \alpha   \cdot  e' $,
+with the same metavariable on both sides but different
+evaluation contexts.  If both contexts are applications of lists of
+variables, then a most general solution is given by restricting
+$\alpha$ to those arguments on which the two lists of variables
+agree.  For example, a solution of
+$$\Theta  \millersym{,}  \alpha  \!:\!  \millernt{T}  \rightarrow  \millernt{T}  \rightarrow  \millernt{T}  \millersym{,}   ? \,   \forall   \mathit{x}  \!:\!  \millernt{T}   .\,   \forall   \mathit{y}  \!:\!  \millernt{T}   .\,   \alpha  \,  \mathit{x}  \,  \mathit{x}   \approx   \alpha  \,  \mathit{y}  \,  \mathit{x}    $$
+is possible only if $\alpha$ does not depend on its first argument,
+giving
+$$\Theta  \millersym{,}  \beta  \!:\!  \millernt{T}  \rightarrow  \millernt{T}  \millersym{,}  \alpha  \millersym{:=}  \lambda  \,\_\,  \millersym{.}   \beta   \!:\!  \millernt{T}  \rightarrow  \millernt{T}  \rightarrow  \millernt{T}  \millersym{,}   ? \,   \forall   \mathit{x}  \!:\!  \millernt{T}   .\,  \millersym{(}   \beta  \,  \mathit{x}   \!:\!  \millernt{T}  \millersym{)}  \approx  \millersym{(}   \beta  \,  \mathit{x}   \!:\!  \millernt{T}  \millersym{)}  $$
+where $\beta$ is a fresh metavariable.
+
+Figure~\ref{fig:miller:intersection} defines the operation
+$\defined{intersect} \, \Delta \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millercomp{\mathit{y_{\millermv{i}}}}{\millermv{i}}$, which takes a
+telescope $\Delta$ and two lists of variables to fit it, and produces
+the telescope on which they agree.  Twin variables are considered
+equal for the purposes of intersection, though in any case, twins
+could be replaced with a single variable since they must share a
+common type.  Given the context
+$$\Theta  \millersym{,}  \alpha  \!:\!   \Pi  \Delta  .\,  \millernt{T}   \millersym{,}  \Xi  \millersym{,}   ? \,   \forall  \Gamma  .\,   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx   \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}}  $$
+the problem is solved by creating a fresh metavariable $\beta$ and
+defining
+$$\Theta  \millersym{,}  \beta  \!:\!   \Pi  \Delta'  .\,  \millernt{T}   \millersym{,}  \alpha  :=^*  \lambda  \Delta  \millersym{.}    \beta  \,  \Delta'   \!:\!   \Pi  \Delta  .\,  \millernt{T}   \millersym{,}  \Xi
+\quad\text{where}\;
+\Delta' \, \!=\! \, \defined{intersect} \, \Delta \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millercomp{\mathit{y_{\millermv{i}}}}{\millermv{i}}$$
+provided the free variables of the codomain $\millernt{T}$ are retained in
+the telescope $\Delta'$.
+
+In LF, one can define intersection for arbitrary argument lists that
+contain no metavariables, but this is not possible in a type theory
+with large elimination.  For example, $ \alpha  \,  \Tt  \,  \mathit{x}   \approx   \alpha  \,  \Tt  \,  \mathit{y} $
+does not imply that $\alpha$ is independent of its second argument,
+as it might be defined by case analysis on its first argument.
+
+
+
+\subsection{Pruning}
+\label{subsec:miller:spec:prune}
+
+\begin{figure}
+\millerdefnprunetm{}
+
+\noimplicitbreaks{\millerdefnprune{}}
+\caption{Pruning}
+\label{fig:miller:pruning}
+\end{figure}
+
+The problem in
+$$\Theta  \millersym{,}  \alpha  \!:\!  \millersym{(}  \millernt{T}  \rightarrow  \millernt{T}  \millersym{)}  \rightarrow  \millernt{T}  \millersym{,}   ? \,   \forall   \mathit{x}  \!:\!  \millersym{(}  \millernt{T}  \rightarrow  \millernt{T}  \millersym{)}   .\,   \forall   \mathit{y}  \!:\!  \millernt{T}   .\,   \alpha  \,  \mathit{x}   \approx   \mathit{x}  \,  \mathit{y}    $$
+is unsolvable, because there is no way for $\alpha$ to depend on
+$\mathit{y}$, since it does not occur as an argument on the left-hand side.
+On the other hand,
+$$\Theta  \millersym{,}  \beta  \!:\!  \millernt{T}  \rightarrow  \millernt{T}  \millersym{,}  \alpha  \!:\!  \millersym{(}  \millernt{T}  \rightarrow  \millernt{T}  \millersym{)}  \rightarrow  \millernt{T}  \millersym{,}   ? \,   \forall   \mathit{x}  \!:\!  \millersym{(}  \millernt{T}  \rightarrow  \millernt{T}  \millersym{)}   .\,   \forall   \mathit{y}  \!:\!  \millernt{T}   .\,   \alpha  \,  \mathit{x}   \approx   \mathit{x}  \, \millersym{(}   \beta  \,  \mathit{y}   \millersym{)}   $$
+can be solved by observing that $\beta$ may not depend on its
+argument, so it must be of the form $\lambda  \,\_\,  \millersym{.}   \gamma $ for some fresh
+metavariable $\gamma$.  This gives
+$$\Theta  \millersym{,}  \gamma  \!:\!  \millernt{T}  \millersym{,}  \beta  \millersym{:=}  \lambda  \,\_\,  \millersym{.}   \gamma   \!:\!  \millernt{T}  \rightarrow  \millernt{T}  \millersym{,}  \alpha  \!:\!  \millersym{(}  \millernt{T}  \rightarrow  \millernt{T}  \millersym{)}  \rightarrow  \millernt{T}  \millersym{,}   ? \,   \forall   \mathit{x}  \!:\!  \millersym{(}  \millernt{T}  \rightarrow  \millernt{T}  \millersym{)}   .\,   \forall   \mathit{y}  \!:\!  \millernt{T}   .\,   \alpha  \,  \mathit{x}   \approx   \mathit{x}  \,  \gamma    $$
+which can be solved by
+$$\Theta  \millersym{,}  \gamma  \!:\!  \millernt{T}  \millersym{,}  \beta  \millersym{:=}  \lambda  \,\_\,  \millersym{.}   \gamma   \!:\!  \millernt{T}  \rightarrow  \millernt{T}  \millersym{,}  \alpha  \millersym{:=}  \lambda  \mathit{x}  \millersym{.}   \mathit{x}  \,  \gamma   \!:\!  \millersym{(}  \millernt{T}  \rightarrow  \millernt{T}  \millersym{)}  \rightarrow  \millernt{T}.$$
+
+For a problem of the form $ \forall  \Gamma  .\,    \alpha   \cdot  e   \approx  \millernt{t} $ to be
+solvable, all the free variables of $\millernt{t}$ must occur in $e$;
+otherwise, they will be out of scope for solutions of $\alpha$.  If
+any out-of-scope variables occur rigidly in $\millernt{t}$, then the equation
+can never be solved.  If an out-of-scope variable occurs flexibly, in
+the evaluation context of a metavariable, then it might be possible to
+remove the occurrence by \define{pruning} the metavariable,
+restricting its telescope of arguments.
+
+Pruning cannot always remove occurrences of out-of-scope
+variables.  For example, pruning the equation
+$ \forall   \mathit{x}  \!:\!  \millernt{T}   .\,   \alpha   \approx   \beta  \, \millersym{(}   \gamma  \,  \mathit{x}   \millersym{)} $
+fails because it is not clear which metavariable ignores
+its argument: either $\beta$ or $\gamma$ could be constant, so
+there is no most general solution.  In this situation, the unification
+algorithm will have to tackle other constraints, which may result in
+the problem becoming easier.
+
+Moreover, knowing $ \beta  \,  \Tt  \,  \mathit{x} $ cannot depend on $\mathit{x}$ does not
+mean that $\beta$ cannot depend on its second argument, because it
+might be defined by case analysis on the first argument (so removing
+other arguments might lose solutions).  Pruning therefore retains
+arguments only if they are variables, failing otherwise.  Once again,
+Miller's pattern condition appears: a constraint captures the entire
+behaviour of a metavariable only if the metavariable is applied to a
+list of variables.
+
+\clearpage
+Pruning uses two auxiliary relations defined in
+Figure~\ref{fig:miller:pruning}.  Both depend on a set $\mathcal{V}$ of
+variables that may occur in arguments, which will initially be
+$ \fv   \millersym{(}  e  \millersym{)}$ and will accumulate locally bound variables.
+\begin{itemize}
+\item The relation $ \defined{pruneTm}\,  \mathcal{V} \,  \millernt{t}  \,\mapsto\, ( \beta ,  \Delta' ) $ means that
+  $\millernt{t}$ has an occurrence of $\beta$, whose telescope has been
+  pruned to $\Delta'$.  This works by searching $\millernt{t}$ for a subterm
+  $ \beta  \, \millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}}$ then using the following function.
+\item The relation $\defined{prune} \, \mathcal{V} \, \Delta \, \millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}}  \mapsto  \Delta'$
+  computes the pruned telescope $\Delta'$ for $\beta$, where
+  $\Delta$ is its original telescope and $\millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}}$ is the
+  list of its arguments.
+\end{itemize}
+These relations are partial, as pruning may fail, and the former is
+nondeterministic, as there may be multiple ways to prune a term.  The
+nondeterminism does not matter, however, as pruning is always a most
+general step and can be applied repeatedly if necessary.
+
+To prune a telescope $\Delta  \millersym{,}   \mathit{x}  \!:\!  \millernt{S} $ corresponding to the list of
+arguments $\millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}} \, \millersym{,}  \millernt{s}$, the preceding telescope $\Delta$ is
+pruned with the list of arguments $\millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}}$.  If this
+succeeds, producing $\Delta'$, then there are three possible cases:
+\begin{itemize}
+\item if $\millernt{s}$ is a variable $\mathit{y} \, \in \, \mathcal{V}$, whose type depends
+  only on variables that remain in the pruned telescope $\Delta'$,
+  then the binding $ \mathit{x}  \!:\!  \millernt{S} $ can be left in the telescope;
+\item if $\millernt{s}$ has a rigid occurrence of a variable not in $\mathcal{V}$,
+%  or $\millernt{S}$ has a rigid occurrence of a variable not in $\Delta'$,
+  then the binding must be removed from the telescope;
+\item otherwise, pruning fails.
+\end{itemize}
+
+If $\millernt{s}$ has a flexible occurrence of a variable not in $\mathcal{V}$,
+pruning fails because while the whole term cannot depend on the
+variable, it is not clear which metavariable projects it away, as in
+the $ \alpha   \approx   \beta  \, \millersym{(}   \gamma  \,  \mathit{x}   \millersym{)}$ example.
+
+Note that the potential presence of type dependencies means pruning
+must check the well-formedness of types.  For example, if
+$\beta  \!:\!   \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{T} $ where $\mathit{x}$ occurs free in $\millernt{T}$, then
+the first argument of $\beta$ cannot be pruned.
+
+For the earlier example
+$$\Theta  \millersym{,}  \beta  \!:\!  \millernt{T}  \rightarrow  \millernt{T}  \millersym{,}  \alpha  \!:\!  \millersym{(}  \millernt{T}  \rightarrow  \millernt{T}  \millersym{)}  \rightarrow  \millernt{T}  \millersym{,}   ? \,   \forall   \mathit{x}  \!:\!  \millersym{(}  \millernt{T}  \rightarrow  \millernt{T}  \millersym{)}   .\,   \forall   \mathit{y}  \!:\!  \millernt{T}   .\,   \alpha  \,  \mathit{x}   \approx   \mathit{x}  \, \millersym{(}   \beta  \,  \mathit{y}   \millersym{)}   $$
+we have $ \defined{pruneTm}\,  \millersym{\{}  \mathit{x}  \millersym{\}} \,  \millersym{(}   \mathit{x}  \, \millersym{(}   \beta  \,  \mathit{y}   \millersym{)}  \millersym{)}  \,\mapsto\, ( \beta ,  \cdot \, \, ) $, because $\mathit{y}$
+does not occur in the set of allowed variables $\millersym{\{}  \mathit{x}  \millersym{\}}$, so
+$\defined{prune} \, \millersym{\{}  \mathit{x}  \millersym{\}} \, \millersym{(}   \mathit{z}  \!:\!  \millernt{T}   \millersym{)} \,  \mathit{y}   \mapsto  \millersym{(}  \cdot  \millersym{)} \, \,$, i.e. the telescope $ \mathit{z}  \!:\!  \millernt{T} $ of
+$\beta$ is pruned to the empty telescope.
+
+In the metacontext
+$$\Theta  \millersym{,}  \beta  \!:\!   \Pi  \Delta  .\,  \millernt{T}   \millersym{,}  \Xi  \millersym{,}   ? \,   \forall  \Gamma  .\,    \alpha   \cdot  e   \approx  \millernt{t}  ,$$
+if $ \defined{pruneTm}\,  \millersym{(}   \fv   \millersym{(}  e  \millersym{)}  \millersym{)} \,  \millernt{t}  \,\mapsto\, ( \beta ,  \Delta' ) $ and all the variables in
+$\millernt{T}$ are retained in $\Delta'$ then pruning $\beta$
+results in the metacontext
+$$\Theta  \millersym{,}  \gamma  \!:\!   \Pi  \Delta'  .\,  \millernt{T}   \millersym{,}  \beta  :=^*  \lambda  \Delta  \millersym{.}    \gamma  \,  \Delta'   \!:\!   \Pi  \Delta  .\,  \millernt{T}   \millersym{,}  \Xi  \millersym{,}   ? \,   \forall  \Gamma  .\,    \alpha   \cdot  e   \approx  \millernt{t}  $$
+where $\gamma$ is a fresh variable.  This restricts the telescope
+in a similar way to intersection, though it does not apply to
+$\alpha$ but a different metavariable.
+
+
+
+\subsection{Metavariable simplification}
+\label{subsec:miller:spec:metasimp}
+
+Suppose $\alpha  \!:\!   \Sigma  \mathit{x}  \!:\!  \millernt{S}  .\,  \millernt{T} $; how might the constraint
+$  \alpha   \,\hd   \approx  \millernt{s}$ be solved?  One option is to extend the pattern
+fragment to cover projections, as \citet{duggan1998:unification} does
+for \SystemFomega, but I take the simpler option of aggressively
+lowering metavariables to eliminate projections.  In this case,
+replacing $\alpha$ with the pair $ (  \beta_{{\mathrm{0}}}  ,   \beta_{{\mathrm{1}}}  ) $ of fresh
+metavariables $\beta_{{\mathrm{0}}}  \!:\!  \millernt{S}, \beta_{{\mathrm{1}}}  \!:\!   \millernt{T} \{  \beta_{{\mathrm{0}}}  \} $ simplifies the
+constraint to $ \beta_{{\mathrm{0}}}   \approx  \millernt{s}$.
+
+In general, the metavariable $\alpha$ might be under a telescope of
+parameters, so
+$\alpha  \!:\!   \Pi  \Delta  .\,   \Sigma  \mathit{x}  \!:\!  \millernt{S}  .\,  \millernt{T}  $
+can be replaced with
+$$\alpha_{{\mathrm{0}}}  \!:\!   \Pi  \Delta  .\,  \millernt{S}   \millersym{,}  \alpha_{{\mathrm{1}}}  \!:\!   \Pi  \Delta  .\,   \millernt{T} \{   \alpha_{{\mathrm{0}}}  \,  \Delta  \}    \millersym{,}  \alpha  \millersym{:=}  \lambda  \Delta  \millersym{.}   (   \alpha_{{\mathrm{0}}}  \,  \Delta  ,    \alpha_{{\mathrm{1}}}  \,  \Delta  ) .$$
+
+Similarly, a metavariable $\alpha  \!:\!   \Pi   \mathit{x}  \!:\!  \millersym{(}   \Sigma  \mathit{y}  \!:\!  \millernt{S}  .\,  \millernt{T}   \millersym{)}   .\,  \millernt{U} $ can
+be uncurried to produce
+$\beta  \!:\!   \Pi   \mathit{y}  \!:\!  \millernt{S}   .\,   \Pi   \mathit{z}  \!:\!  \millernt{T}   .\,  \millersym{[}   (  \mathit{y}  ,   \mathit{z}  )   \millersym{/}   \mathit{x}   \millersym{]} \, \millernt{U}  $, which will
+transform the non-pattern constraint $ \alpha  \,  (  \mathit{y}  ,   \mathit{z}  )   \approx  \millernt{t}$ into the
+pattern $ \alpha  \,  \mathit{y}  \,  \mathit{z}   \approx  \millernt{t}$.  The general case is even worse here,
+as $\alpha$ might have a telescope of parameters and the type
+of $\mathit{x}$ might have parameters preceding the $\Sigma$.  Thus
+$\alpha  \!:\!   \Pi  \Delta  .\,   \Pi   \mathit{x}  \!:\!  \millersym{(}   \Pi  \Delta'  .\,   \Sigma  \mathit{z}  \!:\!  \millernt{S}  .\,  \millernt{T}    \millersym{)}   .\,  \millernt{U}  $
+can be replaced with
+\begin{gather*}
+\Theta  \millersym{,}  \beta  \!:\!   \Pi  \Delta  .\,   \Pi   \mathit{y}  \!:\!  \millersym{(}   \Pi  \Delta'  .\,  \millernt{S}   \millersym{)}   .\,   \Pi   \mathit{z}  \!:\!  \millersym{(}   \Pi  \Delta'  .\,   \millernt{T} \{   \mathit{y}  \,  \Delta'  \}    \millersym{)}   .\,   \millernt{U} \{ \lambda  \Delta'  \millersym{.}   (   \mathit{y}  \,  \Delta'  ,    \mathit{z}  \,  \Delta'  )  \}    ,
+\\ \alpha  \millersym{:=}  \lambda  \Delta  \millersym{.}  \lambda  \mathit{x}  \millersym{.}    \beta  \,  \Delta  \, \millersym{(}  \lambda  \Delta'  \millersym{.}     \mathit{x}  \,  \Delta'   \,\hd   \millersym{)} \, \millersym{(}  \lambda  \Delta'  \millersym{.}     \mathit{x}  \,  \Delta'   \,\tl   \millersym{)}.
+\end{gather*}
+
+These transformations maintain the same set of solutions thanks to the
+$\eta$-rule for $\Sigma$-types, otherwise known as surjective pairing,
+$ (  n  \,\hd  ,   n  \,\tl  )  \, \!\equiv_{\eta}\! \, n$.  This is built into the definitional
+equality by the rule for pairs, which always $\eta$-expands the terms
+being compared.
+
+
+
+\subsection{Problem simplification}
+\label{subsec:miller:spec:decompose}
+
+\renewcommand{\stepmap}{ \Mapsto }
+
+\newcommand{\stepRefl}{
+\steplonglong
+  {$\millersym{(}  \millernt{s}  \!:\!  \millernt{S}  \millersym{)}  \approx  \millersym{(}  \millernt{t}  \!:\!  \millernt{T}  \millersym{)}$}
+  {$ \top $}
+  {if $ \Theta  \,\vert\,  \Gamma  \vdash   \Type   \ni  \millernt{S}  \equiv\joinrel\mathrel{[}  \millernt{U}  \mathrel{]}\joinrel\equiv  \millernt{T} $
+       and $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{U}  \ni  \millernt{s}  \equiv  \millernt{t} $}
+  {eqn:miller:decompose:refl}
+}
+
+\newcommand{\stepFun}{
+\steplonglong
+  {$\millersym{(}  \millernt{f}  \!:\!   \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{T}   \millersym{)}  \approx  \millersym{(}  \millernt{g}  \!:\!   \Pi   \mathit{x}  \!:\!  \millernt{U}   .\,  \millernt{V}   \millersym{)}$}
+  {}
+  {$ \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{U} }   .\,  \millersym{(}   \millernt{f} \,  \acute{ \mathit{x} }    \!:\!   \millernt{T} \{  \acute{ \mathit{x} }  \}   \millersym{)}  \approx  \millersym{(}   \millernt{g} \,  \grave{ \mathit{x} }    \!:\!   \millernt{V} \{  \grave{ \mathit{x} }  \}   \millersym{)} $}
+  {eqn:miller:decompose:fun}
+}
+
+\newcommand{\stepPair}{
+\steplonglong
+  {$\millersym{(}  \millernt{s}  \!:\!   \Sigma  \mathit{x}  \!:\!  \millernt{S}  .\,  \millernt{T}   \millersym{)}  \approx  \millersym{(}  \millernt{t}  \!:\!   \Sigma  \mathit{x}  \!:\!  \millernt{U}  .\,  \millernt{V}   \millersym{)}$}
+  {}
+  {$\millersym{(}    \millernt{s}  \,\hd    \!:\!  \millernt{S}  \millersym{)}  \approx  \millersym{(}    \millernt{t}  \,\hd    \!:\!  \millernt{U}  \millersym{)}  \wedge  \millersym{(}    \millernt{s}  \,\tl    \!:\!   \millernt{T} \{   \millernt{s}  \,\hd   \}   \millersym{)}  \approx  \millersym{(}    \millernt{t}  \,\tl    \!:\!   \millernt{V} \{   \millernt{t}  \,\hd   \}   \millersym{)}$}
+  {eqn:miller:decompose:pair}
+}
+
+\newcommand{\stepPi}{
+\steplong
+  {$ \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{T}   \approx   \Pi   \mathit{x}  \!:\!  \millernt{U}   .\,  \millernt{V} $}
+  {$\millernt{S}  \approx  \millernt{U}  \wedge   \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{U} }   .\,   \millernt{T} \{  \acute{ \mathit{x} }  \}   \approx   \millernt{V} \{  \grave{ \mathit{x} }  \}  \!\!\!\!$}
+  {eqn:miller:decompose:pi}
+}
+
+\newcommand{\stepSigma}{
+\steplong
+  {$ \Sigma  \mathit{x}  \!:\!  \millernt{S}  .\,  \millernt{T}   \approx   \Sigma  \mathit{x}  \!:\!  \millernt{U}  .\,  \millernt{V} $}
+  {$\millernt{S}  \approx  \millernt{U}  \wedge   \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{U} }   .\,   \millernt{T} \{  \acute{ \mathit{x} }  \}   \approx   \millernt{V} \{  \grave{ \mathit{x} }  \}  \!\!\!\!$}
+  {eqn:miller:decompose:sigma}
+}
+
+\newcommand{\stepNeu}{
+\steplong
+  {$ x  \cdot  e   \approx   x'  \cdot  e' $}
+  {$ x  \cdot  e  \bowtie  x'  \cdot  e' $}
+  {eqn:miller:decompose:neu}
+}
+
+\newcommand{\stepRigidFail}{
+\stepline
+  {$\millernt{s}  \approx  \millernt{t}$}
+  {$ \bot $}
+  {if $ \millernt{s}  \independent  \millernt{t} $}
+  {eqn:miller:decompose:rigid-fail}
+}
+
+\newcommand{\stepEtaContractFun}{
+\stepline
+    {$ \millernt{P} \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \} $}
+    {$ \millernt{P} \{ n \} $}
+    {}
+    {eqn:miller:simp:fun}
+}
+
+\newcommand{\stepEtaContractPair}{
+\stepline
+    {$ \millernt{P} \{  (  n  \,\hd  ,   n  \,\tl  )  \} $}
+    {$ \millernt{P} \{ n \} $}
+    {}
+    {eqn:miller:simp:pair}
+}
+
+\newcommand{\stepDiscard}{
+\stepline
+    {$ \forall   \mathit{x}  \!:\!  \millernt{T}   .\,  \millernt{P} $}
+    {$\millernt{P}$}
+    {if $\mathit{x} \, \notin \,  \fv   \millersym{(}  \! \, \millernt{P}  \millersym{)}$}
+    {eqn:miller:simp:discard}
+}
+
+\newcommand{\stepDiscardTwins}{
+\stepline
+    {$ \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{T} }   .\,  \millernt{P} $}
+    {$\millernt{P}$}
+    {if $\mathit{x} \, \notin \,  \fv   \millersym{(}  \! \, \millernt{P}  \millersym{)}$}
+    {eqn:miller:simp:discard-twin}
+}
+
+\newcommand{\stepDiscardRightTwin}{
+\stepline
+    {$ \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{T} }   .\,   \millernt{P} \{  \acute{ \mathit{x} }  \}  $}
+    {$ \forall   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{P} $}
+    {if $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{S}   \vdash  \millernt{P}  \:\millerkw{wf} $}
+    {eqn:miller:simp:discard-right-twin}
+}
+
+\newcommand{\stepDiscardLeftTwin}{
+\stepline
+    {$ \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{T} }   .\,   \millernt{P} \{  \grave{ \mathit{x} }  \}  $}
+    {$ \forall   \mathit{x}  \!:\!  \millernt{T}   .\,  \millernt{P} $}
+    {if $ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{x}  \!:\!  \millernt{T}   \vdash  \millernt{P}  \:\millerkw{wf} $}
+    {eqn:miller:simp:discard-left-twin}
+}
+
+\newcommand{\stepReflTwins}{
+\steplonglong
+    {$ \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{T} }   .\,  \millernt{P} $}
+    {$ \forall   \mathit{x}  \!:\!  \millernt{U}   .\,   \millernt{P} \{  \mathit{x}  ,   \mathit{x}  \}  $}
+    {if $ \Theta  \,\vert\,  \Gamma  \vdash   \Set   \ni  \millernt{S}  \equiv\joinrel\mathrel{[}  \millernt{U}  \mathrel{]}\joinrel\equiv  \millernt{T} $}
+    {eqn:miller:simp:refl-twins}
+}
+
+\newcommand{\stepParamSigma}{
+\steplonglong
+    {$ \forall   \mathit{x}  \!:\!  \millersym{(}   \Pi  \Delta  .\,   \Sigma  \mathit{x_{{\mathrm{0}}}}  \!:\!  \millernt{S}  .\,  \millernt{T}    \millersym{)}   .\,  \millernt{P} $}
+    {}
+    {$ \forall   \mathit{y}  \!:\!  \millersym{(}   \Pi  \Delta  .\,  \millernt{S}   \millersym{)}   \millersym{,}   \mathit{z}  \!:\!  \millersym{(}   \Pi  \Delta  .\,   \millernt{T} \{   \mathit{y}  \,  \Delta  \}    \millersym{)}   .\,   \millernt{P} \{ \lambda  \Delta  \millersym{.}   (   \mathit{y}  \,  \Delta  ,    \mathit{z}  \,  \Delta  )  \}  $}
+    {eqn:miller:simp:param-sigma}
+}
+
+\setcounter{saveequation}{\value{equation}}
+
+The problem decomposition operation $\millernt{P}  \Mapsto  \millernt{Q}$ locally replaces a
+problem with a simpler problem without changing the rest of the
+metacontext.  Each decomposition step can be applied in an arbitrary
+context.  Thus $\millernt{P}  \Mapsto  \millernt{Q}$ means that $\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{P}  $ can
+be replaced with $\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{Q}  $.  Additionally, conjunctions
+can be split into their components, replacing
+$\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{P}   \wedge  \millernt{Q} $ by $\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{P}    \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{Q}  $,
+and trivial problems can be removed, replacing
+$\Theta  \millersym{,}   ? \,   \top  $ with $\Theta$.  First I will discuss the
+decomposition steps, then later summarise them in
+Figure~\ref{fig:miller:prob-decompose}.  Steps are numbered for ease
+of reference.
+
+Perhaps the most basic simplification step is the removal of equations
+that are reflexive up to the definitional equality, and hence trivial:
+\displaystep{\stepRefl}
+
+\subsubsection{$\eta$-expansion}
+Given an equation between two functions, we saw in
+Subsection~\ref{subsec:miller:twins} that both sides can be
+$\eta$-expanded, even if the domains are not definitionally equal, by
+introducing twin variables.  Thus $ \alpha   \approx  \lambda  \mathit{x}  \millersym{.}  \millernt{t}$ becomes
+$ \alpha  \,  \acute{ \mathit{x} }   \approx   \millernt{t} \{  \grave{ \mathit{x} }  \} $.  Similarly, pairs can be $\eta$-expanded,
+for example turning $ (  \alpha  ,   \beta  )   \approx  \millernt{s}$ into $ \alpha   \approx    \millernt{s}  \,\hd  $
+and $ \beta   \approx    \millernt{s}  \,\tl  $.
+\displaystep{\stepFun\interstepskip\stepPair}
+
+
+\subsubsection{Rigid-rigid decomposition}
+
+\begin{figure}[p]
+\begin{millerfundefnblock}{$ x  \cdot  e  \bowtie  x'  \cdot  e' $}{}
+\millerfunclause{ x  \cdot   \bullet   \bowtie  x'  \cdot   \bullet  }{ \top  \text{ if }  x  \sim  x' }
+\millerfunclause{ x  \cdot  \millersym{(}  e \, \millernt{s}  \millersym{)}  \bowtie  x'  \cdot  \millersym{(}  e' \, \millernt{t}  \millersym{)} }{ x  \cdot  e  \bowtie  x'  \cdot  e'   \wedge  \millernt{s}  \approx  \millernt{t}}
+\millerfunclause{ x  \cdot  \millersym{(}   e  \,\hd   \millersym{)}  \bowtie  x'  \cdot  \millersym{(}   e'  \,\hd   \millersym{)} }{ x  \cdot  e  \bowtie  x'  \cdot  e' }
+\millerfunclause{ x  \cdot  \millersym{(}   e  \,\tl   \millersym{)}  \bowtie  x'  \cdot  \millersym{(}   e'  \,\tl   \millersym{)} }{ x  \cdot  e  \bowtie  x'  \cdot  e' }
+\millerfunclause{ x  \cdot  \millersym{(}   \ifexp{ e }{ \mathit{y} }{ \millernt{T} }{ \millernt{s} }{ \millernt{t} }   \millersym{)}  \bowtie  x'  \cdot  \millersym{(}   \ifexp{ e' }{ \mathit{y} }{ \millernt{T'} }{ \millernt{s'} }{ \millernt{t'} }   \millersym{)} }{ x  \cdot  e  \bowtie  x'  \cdot  e'   \wedge  \millersym{(}   \forall   \mathit{y}  \!:\!   \Bool    .\,  \millernt{T}  \approx  \millernt{T'}   \millersym{)}}
+\millerfunextraclause{ \wedge \; \millernt{s}  \approx  \millernt{s'}  \wedge  \millernt{t}  \approx  \millernt{t'}}
+\end{millerfundefnblock}
+\caption{Evaluation context decomposition}
+\label{fig:miller:spiny}
+\end{figure}
+
+\begin{figure}
+\millerdefnindep{}
+\caption{Impossible constraints}
+\label{fig:miller:impossible}
+\end{figure}
+
+A rigid-rigid equation is one where neither side is a metavariable in
+an evaluation context, so either the same head symbol appears on both
+sides, or the equation is unsolvable.  For example,
+$ \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{T}   \approx   \Pi   \mathit{x}  \!:\!  \millernt{U}   .\,  \millernt{V} $ can be decomposed into
+$\millernt{S}  \approx  \millernt{U}  \wedge  \millernt{T}  \approx  \millernt{V}$, though twins must be used because $\millernt{S}$ and
+$\millernt{U}$ might not be definitionally equal.  A similar decomposition
+applies to $\Sigma$-types.
+\displaystep{\stepPi\interstepskip\stepSigma}
+
+If the equation is between two eliminated variables,
+$ x  \cdot  e   \approx   x'  \cdot  e' $, it can be decomposed into equations
+between the arguments contained in the evaluation contexts, provided
+they match.  For example, the problem
+$$ \forall   \hat{ \mathit{x} } \!:\! \twins{ \millersym{(}   \millernt{S}  \rightarrow  \millernt{U}  \times  \millernt{U}   \millersym{)} }{ \millersym{(}   \millernt{T}  \rightarrow  \millernt{V}  \times  \millernt{V}   \millersym{)} }   .\,  \millersym{(}    \acute{ \mathit{x} }  \, \millernt{s}  \,\hd   \!:\!  \millernt{U}  \millersym{)}  \approx  \millersym{(}    \grave{ \mathit{x} }  \, \millernt{t}  \,\hd   \!:\!  \millernt{V}  \millersym{)} $$
+decomposes into the equation $\millersym{(}  \millernt{s}  \!:\!  \millernt{S}  \millersym{)}  \approx  \millersym{(}  \millernt{t}  \!:\!  \millernt{T}  \millersym{)}$.  On the other
+hand, $  \mathit{y}   \,\hd   \approx    \mathit{y}   \,\tl $ has no solutions, because the projections do
+not match.
+
+The evaluation context decomposition function $ x  \cdot  e  \bowtie  x'  \cdot  e' $,
+which is defined in Figure~\ref{fig:miller:spiny}, computes the
+conjunction of problems required to make $ x  \cdot  e   \approx   x'  \cdot  e' $.  It
+is made available via the step
+\displaystep{\stepNeu}
+The outermost eliminator in the evaluation context is decomposed
+first, with the equality of the variables (ignoring twin annotations)
+being checked last, to allow for extension to handle proof-irrelevant
+types.\footnote{Eliminations of an empty type can be equal even if the
+  eliminated terms are not equal.}
+
+The evaluation context decomposition function is partial because a
+mismatched equation like $ \mathit{x}   \approx   \mathit{y} $ for distinct $\mathit{x}$ and
+$\mathit{y}$, or $  \mathit{y}   \,\hd   \approx    \mathit{y}   \,\tl $, has no solutions.  Similarly, equations
+between dissimilar canonical constructors (such as $ \Tt   \approx   \Ff $) are
+unsolvable.  To capture this, Figure~\ref{fig:miller:impossible}
+defines the relation $ \millernt{s}  \independent  \millernt{t} $, meaning that $\millernt{s}$ and $\millernt{t}$
+are rigidly incompatible, so $\millernt{s}  \approx  \millernt{t}$ can never be solved.  The
+step
+\displaystep{\stepRigidFail}
+allows $ \bot $ to be derived from such a contradiction.  This
+definition depends on the fact that equations are being solved up to
+the intensional definitional equality: $\millersym{(}   \mathit{x}   \!:\!  \millernt{S}  \millersym{)}  \approx  \millersym{(}   \mathit{y}   \!:\!  \millernt{S}  \millersym{)}$ can be
+solved up to extensionality if $\millernt{S}$ has only one
+inhabitant.\footnote{Also, given proof-irrelevant types, the
+  definition of $ \millernt{s}  \independent  \millernt{t} $ would need to check that the types were
+  not proof-irrelevant (and could not become so after instantiation of
+  metavariables).}
+
+
+\subsubsection{$\eta$-contraction of subterms}
+Miller's pattern condition
+requires that a metavariable should be applied to a list of variables.
+As the definitional equality includes $\eta$-conversion, however, it
+is enough for the arguments to be $\eta$-contractible to variables.
+For example, $ \alpha  \, \millersym{(}  \lambda  \mathit{x}  \millersym{.}   \mathit{y}  \,  \mathit{x}   \millersym{)}  \approx  \millernt{t}$ can be $\eta$-contracted to
+$ \alpha  \,  \mathit{y}   \approx  \millernt{t}$, potentially allowing the solution
+$\alpha  \millersym{:=}  \lambda  \mathit{y}  \millersym{.}  \millernt{t}$.  This motivates the steps
+\displaystep{\stepEtaContractFun\interstepskip\stepEtaContractPair}
+that permit $\eta$-contraction anywhere inside problems.  In
+practice, these are useful only to make steps that depend
+on the pattern condition apply, so an implementation would
+perform $\eta$-contraction only when testing the pattern condition.
+
+
+\subsubsection{Parameter simplification}
+Parameters that do not occur in the problem can be discarded by
+the four steps
+\displaystep{
+\stepDiscard
+\interstepskip
+\stepDiscardTwins
+\interstepskip
+\stepDiscardRightTwin
+\interstepskip
+\stepDiscardLeftTwin
+}
+The point of these steps is to remove unnecessary dependencies, making
+it easier to compute the dependency-respecting permutation required
+when solving a metavariable by inversion.  Again, they depend on
+intensionality, because extensionally a problem that quantifies over
+an empty type is trivially solvable.  Here $\Theta$ and $\Gamma$
+are implicitly parameters to the decomposition relation $ \Mapsto $,
+used in steps \eqref{eqn:miller:simp:discard-right-twin} and
+\eqref{eqn:miller:simp:discard-left-twin} to emphasise that $\millernt{P}$
+depends only on one of the twins.
+
+Given a pair of twins whose types are definitionally equal, they can
+be replaced with a single variable, potentially allowing further
+progress.  For example, the problem
+$ \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{S} }   .\,   \millernt{s} \{  \acute{ \mathit{x} }  \}   \approx   \millernt{t} \{  \grave{ \mathit{x} }  \}  $ becomes
+$ \forall   \mathit{x}  \!:\!  \millernt{S}   .\,   \millernt{s} \{  \mathit{x}  \}   \approx   \millernt{t} \{  \mathit{x}  \}  $.
+\displaystep{\stepReflTwins}
+
+%% The substitution $\millersym{[}   (  \mathit{x}  ,   \mathit{x}  ) / \hat{ \mathit{x} }   \millersym{]}$ replaces occurrences of $ \acute{ \mathit{x} } $
+%% and $ \grave{ \mathit{x} } $ with plain $\mathit{x}$.
+
+If a parameter has a $\Sigma$-type, it can be replaced with two
+parameters in order to eliminate projections from equations, as in
+metavariable simplification
+(Subsection~\ref{subsec:miller:spec:metasimp}).  For example, the
+problem
+$ \forall   \mathit{x}  \!:\!  \millersym{(}   \Sigma  \mathit{y}  \!:\!  \millernt{S}  .\,  \millernt{T}   \millersym{)}   .\,   \alpha  \, \millersym{(}    \mathit{x}   \,\tl   \millersym{)}  \approx   \millernt{t} \{  \mathit{x}  \}  $
+can simplify to
+$ \forall   \mathit{y}  \!:\!  \millernt{S}   \millersym{,}   \mathit{z}  \!:\!  \millernt{T}   .\,   \alpha  \,  \mathit{z}   \approx   \millernt{t} \{  (  \mathit{y}  ,   \mathit{z}  )  \}  $.
+This simplification happens by the step
+\displaystep{\stepParamSigma}
+
+
+\subsection{Summary of the algorithm}
+\label{subsec:miller:summary-algorithm}
+
+Figure~\ref{fig:miller:prob-decompose} summarises the problem
+decomposition steps, and Figure~\ref{fig:miller:solve} summarises the
+steps for transforming the metacontext, discussed in the previous
+subsections.  In addition to the steps already discussed, the latter
+figure includes the symmetry step \eqref{eqn:miller:unify:sym}, which
+saves writing out symmetrical variants of all the other steps, and the
+suffix step \eqref{eqn:miller:unify:suffix}, which allows other steps
+to be applied at an arbitrary point in the metacontext.
+
+Any variables that appear on the right but not on the left are
+implicitly assumed to be freshly generated, so they do not conflict
+with any existing names.
+
+\setcounter{equation}{\value{saveequation}}
+\renewcommand{\stepmap}{ \Mapsto }
+\renewcommand{\interstepskip}{\\[2\jot]}
+\renewcommand{\poststepskip}{\\[4\jot]}
+\begin{figure}
+\begin{steptable}
+\stepgroup{Reflexivity}
+\stepRefl
+\poststepskip
+\stepgroup{$\eta$-expansion}
+\stepFun
+\interstepskip
+\stepPair
+\poststepskip
+\stepgroup{Rigid-rigid decomposition}
+\stepPi
+\interstepskip
+\stepSigma
+\interstepskip
+\stepNeu
+\interstepskip
+\stepRigidFail
+\poststepskip
+\stepgroup{$\eta$-contraction of subterms}
+\stepEtaContractFun
+\interstepskip
+\stepEtaContractPair
+\poststepskip
+\stepgroup{Parameter simplification}
+\stepDiscard
+\interstepskip
+\stepDiscardTwins
+\interstepskip
+\stepDiscardRightTwin
+\interstepskip
+\stepDiscardLeftTwin
+\interstepskip
+\stepReflTwins
+\interstepskip
+\stepParamSigma
+\end{steptable}
+\caption{Problem decomposition steps}
+\label{fig:miller:prob-decompose}
+\end{figure}
+
+
+\renewcommand{\stepmap}{\,  \mapsto  \,}
+\begin{figure*}
+\begin{newsteptable}
+\newstepgroup{Solving equations by inversion (\ref{subsec:miller:spec:invert})}
+\newstep
+    {$\Theta  \millersym{,}  \alpha  \!:\!  \millernt{T}  \millersym{,}  \Xi  \millersym{,}   ? \,   \forall  \Gamma  .\,   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx  \millernt{t}  $}
+    {$\Theta  \millersym{,}  \Xi_{{\mathrm{0}}}  \millersym{,}  \alpha  :=^*  \lambda \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millersym{.}  \millernt{t}  \!:\!  \millernt{T}  \millersym{,}  \Xi_{{\mathrm{1}}}$}
+    {eqn:miller:unify:solve}
+\newstepremark
+    {if $\Xi  \cong  \Xi_{{\mathrm{0}}}  \millersym{,}  \Xi_{{\mathrm{1}}}$;
+          $\millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}}$ is linear on $ \fv   \millersym{(}  \millernt{t}  \millersym{)}$ and
+          $ \Theta  \millersym{,}  \Xi_{{\mathrm{0}}}  \,\vert\,  \cdot \, \,  \vdash  \millernt{T}  \ni  \lambda \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millersym{.}  \millernt{t} $}
+\interstepskip
+\newstep
+    {$\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx  \millernt{t}  $}
+    {$\Theta  \millersym{,}   ? \,   \bot  $}
+    {eqn:miller:unify:occur-check-fail}
+\newstepremark
+    {if $\millernt{t} \, \neq \,   \alpha   \cdot  e' $ and either $\alpha \, \in \,  \fmvsrig   \millersym{(}  \millernt{t}  \millersym{)}$ or
+      $ \underline{  \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}} } $ occurs rigidly in $\millernt{t}$}
+\poststepskip
+\newstepgroup{Solving flex-flex equations by intersection (\ref{subsec:miller:spec:intersect})}
+\newstep
+    {$\Theta  \millersym{,}  \alpha  \!:\!   \Pi  \Delta  .\,  \millernt{T}   \millersym{,}  \Xi  \millersym{,}   ? \,   \forall  \Gamma  .\,   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx   \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}}  \!\!\!\!\!$}
+    {$\Theta  \millersym{,}  \beta  \!:\!   \Pi  \Delta'  .\,  \millernt{T}   \millersym{,}  \alpha  :=^*  \lambda  \Delta  \millersym{.}    \beta  \,  \Delta'   \millersym{,}  \Xi$}
+    {eqn:miller:unify:same}
+\newstepremark
+    {if $\Delta' \, \!=\! \, \defined{intersect} \, \Delta \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millercomp{\mathit{y_{\millermv{i}}}}{\millermv{i}}$ and $ \fv   \millersym{(}  \millernt{T}  \millersym{)}  \subset   \vars   \millersym{(}  \Delta'  \millersym{)}$}
+\poststepskip
+\newstepgroup{Pruning (\ref{subsec:miller:spec:prune})}
+\newstepsplit
+    {$\Theta  \millersym{,}  \beta  \!:\!   \Pi  \Delta  .\,  \millernt{T}   \millersym{,}  \Xi  \millersym{,}   ? \,   \forall  \Gamma  .\,    \alpha   \cdot  e   \approx  \millernt{t}  $}
+    {$\Theta  \millersym{,}  \gamma  \!:\!   \Pi  \Delta'  .\,  \millernt{T}   \millersym{,}  \beta  :=^*  \lambda  \Delta  \millersym{.}    \gamma  \,  \Delta'   \millersym{,}  \Xi  \millersym{,}   ? \,   \forall  \Gamma  .\,    \alpha   \cdot  e   \approx  \millernt{t}  $}
+    {eqn:miller:unify:prune}
+\newstepremark
+    {if $ \defined{pruneTm}\,  \millersym{(}   \fv   \millersym{(}  e  \millersym{)}  \millersym{)} \,  \millernt{t}  \,\mapsto\, ( \beta ,  \Delta' ) $}
+\interstepskip
+\newstepshort
+    {$\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,    \alpha   \cdot  e   \approx  \millernt{t}  $}
+    {$\Theta  \millersym{,}   ? \,   \bot  $}
+    {if $ \fvrig   \millersym{(}  \millernt{t}  \millersym{)}  \not\subset   \fv   \millersym{(}  e  \millersym{)}$}
+    {eqn:miller:unify:prune-fail}
+\poststepskip
+\newstepgroup{Metavariable simplification (\ref{subsec:miller:spec:metasimp})}
+\newstepsplit
+    {$\Theta  \millersym{,}  \alpha  \!:\!   \Pi  \Delta  .\,   \Sigma  \mathit{x}  \!:\!  \millernt{S}  .\,  \millernt{T}  $}
+    {$\Theta  \millersym{,}  \alpha_{{\mathrm{0}}}  \!:\!   \Pi  \Delta  .\,  \millernt{S}   \millersym{,}  \alpha_{{\mathrm{1}}}  \!:\!   \Pi  \Delta  .\,   \millernt{T} \{   \alpha_{{\mathrm{0}}}  \,  \Delta  \}    \millersym{,}  \alpha  \millersym{:=}  \lambda  \Delta  \millersym{.}   (   \alpha_{{\mathrm{0}}}  \,  \Delta  ,    \alpha_{{\mathrm{1}}}  \,  \Delta  ) $}
+    {eqn:miller:metasimp:sigma}
+\interstepskip
+\newstepsplit
+    {$\Theta  \millersym{,}  \alpha  \!:\!   \Pi  \Delta  .\,   \Pi   \mathit{x}  \!:\!  \millersym{(}   \Pi  \Delta'  .\,   \Sigma  \mathit{z}  \!:\!  \millernt{S}  .\,  \millernt{T}    \millersym{)}   .\,  \millernt{U}  \!\!\!\!\!$}
+    {$\Theta  \millersym{,}  \beta  \!:\!   \Pi  \Delta  .\,   \Pi   \mathit{y}  \!:\!  \millersym{(}   \Pi  \Delta'  .\,  \millernt{S}   \millersym{)}   .\,   \Pi   \mathit{z}  \!:\!  \millersym{(}   \Pi  \Delta'  .\,   \millernt{T} \{   \mathit{y}  \,  \Delta'  \}    \millersym{)}   .\,   \millernt{U} \{ \lambda  \Delta'  \millersym{.}   (   \mathit{y}  \,  \Delta'  ,    \mathit{z}  \,  \Delta'  )  \}    ,$}
+    {eqn:miller:metasimp:pi-sigma}
+\newstepremark
+    {$\alpha  \millersym{:=}  \lambda  \Delta  \millersym{.}  \lambda  \mathit{x}  \millersym{.}    \beta  \,  \Delta  \, \millersym{(}  \lambda  \Delta'  \millersym{.}     \mathit{x}  \,  \Delta'   \,\hd   \millersym{)} \, \millersym{(}  \lambda  \Delta'  \millersym{.}     \mathit{x}  \,  \Delta'   \,\tl   \millersym{)}$}
+\poststepskip
+\newstepgroup{Problem simplification (\ref{subsec:miller:spec:decompose})}
+\newstepshort
+    {$\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{P}  $}
+    {$\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{Q}  $}
+    {if $\millernt{P}  \Mapsto  \millernt{Q}$}
+    {eqn:miller:unify:decompose}
+\interstepskip
+\newstep
+    {$\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{P}   \wedge  \millernt{Q} $}
+    {$\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{P}    \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{Q}  $}
+    {eqn:miller:unify:conj}
+\interstepskip
+\newstep
+    {$\Theta  \millersym{,}   ? \,   \top  $}
+    {$\Theta$}
+    {eqn:miller:unify:trivial}
+\poststepskip
+\newstepgroup{Symmetry and metacontext suffix}
+\newstepshort
+    {$\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{s}  \approx  \millernt{t}  $}
+    {$\Theta'$}
+    {if $\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{t}  \approx  \millernt{s}    \mapsto  \Theta'$}
+    {eqn:miller:unify:sym}
+\interstepskip
+\newstepshort
+    {$\Theta  \millersym{,}  \Xi$}
+    {$\Theta'  \millersym{,}   \iota   \Xi $}
+    {if $\Theta  \mapsto  \Theta'$}
+    {eqn:miller:unify:suffix}
+\end{newsteptable}
+\caption{Constraint solving steps}
+\label{fig:miller:solve}
+\end{figure*}
+
+
+
+
+\section{Correctness}
+\label{sec:miller:correctness}
+
+\begin{figure}
+\millerdefnprobXXholds{}
+\caption{Solved problems}
+\label{fig:miller:holds}
+\end{figure}
+
+In order to prove that unification correctly solves equational
+problems, I must first explain what it means for a problem to be
+solved.  I will show that the unification logic is consistent, and
+that the steps of the unification algorithm are sound for the logic.
+Moreover, I will prove that every step is most general (in an
+appropriate sense).  Total completeness cannot be expected, but I will
+show a partial completeness result for the pattern fragment under the
+assumption of termination.  However, it is difficult to prove
+termination and I conclude this section with a discussion of the
+problems involved.
+
+
+\subsection{Solved problems and logical consistency}
+
+An equation $\millersym{(}  \millernt{s}  \!:\!  \millernt{S}  \millersym{)}  \approx  \millersym{(}  \millernt{t}  \!:\!  \millernt{T}  \millersym{)}$ is \define{solved} if it is true
+according to the definitional equality, i.e.
+$ \Theta  \,\vert\,  \Gamma  \vdash   \Type   \ni  \millernt{S}  \equiv\joinrel\mathrel{[}  \millernt{U}  \mathrel{]}\joinrel\equiv  \millernt{T} $ and
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{U}  \ni  \millernt{s}  \equiv  \millernt{t} $.  More generally, a problem is solved
+if the equations it contains are true in the definitional
+equality.  This is captured by the judgment
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jholds{ \millernt{P} } $, defined in Figure~\ref{fig:miller:holds}.
+This requires twins to have equal types, so they can be replaced with
+a single variable.
+
+Solved problems satisfy the expected substitution properties, proved
+by structural induction on derivations using
+Lemma~\ref{lem:miller:subs} and Lemma~\ref{lem:miller:metasubs}:
+
+\begin{lemma}
+\label{lem:miller:subs-holds}
+If $\Theta  \,\vert\,  \Gamma  \vdash  \delta  \!:\!  \Delta$ and
+$ \Theta  \,\vert\,  \Gamma  \millersym{,}  \Delta  \millersym{,}  \Gamma'  \vdash \Jholds{ \millernt{P} } $ then
+$ \Theta  \,\vert\,  \Gamma  \millersym{,}  \delta \, \Gamma'  \vdash \Jholds{ \delta \, \millernt{P} } $.
+\end{lemma}
+
+\begin{lemma}
+\label{lem:miller:metasubs-holds}
+If $\theta  \!:\!  \Theta  \sqsubseteq  \Theta'$ and
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jholds{ \millernt{P} } $ then
+$ \Theta'  \,\vert\,   \theta   \Gamma   \vdash \Jholds{ \theta \, \millernt{P} } $.
+\end{lemma}
+
+A metacontext is solved if all its hypothesised problems are solved.
+If a problem is solved, it is true, that is, if
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jholds{ \millernt{P} } $ then $ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{P} } $.  I will
+show that the converse holds provided $\Theta$ is solved: problems
+assuming only solved hypotheses are themselves solved.  This is
+essentially a cut elimination or normalisation result, as it says that
+any proof of a problem can be reduced to a normal form, with the
+normal form proofs of equations being definitional equalities.
+
+In Subsection~\ref{subsec:miller:soundness}, I will show that
+unification steps are sound in the sense that they preserve
+provability of problems.  Hence, if the algorithm steps to a solved
+metacontext, then the problems it started from must be solved.
+
+The potential presence of twins forces me to prove a slightly more
+general result, which allows any twins in the context to be replaced
+with definitionally equal terms.  The desired result for the empty
+context is then an immediate corollary.  Say that a substitution
+$\Theta  \,\vert\,  \Delta  \vdash  \delta  \!:\!  \Gamma$ \demph{identifies twins} if for all
+$ \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{T} }   \in  \Gamma$ we have
+$ \Theta  \,\vert\,  \Delta  \vdash   \Type   \ni  \delta \, \millernt{S}  \equiv\joinrel\mathrel{[}  \millernt{U}  \mathrel{]}\joinrel\equiv  \delta \, \millernt{T} $ and
+$ \Theta  \,\vert\,  \Delta  \vdash  \millernt{U}  \ni  \delta \, \millernt{s}  \equiv  \delta \, \millernt{t} $.
+
+\begin{restatable}{lemma}{lemMillerTrueImpliesHappy}
+\label{lem:miller:true-implies-happy}
+If $\Theta$ is solved, $ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{P} } $ and $\delta$ is a
+substitution from $\Gamma$ to $\Delta$ that identifies twins, then
+$ \Theta  \,\vert\,  \Delta  \vdash \Jholds{ \delta \, \millernt{P} } $.
+\end{restatable}
+
+\begin{proof}
+By induction on the derivation of $ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{P} } $.  The
+absence of hypothetical problems or first-class quantification over
+problems makes it easy to show that the rules of the unification logic
+(Figure~\ref{fig:miller:prob}) correspond to solved problems
+(Figure~\ref{fig:miller:holds}).  For details, see
+Appendix~\longref{apx:proofs:true-implies-happy}.
+\end{proof}
+
+
+\begin{corollary}
+\label{cor:miller:true-implies-holds}
+If $\Theta$ is solved and $ \Theta  \,\vert\,  \cdot \, \,  \vdash \Jtrue{ \millernt{P} } $ then
+$ \Theta  \,\vert\,  \cdot \, \,  \vdash \Jholds{ \millernt{P} } $.
+\end{corollary}
+
+\begin{corollary}[Consistency]
+If $\Theta$ is solved, there is no derivation of
+$ \Theta  \,\vert\,  \cdot \, \,  \vdash \Jtrue{  \bot  } $.
+\end{corollary}
+
+
+A metasubstitution $\theta  \!:\!  \Theta  \sqsubseteq  \Theta'$ is a
+\define{solution} \demph{of} $\Theta$ if $\Theta'$ is solved.
+Now if $ ? \,  \millernt{P}   \in  \Theta$,
+then $ \Theta'  \,\vert\,  \cdot \, \,  \vdash \Jtrue{ \theta \, \millernt{P} } $ by
+Lemma~\ref{lem:miller:metasubs}, and hence
+$ \Theta'  \,\vert\,  \cdot \, \,  \vdash \Jholds{ \theta \, \millernt{P} } $ by
+Corollary~\ref{cor:miller:true-implies-holds}.
+
+
+
+\subsection{Soundness}
+\label{subsec:miller:soundness}
+
+Since the algorithm works in small steps, it is easy to verify that
+each is type safe.  All permutations of the metacontext respect
+dependency.  Whenever the algorithm instantiates a metavariable, it
+does so with a term of the appropriate type.  Moreover, every
+unification problem is replaced with an equivalent conjunction of
+unification problems.  Crucially, the algorithm uses heterogeneous
+equality to make it easy to represent the telescopes of equations that
+arise from dependent arguments, potentially allowing progress on some
+equations even if the equation that makes their types equal is
+initially blocked.  Despite this, and unlike typing modulo, every
+solution is well typed up to the definitional equality, making the
+algorithm useful when mixing typechecking with elaboration.
+
+
+\begin{restatable}{lemma}{lemMillerDecompSound}
+\label{lem:miller:decomp-sound}
+If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{P}  \:\millerkw{wf} $ and $\millernt{P}  \Mapsto  \millernt{Q}$ then
+\begin{enumerate}[(a)]
+\item $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{Q}  \:\millerkw{wf} $, and
+\item $ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{Q} } $ implies $ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{P} } $.
+\end{enumerate}
+\end{restatable}
+
+\begin{proof}
+By case analysis on the decomposition step.  I must show that the
+truth of $\millernt{Q}$ implies the truth of $\millernt{P}$, so that replacing a
+hypothesis $ ? \,  \millernt{P} $ with $ ? \,  \millernt{Q} $ leads to a valid
+metasubstitution. For details, see
+Appendix~\longref{apx:miller:decomp-sound}.
+\end{proof}
+
+
+\begin{restatable}{lemma}{lemMillerStepSound}
+\label{lem:miller:step-sound}
+If $\Theta  \vdash \, \millerkw{mctx}$ and $\Theta  \mapsto  \Theta'$ then
+$\iota  \!:\!  \Theta  \sqsubseteq  \Theta'$.
+\end{restatable}
+
+\begin{proof}
+By induction on the step taken, using
+Lemma~\ref{lem:miller:decomp-sound} for problem decomposition.  For
+details, see Appendix~\longref{apx:miller:step-sound}.
+\end{proof}
+
+
+\begin{theorem}[Soundness]
+\label{thm:miller:sound}
+If $\Theta  \vdash \, \millerkw{mctx}$ and $\Theta  \mapsto^*  \Theta'$ where $\Theta'$ is
+solved, then $\iota  \!:\!  \Theta  \sqsubseteq  \Theta'$ is a solution of $\Theta$.
+\end{theorem}
+
+\begin{proof}
+Follows from Lemma~\ref{lem:miller:step-sound} by induction on the
+number of steps.
+\end{proof}
+
+
+\subsection{Generality}
+
+The algorithm is carefully designed to make no unforced intensional
+choices: that is, metavariables are instantiated only if the value is
+unique up to definitional equality.  This corresponds to finding most
+general unifiers.  The particular strategy for tackling constraints is
+unimportant, as the order in which constraints are solved does not
+make a difference to the result.  Implementations are free to make
+alternative choices, provided all constraints are eventually dealt
+with.  Of course, since vectors of equations arise from telescopes, it
+will usually make sense to solve the leftmost equations first so that
+later equations become homogeneous.  Indeed, the reference
+implementation always works on the leftmost problem for which progress
+can be made (see Appendix~\longpref{subsec:miller:impl:ambulando}).
+
+
+\begin{restatable}[Generality of problem decomposition]
+                  {lemma}{lemMillerDecompGeneral}
+\label{lem:miller:decomp-general}
+If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{P}  \:\millerkw{wf} $, the metasubstitution
+$\theta  \!:\!  \Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{P}    \sqsubseteq  \Theta'$ is a solution and
+$\millernt{P}  \Mapsto  \millernt{Q}$, then $\theta  \!:\!  \Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{Q}    \sqsubseteq  \Theta'$.
+\end{restatable}
+
+\begin{proof}
+By case analysis on $\millernt{P}  \Mapsto  \millernt{Q}$, supposing that
+$\theta \, \millersym{(}   \forall  \Gamma  .\,  \millernt{P}   \millersym{)}$ is solved and showing that
+$\theta \, \millersym{(}   \forall  \Gamma  .\,  \millernt{Q}   \millersym{)}$ is solved.  For details, see
+Appendix~\longref{apx:miller:decomp-general}.
+\end{proof}
+
+
+\begin{restatable}[Generality]
+                  {theorem}{thmMillerGeneral}
+\label{thm:miller:general}
+If $\Theta_{{\mathrm{0}}}  \vdash \, \millerkw{mctx}$, the metasubstitution $\theta  \!:\!  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta'$
+is a solution and $\Theta_{{\mathrm{0}}}  \mapsto  \Theta_{{\mathrm{1}}}$ then there exists a cofactor
+$\zeta  \!:\!  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta'$ such that
+$\theta  \equiv   \zeta  \cdot  \iota $.
+\end{restatable}
+
+\begin{proof}
+By induction on the step taken, using
+Lemma~\ref{lem:miller:decomp-general} for problem decomposition.  For
+details, see Appendix~\longref{apx:miller:general}.
+\end{proof}
+
+
+
+\subsection{Partial completeness}
+
+\begin{figure}
+\noimplicitbreaks{\millerdefnpat{}}
+\caption{Pattern fragment}
+\label{fig:miller:pattern-fragment}
+\end{figure}
+
+As I observed in the introduction, full higher-order unification is
+undecidable, so the algorithm is incomplete in general.  I will show
+that it is complete for the \remph{static} Miller pattern fragment,
+where all metavariables are applied to distinct bound variables,
+assuming it terminates.  It goes beyond the pattern fragment in
+handling $\Sigma$-types, and postponing non-pattern problems in case
+they become solvable later.  I believe that it handles a sufficiently
+broad class of problems to be useful for elaboration of a dependently
+typed language.
+
+A term $\millernt{t}$ is in the \demph{pattern fragment} if, for every
+evaluation context of a metavariable $  \alpha   \cdot  e $ in $\millernt{t}$,
+$e$ consists solely of projections and applications to distinct
+variables.  This is captured by the judgment $ \millernt{t}  \;\millerkw{pat} $ defined in
+Figure~\ref{fig:miller:pattern-fragment}.  The definition could be
+extended to allow projections of variables, provided they are distinct
+in an appropriate sense.  For technical reasons in the completeness
+proof, the result type of an if-expression cannot contain metavariables.  A
+problem is in the pattern fragment if all the terms it equates are in
+the pattern fragment.  A metacontext is in the fragment if all its
+hypothesised problems are.
+
+To show partial completeness, I will prove that the algorithm can
+always take a step unless the metacontext is already solved or it
+contains a contradiction.  A metacontext is \define{failed} if it
+contains $ \bot $ as a hypothesised problem.
+
+
+\begin{restatable}{lemma}{lemMillerProgress}
+\label{lem:miller:progress}
+Suppose $\Theta$ is a well-formed metacontext in the pattern fragment
+that is not solved or failed.  Then $\Theta  \mapsto  \Theta'$ for some
+$\Theta'$ in the pattern fragment.
+\end{restatable}
+
+\begin{proof}
+By considering the structure of the first unsolved problem in
+$\Theta$, demonstrating that at least one step of the algorithm must
+apply.  The heterogeneity invariant means that twins or heterogeneous
+problems must have provably equal types, and for the first unsolved
+problem, Corollary~\ref{cor:miller:true-implies-holds} implies that
+they must be definitionally equal.  Hence heterogeneity will not
+prevent progress.  For details, see
+Appendix~\longref{apx:miller:progress}.
+\end{proof}
+
+
+\begin{theorem}
+If $\Theta$ is a well-formed metacontext in the pattern fragment, and
+$\Theta  \mapsto^*  \Theta'$ such that no more steps apply, then $\Theta'$ is
+solved or failed.
+\end{theorem}
+
+\begin{proof}
+Follows immediately from Lemma~\ref{lem:miller:progress}: if
+$\Theta'$ were not solved or failed, then the algorithm could take a
+step.
+\end{proof}
+
+
+\subsection{Towards a proof of termination}
+
+Intuitively, it seems obvious that the algorithm terminates: each step
+makes the metacontext simpler, either by decomposing a unification
+problem into smaller components, by solving a metavariable, or by
+replacing a metavariable with one or more metavariables of smaller
+type.  
+
+However, it is difficult to construct a termination ordering.  The
+conventional approach is to define a measure on the sizes of terms and
+types in the context, then show that each step of the algorithm
+reduces the measure.  \citet{abel2011:pattern-unification} exhibit a
+suitable ordinal-based measure to show termination of their algorithm
+for LF.
+
+The picture is more complex for the full-spectrum dependent type
+theory I have outlined, thanks to the presence of large elimination
+and metavariables standing for types.  Defining a metavariable that
+occurs in a type can result in types becoming larger, which is not the
+case in LF.  It is thus not clear how to calculate the size of a
+metavariable.  If one takes the supremum over all possible
+instantiations of a metavariable when calculating its size, then
+splitting up inhabitants of $\Sigma$-types by step
+\eqref{eqn:miller:metasimp:sigma} does not strictly decrease the
+measure in the resulting ordering.
+
+Any proof of termination will need to take account of the
+stratification of the type theory.  Obviously, if the underlying
+theory is not strongly normalising then encoding a divergent term can
+result in non-termination of unification.  However, in an inconsistent
+system even simpler non-termination is possible.
+Suppose our type theory included the axiom that there is a type of all
+types, sometimes written $ \Set  :  \Set $.
+\citet{martin-loef1975:itt-predicative} had to abandon this axiom
+after Girard demonstrated its inconsistency.  Now consider the context
+$$\alpha  \!:\!   \Sigma  \mathit{X}  \!:\!   \Set   .\,   \mathit{X}    \millersym{,}   ? \,   \alpha   \approx   (  \Sigma  \mathit{X}  \!:\!   \Set   .\,   \mathit{X}   ,   \alpha  )  .$$
+As $\alpha$ has a $\Sigma$-type, a reasonable step is
+to split it into its components, giving
+$$\beta  \!:\!   \Set   \millersym{,}  \gamma  \!:\!   \beta   \millersym{,}   ? \,   (  \beta  ,   \gamma  )   \approx   (  \Sigma  \mathit{X}  \!:\!   \Set   .\,   \mathit{X}   ,   (  \beta  ,   \gamma  )  )  .$$
+Now the equation can be decomposed into
+$$\beta  \!:\!   \Set   \millersym{,}  \gamma  \!:\!   \beta   \millersym{,}   ? \,   \beta   \approx   \Sigma  \mathit{X}  \!:\!   \Set   .\,   \mathit{X}     \millersym{,}   ? \,   \gamma   \approx   (  \beta  ,   \gamma  )  $$
+and solving $\beta  \millersym{:=}   \Sigma  \mathit{X}  \!:\!   \Set   .\,   \mathit{X}  $ yields
+$$\gamma  \!:\!   \Sigma  \mathit{X}  \!:\!   \Set   .\,   \mathit{X}    \millersym{,}   ? \,   \gamma   \approx   (  \Sigma  \mathit{X}  \!:\!   \Set   .\,   \mathit{X}   ,   \gamma  )  $$
+which is the original problem.  Applying the unification algorithm
+is therefore not guaranteed to terminate, in the presence of the
+$ \Set  :  \Set $ axiom.
+
+The lack of a termination proof for the unification algorithm (applied
+to the correctly stratified version of the theory) is rather
+unsatisfactory, and it is left as an open issue for future
+work.\footnote{Termination of higher-order unification can be
+  surprisingly subtle: \citet{dowek1996:unification} describe a
+  pattern unification algorithm for which termination can fail, as
+  \citet[\S 5.1.1]{reed2009:thesis} explains.  The algorithm I have
+  described is at least not vulnerable to the same counterexample!} It
+should be possible to stratify the proof in the same manner as the
+theory, demonstrating termination for small problems, then extending
+the result to the full theory with large eliminations.
+
+
+\section{Discussion}
+\label{sec:miller:discussion}
+
+I have presented an algorithm for higher-order dynamic pattern
+unification in a full-spectrum dependent type theory.  The approach to
+problem solving in this thesis, based on representing metavariables
+and problems in an ordered context, allows careful control over
+dependency and makes it easy to suspend work on one problem while the
+algorithm tries to solve another.
+
+The algorithm is optimised for clarity rather than performance, and I
+have not considered its algorithmic complexity.  A \scare{real}
+implementation would probably need to use a representation of terms
+with more control over depth of evaluation, rather than working solely
+with $\beta\delta$-normal forms.  Some care is also necessary to
+determine when to attempt each step: the reference implementation uses
+a fairly \naive\ approach, recording the fact that no more steps apply
+to a given problem, but not the conditions under which this will
+change.  Thus every problem must be examined again whenever a
+substitution changes its type.  Similarly, rather than repeatedly
+checking to see if the types of metavariables can be simplified, as in
+the reference implementation, projections could be eliminated only as
+they arise in unification problems.
+
+In this chapter, I described unification for a very restricted type
+theory, but the algorithm can be extended to support inductive types,
+proof irrelevance and other advanced features.  It therefore forms the
+base on which to build an elaborator for a full-spectrum dependently
+typed language, in the style of \Agda\ or \Epigram.
+
+However, it is now time to take a different tack.  In the second part
+of this thesis I will describe an extension of Haskell with dependent
+types.  Underlying the elaboration algorithm for this language, as
+described in Chapter~\ref{chap:elaboration}, is a constraint solver
+that makes use of the techniques for unification and type inference
+described in this chapter and those that preceded it.

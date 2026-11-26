@@ -1,0 +1,2050 @@
+metavar DT {{ tex \typeCon{D} }}, Bool, Vec, Maybe, Int {{ tex \mathbb{Z} }}, Nat {{ tex \mathbb{N} }} ::= {{ com type constructor }} {{ tex \typeCon{[[DT]]} }}
+metavar K, True, False, Zero, Suc, Just, Nothing ::= {{ com data constructor }} {{ tex \dataCon{[[K]]} }}
+metavar F {{ tex f }}, fst {{ tex \defined{fst} }}, snd {{ tex \defined{snd} }} ::= {{ com function }}
+metavar C ::= {{ com axiom }}
+metavar a, b, c, f, g, m, u, v, x, y, z, xs, ys, A, B, U, X, Y, Z  ::= {{ tex \mathit{[[a]]} }} {{ com variable }}
+
+grammar
+
+terminals                       :: 'terminals' ::=
+  | oo                          ::  :: oo        {{ tex /\!\!/ }}
+  | cares4                      ::  :: cares4    {{ tex \propto }}
+  | :e                          ::  :: explicit  {{ tex \colonexplicit }}
+  | :i                          ::  :: implicit  {{ tex \colonimplicit }}
+  | forall                      ::  :: forall    {{ tex \forall }}
+  | pi                          ::  :: pi        {{ tex \Pi }}
+  | THINGY                      ::  :: thingy    {{ tex }}
+  | (~)                         ::  :: parentilde {{ tex (\sim) }}
+
+uop {{ tex \mathrm{uop} }}        :: 'uop_' ::= {{ com unary operation }}
+  | -'                          ::  :: Minus  {{ tex - }}
+
+bop {{ tex \mathrm{bop} }}        :: 'bop_' ::= {{ com binary operation }}
+  | +                           ::  :: Plus
+  | -                           ::  :: Minus
+  | *'                          ::  :: Times {{ tex \times }}
+
+cmp {{ tex \mathrm{cmp} }}        :: 'cmp_' ::= {{ com comparator }}
+  | <                           ::  :: Less
+  | <=                          ::  :: LessEq   
+  | >                           ::  :: Greater   
+  | >=                          ::  :: GreaterEq 
+
+H {{ tex \Conid{H} }}           :: 'H_' ::=    {{ com rigid constructor }}
+  | DT                          ::  :: TyCon   {{ com type constructor }}
+  | K                           ::  :: DataCon {{ com data constructor }}
+  | *                           ::  :: Star    {{ com kind of types }}
+  | ( ~ )                       ::  :: Eq      {{ com equality type }}
+  | ( cmp )                     :: S:: Comparator
+  | k                           :: S:: IntLit
+  | 0                           :: M:: zero
+  | 1                           :: M:: one
+
+d_case {{ tex \inchkw{(d)case} }} :: 'd_case_' ::=
+  | dcase                       ::  :: DCase
+  | case                        ::  :: Case
+
+
+thing {{ tex \rho }}            :: 'thing_' ::= {{ com expression }}
+  | a                           ::  :: TyVar   {{ com variable }}
+  | alpha [ vec ]               :: M:: MVar    {{ com metavariable }}
+                                               {{ tex {[[alpha]]}^{[ [[vec]] ]} }}
+  | thing { phase } thing'      ::  :: App     {{ com application }}
+                                               {{ tex {[[thing]]}^{[[phase]]} [[thing']] }}
+  | phase a : thing . thing'   ::  :: Quant   {{ com quantification }}
+                                               {{ tex \quant{[[phase]]}{[[a]]}{[[thing]]}{[[thing']]} }}
+  | H                           ::  :: Rigid   {{ com constructor }}
+  | F ( vec )                   ::  :: Fun     {{ com saturated function }}
+  | thing |> gam                ::  :: Cast    {{ com type cast }}
+  | evi                         ::  :: Evi     {{ com coercion evidence }}
+  | d_case thing of </ alti // i /> ::  :: Case    {{ com case expression }}
+  | /\ a : phase kap . thing   ::  :: BigLam  {{ com abstraction }}
+                                               {{ tex \Lambda [[a]]\!:\!^{[[phase]]} [[kap]] \,.\, [[thing]] }}
+
+% Common sugar
+  | alpha                       :: M:: MVarId
+  | thing vec                   :: M:: AppVec
+  | thing { Tel }               :: M:: AppTel    {{ tex [[thing]] [[Tel]] }}
+  | thing { SchTel }            :: M:: AppSchTel {{ tex [[thing]] [[SchTel]] }}
+
+% Type sugar
+  | ( bop )                     :: S:: Bop
+  | uop                         :: S:: Uop
+  | tau -> upsilon              :: S:: arr
+  | tau ~ upsilon               :: S:: eq
+  | ( tau : kap1 ) ~ ( upsilon : kap2 ) :: S:: eqKinded
+  | THINGY thing ~ thing'       :: S:: eqThingy
+  | THINGY ( thing1 : kap1 ) ~ ( thing2 : kap2 ) :: S:: eqKindedThingy
+  | thing cmp thing'            :: S:: cmp
+  | thing bop thing'            :: S:: bop
+
+% Term sugar
+  | /\ Tel . thing              :: S:: BigLams  {{ com abstraction }}
+  | \ x : tau . e               :: S:: Lam     {{ com abstraction }}
+                                               {{ tex \lambda [[x]]\!:\![[tau]] \,.\, [[e]] }}
+  | e o e'                      :: M:: compose {{ tex [[e]] \circ [[e']] }}
+  | E [ e ]                     :: M:: context
+
+% Fakery
+  | FAKE x                      :: M:: FakeTmVar
+  | FAKE c                      :: M:: FakeGamVar
+  | FAKE zeta [ tyvec ]         :: M:: GamMeta
+  | FAKE val                    :: M:: FakeVal
+  | FAKE tyval                  :: M:: FakeTyVal
+  | FAKE H vec                  :: M:: FakeHvec
+  | FAKE sht                    :: M:: Fakesht
+  | FAKE (~) kap1 kap2 tau1 tau2 :: M:: FakeeqLong
+
+% Common meta operations
+  | ( thing )                   :: S:: paren
+  | theta thing                 :: M:: msubst
+  | subs thing                  :: M:: subst
+  | ERASED                      :: M:: erased {{ tex \_ }}
+
+
+
+tau {{ tex \tau }}, upsilon {{ tex \upsilon }}, kap {{ tex \kappa }} :: 'tau_' ::=  {{ com type expression (phase \allphase) }}
+  | a                           ::  :: Var         {{ com variable }}
+  | alpha                       :: M:: MVarId
+  | alpha [ vec ]               :: M:: MVar        {{ com metavariable }}
+                                                   {{ tex {[[alpha]]}^{[ [[vec]] ]} }}
+  | tau vec                     :: M:: AppVec
+  | tau { Tel }                 :: M:: AppTel      {{ tex [[tau]] [[Tel]] }} 
+  | tau { SchTel }              :: M:: AppSchTel   {{ tex [[tau]] [[SchTel]] }}
+  | tau { phase } thing         ::  :: App         {{ com application at phase [[phase]] }}
+                                                   {{ tex {[[tau]]}^{[[phase]]} [[thing]] }}
+  | phase a : kap . tau        ::  :: Quant       {{ com quantification }}
+                                                   {{ tex \quant{[[phase]]}{[[a]]}{[[kap]]}{[[tau]]} }}
+  | H                           ::  :: Rigid       {{ com constructor }}
+  | F ( vec )                   ::  :: Fun         {{ com saturated function }}
+  | tau |> gam                  ::  :: Cast        {{ com type cast }}
+  | d_case tau of </ alti // i /> ::  :: Case    {{ com case expression }}
+
+  | ( bop )                     :: S:: Bop         {{ com binary operation }}
+  | uop                         :: S:: Uop         {{ com unary operation }}
+  | tau -> upsilon              :: S:: arr
+  | tau ~ upsilon               :: S:: eq
+  | ( tau : kap1 ) ~ ( upsilon : kap2 ) :: S:: eqKinded
+  | THINGY thing ~ thing'       :: S:: eqThingy
+  | THINGY ( thing1 : kap1 ) ~ ( thing2 : kap2 ) :: S:: eqKindedThingy
+  | tau cmp upsilon             :: S:: cmp
+  | tau bop upsilon             :: S:: bop
+
+  | FAKE H vec                  :: M:: FakeHvec
+  | FAKE tyval                  :: M:: Faketyval
+  | FAKE sht                    :: M:: Fakesht
+  | FAKE (~) kap1 kap2 tau1 tau2 :: M:: FakeeqLong
+
+  | ( tau )                     :: S:: paren
+  | theta tau                   :: M:: msubst
+  | subs tau                    :: M:: subst
+  | ERASED                      :: M:: erased {{ tex \_ }}
+
+
+
+sch {{ tex \sigma }}            :: 'sch_' ::=
+  | tau                         ::  :: Type
+  | phase a :e sch' . sch      ::  :: ExQuant {{ tex \exquant{[[phase]]}{[[a]]}{[[sch']]}{[[sch]]} }}
+  | phase a :i tau . sch       ::  :: ImQuant {{ tex \imquant{[[phase]]}{[[a]]}{[[tau]]}{[[sch]]} }}
+  | theta sch                   :: M:: msubst
+  | subs sch                    :: M:: subst
+  | ( sch )                     :: S:: parens
+
+
+SchGam {{ tex \SchGam }}, SchTel {{ tex \SchTel }} :: 'SchGam_' ::=
+  | nil                         ::  :: Nil
+  | FAKE SchGam , phase a :e sch ::  :: ExCons {{ tex [[SchGam]], \phasebindexplicit{[[phase]]}{[[a]]}{[[sch]]} }}
+  | FAKE SchGam , phase a :i tau ::  :: ImCons {{ tex [[SchGam]], \phasebindimplicit{[[phase]]}{[[a]]}{[[tau]]} }}
+  | </ SchGami // , // i />     :: M:: append
+  | SchEnt                      :: M:: SchEnt
+  | theta @ SchGam              :: M:: msubst {{ tex [[theta]][[SchGam]] }}
+  | subs SchGam                 :: M:: subst
+  | ( SchGam )                  :: S:: parens
+
+SchEnt                          :: 'SchEnt_' ::=
+  | phase a :e sch             ::  :: explicit {{ tex \phasebindexplicit{[[phase]]}{[[a]]}{[[sch]]} }}
+  | phase a :i tau             ::  :: implicit {{ tex \phasebindimplicit{[[phase]]}{[[a]]}{[[tau]]} }}
+
+
+phi {{ tex \varphi }}           :: 'phi_' ::= {{ com proposition (quantified equation) }}
+  | FAKE (~) kap1 kap2 tau1 tau2 ::  :: eqLong
+  | phase a : kap . phi        ::  :: Quant    {{ tex \quant{[[phase]]}{[[a]]}{[[kap]]}{[[phi]]} }}
+  | tau ~ upsilon               :: M:: eq
+  | ( tau : kap1 ) ~ ( upsilon : kap2 ) :: M:: eqKinded
+  | THINGY thing ~ thing'       :: M:: eqThingy
+  | THINGY ( thing1 : kap1 ) ~ ( thing2 : kap2 ) :: M:: eqKindedThingy
+  | Tel [> phi                  :: M:: quantTel {{ tex \quantTel{[[Tel]]}{[[phi]]} }}
+  | theta phi                   :: M:: msubst
+  | subs phi                    :: M:: subst
+  | ( phi )                     :: S:: paren
+
+
+gam {{ tex \gamma }}, eta {{ tex \eta }} :: 'gam_' ::=  {{ com coercion (phase \prfphase) }}
+  | a                           :: M:: FakeVar
+  | alpha [ vec ]               :: M:: FakeMVar
+  | alpha                       :: M:: FakeMVarId
+  | FAKE c                      ::  :: Var     {{ com variable }}
+  | FAKE zeta [ tyvec ]         :: M:: MVar    {{ com metavariable }}
+                                               {{ tex {[[zeta]]}^{[ [[tyvec]] ]} }}
+  | gam |> eta                  ::  :: cast    {{ com cast }}
+  | evi                         ::  :: Evi     {{ com coercion evidence }}
+  | /\ a : phase kap . gam     ::  :: Lam     {{ com proof abstraction }}
+                                               {{ tex \Lambda [[a]]\!:\!^{[[phase]]} [[kap]] \,.\, [[gam]] }}
+  | /\ Tel . thing              :: S:: BigLams  {{ com abstraction }}
+  | ( gam )                     :: S:: paren  
+  | theta gam                   :: M:: msubst  
+  | subs gam                    :: M:: subst  
+  | ERASED                      :: M:: erased {{ tex \_ }}
+
+
+evi {{ tex q }}                 :: 'evi_' ::= {{ com coercion evidence }}
+  | C                           ::  :: Axiom   {{ com axiom }}
+  | resp telco Tel tau          ::  :: Resp    {{ com congruence }}
+  | < thing >                   :: M:: Refl    {{ tex \langle [[thing]] \rangle }} {{ com reflexivity }}
+  | gam1 ; gam2                 :: M:: Trans   {{ com transitivity }}
+  | sym gam                     :: M:: Sym     {{ com symmetry }}
+  | lft gam                     ::  :: Left    {{ com left injectivity }} {{ tex \inchkw{left}\,[[gam]] }}
+  | rgt gam                     ::  :: Right   {{ com right injectivity }} {{ tex \inchkw{right}\,[[gam]] }}
+  | nth i gam                   :: S:: Nth     {{ com injectivity }}
+                                               {{ tex \inchkw{nth}^{[[i]]}\, [[gam]] }}
+  | nth0 gam                    :: S:: Nth0    {{ tex \inchkw{nth}^0\, [[gam]] }}
+  | nth1 gam                    :: S:: Nth1    {{ tex \inchkw{nth}^1\, [[gam]] }}
+  | nth2 gam                    :: S:: Nth2    {{ tex \inchkw{nth}^2\, [[gam]] }}
+  | nth3 gam                    :: S:: Nth3    {{ tex \inchkw{nth}^3\, [[gam]] }}
+  | nth4 gam                    :: S:: Nth4    {{ tex \inchkw{nth}^4\, [[gam]] }}
+  | conga typhase gam eta       ::  :: CongAppTy {{ com congruence of [[typhase]] application }}
+                                               {{ tex \inchkw{conga}^{[[typhase]]}\, [[gam]]\, [[eta]] }}
+  | conga prf gam ( eta1 , eta2 ) ::  :: CongAppPrf {{ com congruence of \prfphase\ application }}
+                                               {{ tex \inchkw{conga}^\prfphase\, [[gam]]\, ([[eta1]],\, [[eta2]]) }}
+  | conga dyn gam eta           :: M:: CongAppDyn {{ com congruence of \dynphase application }}
+                                               {{ tex \inchkw{conga}^\dynphase\, [[gam]]\, [[eta]] }}
+  | cong phase eta gam          ::  :: CongQuant {{ com congruence of quantification }}
+  | cong phase a : kap . gam    :: M:: CongQuantHom
+  | cong d_case gam </ etai // i /> :: M:: CongDCase {{ com congruence of case analysis }}
+  | gam @ eta                   ::  :: At      {{ com congruence of \typhase\ instantiation }}
+  | gam @ ( eta1 , eta2 )       ::  :: AtPrf   {{ com congruence of \prfphase\ instantiation }}
+  | coh gam eta                 ::  :: Coh     {{ com coherence }}
+  | kind gam                    ::  :: Kind    {{ com equality of kinds }}
+  | step thing                  ::  :: Step    {{ com computation step }}
+%  | steps k thing               :: S:: Steps   {{ com computation steps }}
+%  | irrel gam gam' eta          ::  :: Irrel   {{ com proof irrelevance }}
+%  | ring tau upsilon            ::  :: Ring    {{ com ring equivalence }}
+  | ( evi )                     :: S:: parens
+
+e                               :: 'e_' ::= {{ com runtime term (phase \dynphase) }}
+  | a                           :: M:: FakeVar
+  | FAKE x                      ::  :: Var     {{ com variable }}
+  | \ x : tau . e               :: S:: Lam     {{ com abstraction }}
+                                               {{ tex \lambda [[x]]\!:\![[tau]] \,.\, [[e]] }}
+  | e { phase } thing           ::  :: BigApp  {{ com application at phase [[phase]] }}
+                                               {{ tex {[[e]]}^{[[phase]]} [[thing]] }}
+  | DataCon                     ::  :: DataCon {{ com data constructor }}
+  | F ( vec )                   ::  :: Fun     {{ com saturated function }}
+  | e |> gam                    ::  :: Cast    {{ com type cast }}
+  | d_case e of </ alti // i /> ::  :: Case    {{ com case expression }}
+  | /\ a : phase kap . e       ::  :: BigLam  {{ com abstraction }}
+                                               {{ tex \Lambda [[a]]\!:\!^{[[phase]]} [[kap]] \,.\, [[e]] }}
+
+%  | let a : phase tau = thing in e :: S:: Let     {{ com let binding }}
+%                                               {{ tex \inchkw{let}\, [[a]] \!:\!^{[[phase]]} [[tau]] = [[thing]] \,\inchkw{in}\, [[e]] }}
+  | e vec                       :: M:: AppVec     
+  | e { Tel }                   :: M:: AppTel  {{ tex [[e]] [[Tel]] }}
+  | e { SchTel }                :: M:: AppSchTel  {{ tex [[e]] [[SchTel]] }}
+
+  | e o e'                      :: M:: compose {{ tex [[e]] \circ [[e']] }}
+%  | E [ e ]                     :: M:: context
+  | FAKE DataCon vec            :: M:: Kvec
+  | FAKE val                    :: M:: FakeVal
+
+  | ( e )                       :: S:: paren   
+  | theta e                     :: M:: msubst
+  | subs e                      :: M:: subst
+  | ERASED                      :: M:: erased {{ tex \_ }}
+
+
+alt {{ tex \branch }}           :: 'alt_' ::= {{ com case branch }}
+  | K Tel -> thing              ::  :: Alt
+  | ( alt )                     :: S:: paren
+  | subs alt                    :: M:: subst
+
+alts {{ tex \branch s }}        :: 'alts_' ::=
+  | </ alti // i />             ::  :: Con
+  | subs alts                   :: M:: subst
+
+
+sht {{ tex \varepsilon }}       :: 'sht_' ::= {{ com shared term (phase \piphase) }}
+  | a                           :: M:: FakeVar
+  | FAKE x                      ::  :: Var     {{ com variable }}
+  | sht { phase } thing         ::  :: App     {{ com application at phase [[phase]] }}
+                                               {{ tex {[[sht]]}^{[[phase]]} [[thing]] }}
+  | DataCon                     ::  :: DataCon {{ com data constructor }}
+  | F ( vec )                   ::  :: Fun     {{ com saturated function }}
+  | sht |> gam                  ::  :: Cast    {{ com type cast }}
+  | d_case sht of </ alti // i /> ::  :: Case    {{ com case expression }}
+
+  | sht vec                     :: M:: AppVec
+  | FAKE DataCon vec            :: M:: Ktyvec
+%  | Esht [ sht ]                :: M:: context
+  | ( sht )                     :: S:: parens
+  | theta sht                   :: M:: msubst
+  | subs sht                    :: M:: subst
+  | ERASED                      :: M:: erased {{ tex \_ }}
+
+
+shv {{ tex \xi }}               :: 'shv_' ::= {{ com shared value }}
+  | FAKE DataCon vec            ::  :: DataCon
+  | ( shv )                     :: S:: parens
+
+val {{ tex \text{\textsl{v}\nilmacro} }} :: 'val_' ::= {{ com value }}
+  | FAKE H vec                  ::  :: Con
+  | phase a : kap . tau        ::  :: Quant  {{ tex \quant{[[phase]]}{[[a]]}{[[kap]]}{[[tau]]} }}
+  | /\ a : phase kap . e       ::  :: BigLam
+  | \ x : tau . e               :: S:: Lam
+  | ( val )                     :: S:: parens
+
+cval {{ tex \text{\textsl{cv}\nilmacro} }} :: 'cval_' ::= {{ com coerced value }}
+  | FAKE H vec                  :: M:: Con
+  | phase a : kap . tau        :: M:: Quant  {{ tex \quant{[[phase]]}{[[a]]}{[[kap]]}{[[tau]]} }}
+  | /\ a : phase kap . e       :: M:: BigLam
+  | \ x : tau . e               :: M:: Lam
+  | FAKE val                    ::  :: Val
+  | val |> gam                  ::  :: Coe
+  | ( cval )                    :: S:: parens
+
+
+tyval {{ tex \xi }}             :: 'tyval_' ::= {{ com value type }}
+  | FAKE H tyvec                ::  :: Con
+  | phase a : kap . tau        ::  :: Quant  {{ tex \quant{[[phase]]}{[[a]]}{[[kap]]}{[[tau]]} }}
+  | ( tyval )                   :: S:: parens
+
+ctyval {{ tex c\xi }}           :: 'ctyval_' ::= {{ com coerced value type }}
+  | FAKE H tyvec                :: M:: Con
+  | phase a : kap . tau        :: M:: Quant  {{ tex \quant{[[phase]]}{[[a]]}{[[kap]]}{[[tau]]} }}
+  | FAKE tyval                  ::  :: TyVal
+  | tyval |> gam                ::  :: Coe
+  | ( ctyval )                  :: S:: parens
+
+
+er {{ tex r }}                  :: 'er_' ::= {{ com runtime term }}
+  | a                          ::  :: Var     {{ com variable }}
+  | \ x . er                    ::  :: Lam     {{ com abstraction }}
+  | er er'                      ::  :: BigApp  {{ com application }}
+  | DataCon                     ::  :: DataCon {{ com data constructor }}
+  | F ( ervec )                 ::  :: Fun     {{ com saturated function }}
+  | case er of </ Ki Teli -> eri // i /> ::  :: Case    {{ com case expression }}
+  | ERASED                      ::  :: erased {{ tex \_ }}
+  | ( er )                      :: S:: paren   
+  | er ervec                    :: M:: appvec
+  | theta er                    :: M:: msubst
+  | [ er' / x ] er              :: M:: subst
+  | [ ervec / Tel ] er          :: M:: substvec
+
+ervec {{ tex \overline{r_k}^k }} :: 'ervec_' ::= {{ com runtime vector }}
+  | er                          ::  :: er
+  | </ erveci // , // i />      ::  :: append
+  | nil                         ::  :: nil
+  | ( ervec )                   :: S:: paren
+
+
+
+
+phase {{ tex \phase }}, altphase {{ tex \altphase }} :: 'phase_' ::= {{ com phase }}
+  | all                         ::  :: All {{ tex \allphase }} {{ com static phase (universal quantification) }}
+  | pi                          ::  :: Pi  {{ tex \piphase }}  {{ com shared phase (dependent product) }}
+  | prf                         ::  :: Prf {{ tex \prfphase }} {{ com proof phase (coercion quantification) }}
+  | dyn                         ::  :: Dyn {{ tex \dynphase }} {{ com runtime phase (function space) }}
+  | ( phase )                   :: S:: parens
+
+typhase {{ tex \typhase }}      :: 'typhase_' ::= {{ com type phase annotation }}
+  | all                         ::  :: All {{ tex \allphase }} {{ com static phase (universal quantification) }}
+  | pi                          ::  :: Pi  {{ tex \piphase }}  {{ com shared phase (dependent product) }}
+  | ( typhase )                 :: S:: parens
+
+nontyphase {{ tex \nontyphase }} :: 'nontyphase_' ::= {{ com non-type phase annotation }}
+  | prf                         ::  :: Prf {{ tex \prfphase }} {{ com proof phase (coercion quantification) }}
+  | dyn                         ::  :: Dyn {{ tex \dynphase }} {{ com runtime phase (function space) }}
+  | ( nontyphase )              :: S:: parens
+
+var                             :: 'var_' ::=
+  | a                           ::  :: Var
+
+tybnd                           :: 'tybnd_' ::=
+  | phase a : sch              ::  :: TyVar  {{ tex \phasebind{[[phase]]}{[[a]]}{[[sch]]} }}
+                                              {{ com type variable with phase [[phase]] }}
+
+bnd                             :: 'bnd_' ::=
+  | phase a : sch              ::  :: Var    {{ tex \phasebind{[[phase]]}{[[a]]}{[[sch]]} }}
+                                              {{ com variable with phase [[phase]] }}
+
+Gam                             :: 'Gam_' ::=
+  | FAKE Gam , phase a : tau   ::  :: TyVar  {{ tex [[Gam]], \phasebind{[[phase]]}{[[a]]}{[[tau]]} }}
+                                              {{ com variable with phase [[phase]] }}
+
+tymbnd                          :: 'tymbnd_' ::= 
+  | phase alpha : kap [ Gam ]        ::  :: MetaTyVar {{ tex \phaseparambind{[[phase]]}{[[alpha]]}{[[kap]]}{[[Gam]]} }}
+%  | zeta  : phi [ Psi ]         ::  :: MetaEvVar
+
+mbnd                            :: 'mbnd_' ::=
+  | phase alpha : kap [ Gam ]   ::  :: MetaVar          {{ tex \phaseparambind{[[phase]]}{[[alpha]]}{[[kap]]}{[[Gam]]} }}
+  | phase alpha : kap := thing [ Gam ] ::  :: MetaDefn  {{ tex \phaseparambinddefn{[[phase]]}{[[alpha]]}{[[kap]]}{[[thing]]}{[[Gam]]} }}
+  | phase alpha := thing [ Gam ] :: M:: MetaDefnNoType  {{ tex \phaseparamdefn{[[phase]]}{[[alpha]]}{[[thing]]}{[[Gam]]} }}
+%  | zeta  : phi [ Psi ]         ::  :: MetaEvVar
+
+ent                             :: 'ent_' ::=
+  | phase alpha : kap [ Gam ]   ::  :: MetaVar
+      {{ tex \phaseparambind{[[phase]]}{[[alpha]]}{[[kap]]}{[[Gam]]} }}
+  | phase alpha : kap := thing [ Gam ] ::  :: MetaDefn
+      {{ tex \phaseparambinddefn{[[phase]]}{[[alpha]]}{[[kap]]}{[[thing]]}{[[Gam]]} }}
+  | phase alpha := thing [ Gam ] :: M:: MetaDefnNoType
+      {{ tex \phaseparamdefn{[[phase]]}{[[alpha]]}{[[thing]]}{[[Gam]]} }}
+  | phase a :e sch              ::  :: VarEx  {{ tex \phasebindexplicit{[[phase]]}{[[a]]}{[[sch]]} }}
+  | phase a :i tau              ::  :: VarIm  {{ tex \phasebindimplicit{[[phase]]}{[[a]]}{[[tau]]} }}
+
+MCx                             :: 'MCx_' ::=
+  | FAKE MCx , phase alpha : kap [ Tel ] ::  :: MetaTyVar {{ com unknown metavariable }}
+      {{ tex [[MCx]], \phaseparambind{[[phase]]}{[[alpha]]}{[[kap]]}{[[Tel]]} }}
+  | FAKE MCx , phase alpha : kap := thing [ Tel ] ::  :: Defn {{ com defined metavariable }}
+      {{ tex [[MCx]], \phaseparambinddefn{[[phase]]}{[[alpha]]}{[[kap]]}{[[thing]]}{[[Tel]]} }}
+  | FAKE MCx , phase a :e sch   ::  :: VarEx  {{ com explicitly-bound variable }}
+      {{ tex [[MCx]], \phasebindexplicit{[[phase]]}{[[a]]}{[[sch]]} }}
+  | FAKE MCx , phase a :i tau   ::  :: VarIm  {{ com implicitly-bound variable }}
+      {{ tex [[MCx]], \phasebindimplicit{[[phase]]}{[[a]]}{[[tau]]} }}
+  | FAKE Tel                    :: M:: Tel
+  | FAKE SchTel                 :: M:: SchTel
+  | BOT                         :: M:: Bottom {{ tex \bot }}
+
+
+subs                            :: 'subs_' ::=
+  | [ vec / Tel ]               ::  :: VecTel
+  | [ vec / SchTel ]            ::  :: VecSchTel
+
+sub_ren                         :: 'sub_ren_' ::=
+  | var / a                     ::  :: Var
+
+sub_subs                        :: 'sub_subs_' ::=
+  | thing / a                   ::  :: Var
+
+sub_tysubs                      :: 'sub_tysubs_' ::=
+  | tau / a                     ::  :: TyVar
+
+sub_theta                       :: 'sub_theta_' ::=
+  | Gam . thing / alpha         ::  :: TyVar {{ tex [[Gam]].[[thing]] \,/\, [[alpha]] }}
+
+
+vec {{ tex \delta }}            :: 'vec_' ::=
+  | nil                         ::  :: Nil
+  | FAKE vec , thing            ::  :: SnocTy
+  | </ veci // , // i />        :: M:: append
+  | thing                       :: M:: thing
+  | ( vec )                     :: S:: parens
+  | subs vec                    :: M:: subst
+  | tys vec                     :: M:: tys {{ tex [[vec]] }}
+
+tyvec {{ tex \psi }}            :: 'tyvec_' ::=
+  | nil                         ::  :: Nil
+  | FAKE tyvec , tau            ::  :: SnocTy
+  | </ tyveci // , // i />      :: M:: append
+  | tau                         :: M:: tau
+  | ( tyvec )                   :: S:: parens
+  | subs tyvec                  :: M:: subst
+  | tys vec                     :: M:: tys {{ tex [[vec]] }}
+
+
+telco {{ tex \omega }}          :: 'telco_' ::= {{ com telescoped coercion }}
+  | nil                         ::  :: Nil
+  | FAKE telco , ( tau , tau' , gam ) ::  :: SnocTy
+  | FAKE telco , ( thing , thing' )   ::  :: SnocNonTy
+  | </ sub_telcoj // , // j />  :: M:: Subs
+  | telco , sub_telco           :: M:: snoc
+  | telco , telco'              :: M:: append
+  | sub_telco , telco           :: M:: cons
+  | ( telco )                   :: M:: paren 
+  | subs telco                  :: M:: subst
+  | << vec >>                   :: M:: refl_vec {{ tex \langle\!\langle [[vec]] \rangle\!\rangle }}
+  | [ telco / Tel ] telco'      :: M:: subst_telco
+
+sub_telco {{ tex {\mathrm{sub}^\omega} }} :: 'sub_telco_' ::=
+  | ( tau , tau' , gam )        ::  :: Ty
+  | ( thing , thing' )          ::  :: NonTy
+
+
+
+
+Sig {{ tex \Sigma }}            :: 'Sig_' ::= {{ com signature }}
+  | nil                         ::  :: FakeNil
+  | FAKE Sig , phase DT : kap   ::  :: FakeSnocDT
+      {{ tex [[Sig]], \phasebind{[[phase]]}{[[DT]]}{[[kap]]} }}
+  | FAKE Sig , phase K : kap    ::  :: FakeSnocK
+      {{ tex [[Sig]], \phasebind{[[phase]]}{[[K]]}{[[kap]]} }}
+  | FAKE Sig , prf C : phi    ::  :: FakeSnocC
+     {{ tex [[Sig]], \phasebind{\prfphase}{[[C]]}{[[phi]]} }}
+  | FAKE Sig , phase F Tel : kap         ::  :: FakeSnocF
+      {{ tex [[Sig]], \phaseparambind{[[phase]]}{[[F]]}{[[kap]]}{[[Tel]]} }}
+  | FAKE Sig , phase F Tel : kap = thing ::  :: FakeSnocFdef
+      {{ tex [[Sig]], \phaseparambinddefn{[[phase]]}{[[F]]}{[[kap]]}{[[thing]]}{[[Tel]]} }}
+  | </ ent_Sigj // , // j />    :: S:: Con
+  | ( Sig )                     :: S:: paren
+
+ent_Sig {{ tex {\mathrm{ent}_\Sigma} }} :: 'ent_Sig_' ::= {{ com signature entry }}
+  | Sig                         :: M:: Sig
+  | phase H : sch               ::  :: Ent     {{ tex \phasebind{[[phase]]}{[[H]]}{[[sch]]} }}
+  | prf C : phi                 ::  :: EntC    {{ tex \phasebind{\prfphase}{[[C]]}{[[phi]]} }}
+  | phase F SchTel : kap        ::  :: EntF    {{ tex \phaseparambind{[[phase]]}{[[F]]}{[[kap]]}{[[SchTel]]} }}
+  | phase F SchTel : kap = thing ::  :: EntFdef {{ tex \phaseparambinddefn{[[phase]]}{[[F]]}{[[kap]]}{[[thing]]}{[[SchTel]]} }}
+
+% w                               :: 'w_' ::= {{ com name defined in signature }}
+%   | DT                          ::  :: Ty
+%   | K                           ::  :: K
+%   | Int                         :: S:: Int
+%   | k                           :: S:: k
+%   | uop                         :: S:: uop
+%   | ( bop )                     :: S:: bop
+
+
+
+
+
+
+
+thingt {{ tex \uprho }}  :: 'thingt_' ::= {{ com \inch\ expression }}
+  | a                           ::  :: TyVar       {{ com variable }}
+  | FAKE thingt thingt'         ::  :: App         {{ com explicit application }}
+  | thingt { a = thingt' }     ::  :: AppIm       {{ com implicit application }}
+  | forall a : kapt -> taut     ::  :: Forall      {{ com explicit $\allphase$ quantification }} {{ tex \inchQuantExplicit{\allphase}{[[a]]}{[[kapt]]}{[[taut]]} }}
+  | pi a : taut -> upsilont    ::  :: Pi          {{ com explicit $\piphase$ quantification }} {{ tex \inchQuantExplicit{\piphase}{[[a]]}{[[taut]]}{[[upsilont]]} }}
+  | taut -> upsilont            ::  :: Dyn         {{ com function type (explicit $\dynphase$ quantification) }}
+  | H                           ::  :: Rigid       {{ com constructor }}
+  | F ( vect )                  ::  :: Fun         {{ com saturated function }}
+  | thingt : scht               ::  :: TyAsc       {{ com type ascription }}
+  | \ x . thingt                ::  :: Lam         {{ com abstraction }}
+                                                   {{ tex \lambda [[x]] \,.\, [[thingt]] }}
+  | let x = thingt in thingt'   ::  :: Let         {{ com let binding }}
+  | [?]                         ::  :: Hole        {{ com unknown }} {{ tex \inferme }}
+
+  | d_case thingt of </ altti // i />  :: M:: Case {{ com case expression }}
+
+% Common sugar
+  | x                           :: M:: TmVar       
+  | thingt vect                 :: M:: AppVec
+  | thingt { Telt }             :: M:: AppTel      {{ tex [[thingt]] [[Telt]] }}
+
+% Type sugar
+  | ( bop )                     :: S:: Bop         {{ com binary operation }}
+  | uop                         :: S:: Uop         {{ com unary operation }}
+  | thingt ~ thingt'            :: S:: eq
+  | taut cmp upsilont           :: S:: cmp
+  | taut bop upsilont           :: S:: bop
+
+% Common meta operations
+  | ( thingt )                   :: S:: paren
+  | subst thingt                 :: M:: subst
+
+
+vect {{ tex \updelta }}         :: 'vect_' ::=
+    {{ com vector of \inch\ arguments }}
+  | </ thingti // i />          :: M:: Con
+  | nil                         ::  :: Nil
+  | vect , thingt               ::  :: SnocEx
+  | vect , { a = thingt }       ::  :: SnocIm
+  | thingt , vect               :: S:: ConsEx
+  | { a = thingt } , vect       :: S:: ConsIm
+  | ( vect )                    :: S:: parens
+
+tyvect {{ tex \uppsi }}         :: 'tyvect_' ::=
+  | </ tauti // i />            ::  :: Con
+  | nil                         ::  :: Nil
+  | tyvect , taut               ::  :: SnocTy
+  | taut , tyvect               :: S:: Cons
+  | ( tyvect )                  :: S:: parens
+
+
+t {{ tex \mathrm{t} }}, s {{ tex \mathrm{s} }} :: 't_' ::= {{ com \inch\ term }}
+  | a                           ::  :: TyVar   {{ com variable }}
+  | FAKE t thingt               ::  :: App     {{ com explicit application }}
+  | t { a = thingt }            ::  :: AppIm   {{ com implicit application }}
+  | DataCon                     ::  :: DataCon {{ com data constructor }}
+  | F ( vect )                  ::  :: Fun     {{ com saturated function }}
+  | t : scht                    ::  :: TyAsc   {{ com type ascription }}
+  | \ x . t                     ::  :: Lam     {{ com abstraction }}
+                                               {{ tex \lambda [[x]] \,.\, [[t]] }}
+  | let x = s in t              ::  :: Let     {{ com let binding }}
+  | [?]                         ::  :: Hole    {{ com unknown }} {{ tex \inferme }}
+
+  | d_case s of </ altti // i /> :: M:: Case   {{ com case expression }} 
+
+  | x                           :: S:: Var     {{ com variable }}
+  | t vect                      :: M:: AppVec
+  | ( t )                       :: S:: parens
+
+
+
+taut {{ tex \uptau }}, upsilont {{ tex \upupsilon }}, kapt {{ tex \upkappa }} :: 'taut_' ::=  {{ com \inch\ type }}
+  | a                           ::  :: Var         {{ com variable }}
+  | FAKE taut upsilont          ::  :: App         {{ com explicit application }}
+  | taut { a = upsilont }      ::  :: AppIm       {{ com implicit application }}
+  | forall a : kapt -> taut     ::  :: Forall      {{ com explicit $\allphase$ quantification }} {{ tex \inchQuantExplicit{\allphase}{[[a]]}{[[kapt]]}{[[taut]]} }}
+  | pi a : taut -> upsilont    ::  :: Pi          {{ com explicit $\piphase$ quantification }} {{ tex \inchQuantExplicit{\piphase}{[[a]]}{[[taut]]}{[[upsilont]]} }}
+  | taut -> upsilont            ::  :: Dyn         {{ com function type (explicit $\dynphase$ quantification) }}
+  | H                           ::  :: Rigid       {{ com rigid constructor }}
+  | F ( vect )                  ::  :: Fun         {{ com saturated function }}
+  | taut : scht                 ::  :: TyAsc   {{ com type ascription }}
+  | [?]                         ::  :: Hole        {{ com unknown }} {{ tex \inferme }}
+
+  | d_case s of </ altti // i />  :: M:: Case    {{ com case expression }} 
+
+  | taut tyvect                 :: M:: AppVec      {{ com application }}
+  | ( bop )                     :: S:: Bop         {{ com binary operation }}
+  | uop                         :: S:: Uop         {{ com unary operation }}
+  | ( taut )                    :: S:: paren
+  | taut ~ upsilont             :: S:: eq
+  | taut cmp upsilont           :: S:: cmp
+  | taut bop upsilont           :: S:: bop
+  | subst taut                  :: M:: subst
+
+scht {{ tex \upsigma }}         :: 'scht_' ::= {{ com \inch\ type scheme }}
+  | forall a : kapt . scht      ::  :: Forall         {{ com implicit $\allphase$ quantification }} {{ tex \inchQuantImplicit{\allphase}{[[a]]}{[[kapt]]}{[[scht]]} }}
+  | forall  a : kapt -> scht    ::  :: ForallExplicit {{ com explicit $\allphase$ quantification }} {{ tex \inchQuantExplicit{\allphase}{[[a]]}{[[kapt]]}{[[scht]]} }}
+  | pi a : taut -> scht        ::  :: Pi             {{ com explicit $\piphase$ quantification }} {{ tex \inchQuantExplicit{\piphase}{[[a]]}{[[taut]]}{[[scht]]} }}
+  | pi a : taut . scht         ::  :: PiImplicit     {{ com implicit $\piphase$ quantification }} {{ tex \inchQuantImplicit{\piphase}{[[a]]}{[[taut]]}{[[scht]]} }}
+  | taut => scht                ::  :: Prf            {{ com constraint (implicit $\prfphase$ quantification) }}
+  | scht' -> scht               ::  :: Dyn            {{ com function type (explicit $\dynphase$ quantification) }}
+  | taut                        ::  :: Type           {{ com type }}
+  | ( scht )                    :: S:: parens
+  | forall a . scht             :: S:: forallNoKind
+
+
+Telt {{ tex \mathrm{vs} }}      :: 'Telt_' ::=
+  | nil                         ::  :: Nil
+  | x , Telt                    ::  :: ConsEx
+  | { a = b } , Telt            ::  :: ConsIm
+  | x                           :: M:: singleton
+
+thingtCASE {{ tex \uprho }}     :: 'thingtCASE_' ::=
+  | d_case thingt of </ altti // i />  ::  :: Case    {{ com case expression }}
+  | dots                        ::  :: dots {{ tex \cdots }}
+
+altt {{ tex \mathrm{\branch} }} :: 'altt_' ::= {{ com \inch\ case branch }}
+  | K Telt -> thingt            ::  :: Con
+  | ( altt )                    :: S:: parens
+
+altts {{ tex \mathrm{\branch s} }} :: 'altts_' ::=
+  | </ altti // i />            ::  :: Con
+
+
+
+subst {{ tex \updelta }} :: 'subst_' ::= {{ com substitution }}
+  | nil                         ::  :: Nil
+  | [ </ sub_substj // , // j /> ] :: M:: Subs
+  | subst , sub_subst           :: M:: snoc
+  | subst , subst'              :: M:: append
+  | sub_subst , subst           :: M:: cons
+  | id                          :: M:: id
+  | subst . subst'              :: M:: comp  {{ tex [[subst]] \cdot [[subst']] }}
+  | ( subst )                   :: M:: paren 
+
+sub_subst {{ tex {\mathrm{sub}^\updelta} }} :: 'sub_subst_' ::=
+  | thingt / a                 ::  :: Con
+
+
+nexp                            :: 'nexp_' ::=
+  | oh                          :: M:: zero  {{ tex 0 }}
+  | un                          :: M:: one   {{ tex 1 }}
+  | k                           ::  :: IntLit
+  | nexp bop nexp'              ::  :: Bop
+  | ( nexp )                    :: S:: paren
+  | { nexp }                    :: S:: paren2 {{ tex [[nexp]] }}
+
+J                               :: 'J_' ::=
+  | subs J                      :: M:: subst 
+  | theta J                     :: M:: msubst
+  | ctx                         ::  :: Ctx
+  | thing : phase tau           ::  :: Type  {{ tex [[thing]] :^{[[phase]]} [[tau]] }}
+  | thingt ->> thing : phase tau ::  :: Elab {{ tex [[thingt]] \leadsto [[thing]] :^{[[phase]]} [[tau]] }}
+  | altt ->> alt : phase upsilon -> tau  ::  :: ElabAlt {{ tex [[altt]] \leadsto [[alt]] :^{[[phase]]} [[upsilon]] \branchtypes [[tau]] }}
+
+
+elabJ                           :: 'elabJ_' ::=
+  | thingt ~> thing : tau ::  :: ElabInfer {{ tex [[thingt]] \leadsto [[thing]] : [[tau]] }}
+  | thingt : tau ~> thing ::  :: ElabCheck {{ tex [[thingt]] : [[tau]] \leadsto [[thing]] }}
+  | altt : upsilon -> tau ~> alt  ::  :: ElabAlt {{ tex [[altt]] : [[upsilon]] \branchtypes [[tau]] \leadsto [[alt]] }}
+  | altt : ( thing : upsilon ) -> tau ~> alt  ::  :: ElabDAlt {{ tex [[altt]] : ([[thing]] : [[upsilon]]) \branchtypes [[tau]] \leadsto [[alt]] }}
+
+
+elabJs                          :: 'elabJs_' ::=
+  | elabJ                       ::  :: singleton {{ tex \;[[elabJ]]\; }}
+  | </ elabJsi // ; // i />     ::  :: list
+  | elabJ ; \\\\ elabJ'         ::  :: split {{ tex [[elabJ]] \; ; \; ... \\ \qquad\qquad\qquad\qquad\qquad\qquad [[elabJ']] }}
+
+object                          :: 'object_' ::=
+  | t                           ::  :: t
+  | tau                         ::  :: tau
+  | e                           ::  :: e
+
+formula                         :: 'formula_' ::=          
+  | thing eq thing'             ::  :: eq_gam
+  | telco eq telco'             ::  :: eq_telco
+  | phase eq phase'             ::  :: eq_phase
+  | alt eq alt'                 ::  :: eq_alt
+  | vec eq vec'                 ::  :: eq_vec
+  | er eq er'                   ::  :: eq_er
+  | sch eq sch'                 ::  :: eq_sch
+  | SchTel eq SchTel'           ::  :: eq_SchTel
+  | nexp eq nexp'               ::  :: eq_numexp
+  | subs intersect subs' : Gam => Gam'  ::  :: intersect_subs
+  | invert ren Gam tau = tau'           ::  :: invert_tau
+  | invert ren Gam subs = subs'         ::  :: invert_subs
+  | FV ( </ objecti // , // i /> ) disjoint Gam        ::  :: disjoint
+  | FVrig ( </ objecti // , // i /> ) not disjoint Gam ::  :: not_disjoint
+  | </ taui // , // i /> not polytype               ::  :: not_polytype
+  | abs ( k ) cmp maxcoeff ( tau )                  ::  :: cmp_maxcoeff
+  | Sig :>: ent_Sig             ::  :: elem_Sig
+  | H # Sig                     ::  :: H_fresh_Sig
+  | F # Sig                     ::  :: F_fresh_Sig
+  | C # Sig                     ::  :: C_fresh_Sig
+  | alt :<: alts                ::  :: elem_alts
+  | a |-*> ( a1 , a2 , c )      ::  :: var_map {{ tex [[a]] \mapsto^\bullet ([[a1]], [[a2]], [[c]]) }}
+  | > MCxGam |- J               ::  :: j {{ tex [[MCxGam]] \vdash [[J]] }}
+  | > MCx | Gam |- J            ::  :: j2 {{ tex [[MCx]] \,\vert\, [[Gam]] \vdash [[J]] }}
+  | thing diverges              ::  :: diverges
+  | > MCx |- phase elabJs -| MCx'     ::  :: elabJs {{ tex [[MCx]] \vdash^{[[phase]]} [[elabJs]] \dashv [[MCx']] }}
+  | Alive _ nexp ( phi )        ::  :: Alive_phi {{ tex \mathbf{A}_{[[nexp]]}([[phi]]) }}
+  | Alive _ nexp ( telco : Tel ) ::  :: Alive_telco {{ tex \mathbf{A}_{[[nexp]]}([[telco]] : [[Tel]]) }}
+  | Alive _ nexp ( gam : phi )  ::  :: Alive_gam {{ tex \mathbf{A}_{[[nexp]]}([[gam]] : [[phi]]) }}
+  | congdcasepremisehack        ::  :: congdcasepremisehack {{ tex \congdcasepremisehack }}
+  | SchTel :>: SchEnt           ::  :: SchTel_contains_SchEnt
+  | MCx0 [= MCx1                ::  :: idmetasubs
+
+DataCon {{ tex K }}             :: 'DataCon_' ::= 
+  | K                           ::  :: K
+
+parsing
+  theta_comp right theta_comp
+  thing_AppVec <= sub_telco_NonTy
+
+subrules
+  typhase <:: phase
+  nontyphase <:: phase
+
+  tau <:: thing
+  e   <:: thing
+  gam <:: thing
+  var <:: thing
+
+  DataCon <:: H
+
+  phi <:: tau
+
+  val <:: cval
+  cval <:: thing
+
+  tyval <:: ctyval
+  ctyval <:: tau
+
+  varvec <:: vec
+  tyvec <:: vec
+
+  shv <:: sht
+  sht <:: e
+
+%  bnd <:: ent
+%  Tel <:: MCx
+
+  t <:: thingt
+  taut <:: thingt
+  tyvect <:: vect
+
+
+funs
+Basic ::=
+
+fun
+  phase0 oo phase1 :: phase :: phaseoo
+by
+
+fun
+  Gam oo altphase :: Tel :: Teloo
+by
+  nil oo altphase === nil
+  (Tel, phase a : kap) oo altphase === (Tel oo altphase), (phase oo altphase) a : kap
+
+fun
+  SchTel' oo altphase :: SchTel :: SchTeloo
+by
+  nil oo altphase === nil
+  (SchTel, phase x :e sch) oo altphase === (SchTel oo altphase), (phase oo altphase) x :e sch
+  (SchTel, phase a :i kap) oo altphase === (SchTel oo altphase), (phase oo altphase) a :i kap
+
+fun
+  Tel [> tau :: upsilon :: discharge  {{ tex \quantTel{[[Tel]]}{[[tau]]} }}
+by
+  nil                [> tau === tau
+  Tel, phase a : kap [> tau === Tel [> phase a : kap . tau
+
+% This is needed for subrule purposes (grr):
+fun
+  Tel [> thing' :: thing :: discharge2  {{ tex \quantTel{[[Tel]]}{[[thing']]} }}
+by
+
+fun
+  | sch | :: tau :: schemeToType  {{ tex \lfloor [[sch]] \rfloor }}
+by
+  | tau |                   === tau
+  | phase x :e sch' . sch | === phase x : |sch'| . |sch|
+  | phase a :i tau  . sch | === phase a : tau . |sch|
+
+fun
+  | sch | :: thing :: schemeToType2  {{ tex \lfloor [[sch]] \rfloor }}
+by
+
+
+fun
+  | SchTel | :: Tel :: SchTelToTel  {{ tex \lfloor [[SchTel]] \rfloor }}
+by
+  | nil |                     === nil
+  | phase x :e sch, SchTel | === phase x : |sch|, |SchTel|
+  | phase a :i tau, SchTel | === phase a : tau, |SchTel|
+
+fun
+  SchTel [> sch' :: sch :: dischargeSchTel  {{ tex \quantTel{[[SchTel]]}{[[sch']]} }}
+by
+  nil [> sch === sch
+  SchTel, phase x :e sch' [> sch === SchTel [> phase x :e sch' . sch
+  SchTel, phase a :i kap [> sch  === SchTel [> phase a :i kap . sch
+
+fun
+  exvars ( SchTel ) :: varvec :: exvars
+by
+  exvars(nil) === nil
+  exvars(SchTel, phase x :e sch) === exvars(SchTel), x
+  exvars(SchTel, phase a :i kap) === exvars(SchTel)
+
+fun
+  exvars ( SchTel ) :: vec :: exvarsvec
+by
+
+fun
+  alt ~~ alt' :: phi :: alteq
+by
+  (K Tel -> tau) ~~ (K Tel' -> tau') === (Tel <~> Tel') [> (tau ~ tau')
+
+fun
+  alt ~~ alt' :: tau :: alteq2
+by
+
+
+fun
+  alt ~~ alt' :: thing :: alteq3
+by
+
+fun
+  Gam <~> Gam' :: Tel :: teleq {{ tex [[Gam]] \,\merge\, [[Gam']] }}
+by
+  nil <~> nil === nil
+  Gam, typhase a : kap <~> Gam', typhase a' : kap' === Gam <~> Gam', typhase a : kap, typhase a' : kap', prf c : a ~ a'
+  Gam, nontyphase x : tau <~> Gam', nontyphase x' : tau' === Gam <~> Gam', nontyphase x : tau, nontyphase x' : tau'
+
+
+defns
+EvidenceTyping :: '' ::=
+
+  defn
+  phase in altphase :: ::phasein::'in_' {{ tex [[phase]] \hookrightarrow [[altphase]] }} by
+
+    -------------- :: refl
+    phase in phase
+
+    --------- :: pi_all
+    pi in all
+
+    ---------- :: prf_all
+    prf in all
+
+    --------- :: pi_dyn
+    pi in dyn
+
+  defn
+  phase notin altphase :: ::phasenotin::'' {{ tex [[phase]] \not\hookrightarrow [[altphase]] }} by
+
+  defn
+  phase cares4 altphase :: ::phasecares::'cares_'
+    {{ com checking types at phase [[phase]] may involve checking types at phase [[altphase]] }} by
+
+    ------------------ :: refl
+    phase cares4 phase
+
+    ---------------- :: all
+    phase cares4 all
+
+    phase cares4 altphase
+    -------------------------------- :: for
+    phase cares4 (phase' oo altphase)
+
+
+  defn
+  MCx |- mctx :: ::mctx::'mctx_' by
+
+    Sig |- sig
+    ----------- :: empty
+    nil |- mctx
+
+    alpha # MCx
+    MCx, FAKE Tel |- kap :all *
+    ------------------------------------ :: mvar
+    MCx, phase alpha : kap [Tel] |- mctx
+
+    alpha # MCx
+    MCx, FAKE Tel |- thing :phase kap
+    --------------------------------------------- :: def
+    MCx, phase alpha : kap := thing [Tel] |- mctx
+
+    a # MCx    ++    MCx |- |sch| :all *    ++     phase /= prf
+    ---------------------------------------------------------- :: varEx
+    MCx, phase a :e sch |- mctx
+
+    a # MCx    ++    MCx |- tau :all *    ++     phase /= prf
+    --------------------------------------------------------- :: varIm
+    MCx, phase a :i tau |- mctx
+
+    c # MCx
+    MCx |- phi :all *
+    ------------------------- :: varPrf
+    MCx, prf c :i phi |- mctx
+
+
+  defn
+  Gam |- ctx :: ::ctx::'ctx_'
+    {{ com [[Gam]] is a valid context }} by
+
+    Sig |- sig
+    ---------- :: empty
+    nil |- ctx
+
+    a # Gam    ++    Gam |- kap :all *    ++    phase /= prf
+    -------------------------------------------------------- :: ty
+    Gam, phase a : kap |- ctx
+
+    c # Gam    ++    Gam |- phi :all *
+    ---------------------------------- :: prf
+    Gam, prf c : phi |- ctx
+
+
+  defn
+  Sig |- sig :: ::sig::'sig_'
+    {{ com [[Sig]] is a valid signature }} by
+
+    ---------- :: empty
+    nil |- sig
+    
+    Sig |- sig    ++    DT # Sig
+    </ all ai : kapi // i /> |- ctx
+    ------------------------------------------------- :: tycon
+    Sig, all DT : </ all ai : kapi // i /> [> * |- sig
+
+    Sig |- sig    ++    K # Sig    ++    phase /= prf
+    </ all ai : kapi // i />, Tel |- DT </ ai // i /> :all *
+    ---------------------------------------------------------------------- :: datacon
+    Sig, phase K : </ all ai : kapi // i />, Tel [> DT </ ai // i /> |- sig
+
+    F # Sig    ++    phase /= prf
+    Sig |- sig    ++    Tel |- kap :all *    
+    ------------------------------------- :: fn
+    Sig, phase F SchTel : kap |- sig
+
+    Sig :>: phase F SchTel : kap
+    Sig |- sig    ++    Tel |- thing :phase kap
+    ------------------------------------------- :: def
+    Sig, phase F SchTel : kap = thing |- sig
+
+    Sig |- sig    ++    C # Sig    ++    nil |- phi :all *
+    ----------------------- :: axiom
+    Sig, prf C : phi |- sig
+
+
+  defn
+  FAKE MCxGam |- thing : altphase kap :: ::type_mvar::'ty_'
+    {{ tex [[MCxGam]] \vdash [[thing]] \,:^{[[altphase]]}\, [[kap]] }} by
+
+    MCx :>: phase alpha : kap [Tel]    ++    Gam |- vec : Tel    ++    phase in altphase
+    ------------------------------------------------------- :: mvar
+    Gam |- alpha [vec] :altphase [vec/Tel] kap
+
+
+  defn
+  MCxGam |- thing : altphase kap :: ::type::'ty_'
+    {{ tex [[MCxGam]] \vdash [[thing]] \,:^{[[altphase]]}\, [[kap]] }}
+    {{ com [[thing]] has type [[kap]] at phase [[altphase]] }} by
+
+    Gam |- ctx
+    Gam :>: phase a : kap
+    phase in altphase
+    ----------------------  :: var
+    Gam |- a :altphase kap
+
+    Gam |- ctx
+    Sig :>: all DT : kap
+    --------------------  :: datacon
+    Gam |- DT :all kap
+
+    Gam |- ctx
+    Sig :>: phase K : kap
+    phase in altphase
+    ----------------------  :: tycon
+    Gam |- K :altphase kap
+
+    Sig :>: phase F SchTel : kap
+    Gam |- vec : Tel oo altphase
+    phase in altphase
+    ----------------------------------- :: fn
+    Gam |- F(vec) :altphase [vec / Tel] kap
+
+    Gam |- thing :altphase phase a : kap1 . kap2
+    Gam |- thing' :phase oo altphase kap1
+    --------------------------------------- :: app
+    Gam |- thing {phase} thing' :altphase [thing'/a] kap2
+
+    Gam |- kap :all *
+    Gam, phase a : kap |- tau :all *
+    --------------------------------- :: quant
+    Gam |- phase a : kap . tau :all *
+
+    Gam |- thing :altphase kap
+    Gam |- gam :prf kap ~ kap' 
+    altphase /= prf
+    ----------------------------- :: cast
+    Gam |- thing |> gam :altphase kap'
+
+    Gam |- ctx
+    --------------- :: star
+    Gam |- * :all *
+
+    Gam |- ctx
+    --------------------------------------------------- :: eq
+    Gam |- (~) :all all a : * . all b : * . a -> b -> *
+
+    Gam, phase a : kap |- thing :nontyphase tau
+    ----------------------------------------------------------------- :: abs
+    Gam |- /\ a : phase kap . thing  :nontyphase  phase a : kap . tau
+
+    Gam |- thing :altphase upsilon    ++    altphase /= prf
+    Gam |- alt0 :altphase upsilon -> tau  ...  Gam |- altn :altphase upsilon -> tau
+    --------------------------------------------------------------------------- :: case
+    Gam |- case thing of alt0 ... altn  :altphase  tau
+
+    Gam |- sht :pi oo altphase upsilon    ++    altphase /= prf
+    Gam |- alt0 :altphase (sht : upsilon) -> tau  ...  Gam |- altn :altphase (sht : upsilon) -> tau
+    --------------------------------------------------------------------------- :: dcase
+    Gam |- dcase sht of alt0 ... altn  :altphase  tau
+
+
+
+  defn
+    FAKE MCxGam |-prf gam : phi :: ::evextra::'ev_extra_'
+      {{ tex [[MCxGam]] \vdash [[gam]] \,:^\prfphase\, [[phi]] }} by
+
+    Gam :>: prf c : phi
+    Gam |- ctx
+    ------------------- :: var
+    Gam |- c :prf phi
+
+    Gam |- gam :prf phase a : kap . phi
+    Gam |- tau :all kap    ++    phase /= prf
+    ------------------------------------------- :: app_nonprf
+    Gam |- gam {phase} tau :prf [tau/a] phi
+
+    Gam |- gam :prf prf c : phi' . phi
+    Gam |- eta :prf phi'
+    ------------------------------------- :: app_prf
+    Gam |- gam {prf} eta :prf [eta/c] phi
+
+    Gam, phase a : kap |- gam :prf tau
+    -------------------------------------------------------- :: abs
+    Gam |- /\ a : phase kap . gam  :prf  phase a : kap . tau
+
+    
+
+
+  defn
+    MCxGam |-prf gam : phi :: ::ev::'ev_'
+      {{ tex [[MCxGam]] \vdash [[gam]] \,:^\prfphase\, [[phi]] }}
+      {{ com [[gam]] has type [[phi]] at phase $\prfphase$ }} by
+
+
+    Gam |-tc telco : Tel    ++    Gam, Tel |- tau :all kap
+    ------------------------------- :: resp
+    Gam |-prf resp telco Tel tau : [lefts telco/Tel] tau ~ [rights telco/Tel] tau
+
+    Gam |- gam :prf tau tau' ~ upsilon upsilon'
+    ------------------------------------------- :: lft
+    Gam |-prf lft gam : tau ~ upsilon
+
+    Gam |- gam :prf tau tau' ~ upsilon upsilon'
+    ------------------------------------------- :: rgt
+    Gam |-prf rgt gam : tau' ~ upsilon'
+
+    Gam |- gam :prf (phase a1 : kap1 . tau1) ~ (phase a2 : kap2 . tau2)
+    ---------------------------------------------------------------- :: dom
+    Gam |-prf lft gam : kap1 ~ kap2
+
+    Gam |- gam :prf (kap1 -> tau1) ~ (kap2 -> tau2)
+    ---------------------------------------------------------------- :: cod
+    Gam |-prf rgt gam : tau1 ~ tau2
+
+    Gam |- ctx    ++    Sig :>: prf C : phi
+    ------------------- :: axiom
+    Gam |-prf C : phi
+
+    Gam |- gam :prf (tau1 : typhase a1 : kap1 . kap1') ~ (tau2 : typhase a2 : kap2 . kap2')
+    Gam |- eta :prf (upsilon1 : kap1) ~ (upsilon2 : kap2)
+    ------------------------------------------------------------------ :: app_ty
+    Gam |-prf conga typhase gam eta : (tau1 upsilon1) ~ (tau2 upsilon2)
+
+    Gam |- gam :prf (tau1 : prf c1 : phi1 . kap1) ~ (tau2 : prf c2 : phi2 . kap2)
+    Gam |- eta1 :prf phi1    ++    Gam |- eta2 :prf phi2
+    ------------------------------------------------------------------ :: app_prf
+    Gam |-prf conga prf gam (eta1, eta2) : (tau1 eta1) ~ (tau2 eta2)
+
+    Gam, typhase a1 : kap1 |- tau1 :all *    ++    Gam, typhase a2 : kap2 |- tau2 :all *    ++    Gam |- eta :prf kap1 ~ kap2
+    Gam |- gam :prf typhase a1 : kap1, typhase a2 : kap2, prf c : a1 ~ a2 [> tau1 ~ tau2
+    ------------------------------------------------------------------------------------ :: quant_ty
+    Gam |-prf cong typhase eta gam : (typhase a1 : kap1 . tau1) ~ (typhase a2 : kap2 . tau2)
+
+   Gam, prf c1 : phi1 |- tau1 :all *    ++    Gam, prf c2 : phi2 |- tau2 :all *
+   Gam |- eta :prf phi1 ~ phi2    ++    Gam |- gam :prf prf c1 : phi1, prf c2 : phi2 [> tau1 ~ tau2
+   ------------------------------------------------------------------------------------ :: quant_prf
+   Gam |-prf cong prf eta gam : (prf c1 : phi1 . tau1) ~ (prf c2 : phi2 . tau2)
+
+    Gam |- gam :prf FAKE sht ~ FAKE sht'    ++    congdcasepremisehack
+    --------------------------------- :: dcase
+    Gam |-prf (cong d_case gam </ etai // i />) : (d_case FAKE sht of </ alti // i />) ~ (d_case FAKE sht' of </ alti' // i />)
+
+    Gam |- gam :prf phi
+    Gam |- eta :prf phi ~ phi' 
+    ----------------------------- :: cast
+    Gam |- gam |> eta :prf phi'
+
+    Gam |- gam :prf (typhase a1 : kap1 . tau1) ~ (typhase a2 : kap2 . tau2)
+    Gam |- eta :prf (upsilon1 : kap1) ~ (upsilon2 : kap2)
+    ------------------------------------------------------------------ :: inst_ty
+    Gam |-prf gam @ eta : [upsilon1 / a1] tau1 ~ [upsilon2 / a2] tau2
+
+    Gam |- gam :prf (prf c1 : phi1 . tau1) ~ (prf c2 : phi2 . tau2)
+    Gam |- eta1 :prf phi1    ++    Gam |- eta2 :prf phi2
+    ----------------------------------------------------------------- :: inst_prf
+    Gam |-prf gam @(eta1, eta2) : [eta1 / c1] tau1 ~ [eta2 / c2] tau2
+
+    Gam |- gam :prf (tau1 : kap1) ~ (tau2 : kap2)
+    Gam |- eta :prf kap1 ~ upsilon
+    --------------------------------------------- :: coh
+    Gam |-prf coh gam eta : tau1 |> eta ~ tau2
+
+    Gam |- tau :all kap    ++    Gam |- tau' :all kap    ++    tau kpush---> tau'
+    ------------------------------------- :: step
+    Gam |-prf step tau : tau ~ tau'
+
+    Gam |- gam :prf (tau1 : kap1) ~ (tau2 : kap2)
+    --------------------------------------------- :: kind
+    Gam |-prf kind gam : kap1 ~ kap2
+
+
+  defn
+    FAKE MCxGam |-prf gam : phi :: ::evderivable::'ev_derived_'
+      {{ tex [[MCxGam]] \vdash [[gam]] \,:^\prfphase\, [[phi]] }}
+      {{ com derivable rules: [[gam]] has type [[phi]] at phase $\prfphase$ }} by
+
+    Gam |- tau :all kap
+    --------------------------- :: refl
+    Gam |-prf <tau> : tau ~ tau
+
+    Gam |- gam :prf (tau1 : kap1) ~ (tau2 : kap2)
+    ------------------------------------------------- :: sym
+    Gam |-prf sym gam : (tau2 : kap2) ~ (tau1 : kap1)
+
+    Gam |- gam1 :prf (tau1 : kap1) ~ (tau2 : kap2)
+    Gam |- gam2 :prf (tau2 : kap2) ~ (tau3 : kap3)
+    ----------------------------------------------------- :: trans
+    Gam |-prf gam1 ; gam2 : (tau1 : kap1) ~ (tau3 : kap3)
+
+   Gam |- eta :prf tau1 ~ tau2    ++    Gam |- gam :prf upsilon1 ~ upsilon2
+   ------------------------------------------------------------- :: quant_dyn
+   Gam |-prf cong dyn eta gam : (tau1 -> upsilon1) ~ (tau2 -> upsilon2)
+
+   Gam |- gam :prf (tau1 : kap1 -> upsilon1) ~ (tau2 : kap2 -> upsilon2)
+   Gam |- eta :prf (tau1' : kap1) ~ (tau2' : kap2)
+   --------------------------------------------------------- :: conga_dyn
+   Gam |-prf conga dyn gam eta : (tau1 tau1') ~ (tau2 tau2')
+
+   Gam |- gam :prf H </ taui // i /> ~ H </ upsiloni // i />
+   --------------------------------------------------------- :: nth
+   Gam |-prf nth i gam : taui ~ upsiloni
+
+
+  defn
+    MCxGam |- alt : altphase upsilon -> tau  :: ::alt::''
+      {{ tex [[MCxGam]] \vdash [[alt]] ~:^{[[altphase]]} [[upsilon]] \branchtypes [[tau]] }}
+      {{ com [[alt]] is a well-typed case branch }} by
+
+    Sig :>: phase K : </ all ai : kapi // i />, Tel [> DT </ ai // i /> 
+    Gam, [</ upsiloni / ai // i />] Tel |- thing  :altphase  tau
+    Gam |- tau :all *    ++    phase in altphase
+    ------------------------------------------------------------ :: alt
+    Gam |- K ([</ upsiloni / ai // i />] Tel) -> thing  :altphase  DT </ upsiloni // i /> -> tau
+
+  defn
+    Gam |- alt : altphase ( sht : upsilon ) -> tau  :: ::dalt::''
+      {{ tex [[Gam]] \vdash [[alt]] ~:^{[[altphase]]} ([[sht]] : [[upsilon]]) \branchtypes [[tau]] }}
+      {{ com [[alt]] is a well-typed dependent case branch }} by
+
+    Sig :>: phase K : </ all ai : kapi // i />, Tel [> DT </ ai // i /> 
+    Tel' = [</ upsiloni / ai // i />] Tel oo pi, prf c : FAKE sht ~ (K </ upsiloni // i /> {Tel})
+    Gam, Tel' |- thing :altphase tau    ++    Gam |- tau :all *    ++    phase in pi oo altphase
+    ------------------------------------------------------------ :: dalt
+    Gam |- K Tel' -> thing  :altphase  (sht : DT </ upsiloni // i />) -> tau
+
+
+  defn
+  MCxGam |- vec : Tel  :: ::subst::'subst_'
+    {{ tex [[MCxGam]] \vdash [[vec]] \,:\, [[Tel]] }}
+    {{ com [[vec]] is a vector in [[Tel]] }} by
+
+    Gam |- ctx
+    ------------------------ :: empty
+    :subst: Gam |- nil : nil
+
+    Gam |- vec : Tel
+    Gam |- thing :phase [vec/Tel] kap
+    ------------------------------------------ :: cons
+    Gam |- (vec, thing) : (Tel, phase a : kap)
+
+
+  defn
+  MCxGam |-tc telco : Tel  :: ::telco::'tc_'
+    {{ tex [[MCxGam]] \vdash^\mathrm{tc} [[telco]] \,:\, [[Tel]] }}
+    {{ com [[telco]] is a telescoped coercion in [[Tel]] }} by
+
+    Gam |- ctx
+    ------------------ :: nil
+    Gam |-tc nil : nil
+
+    Gam |-tc telco : Tel    ++    Gam |- gam :prf tau ~ upsilon
+    Gam |- tau     :typhase  [lefts telco / Tel] kap    ++    Gam |- upsilon :typhase  [rights telco / Tel] kap
+    -------------------------------------------------------------- :: ty
+    Gam |-tc (telco, (tau, upsilon, gam)) : (Tel, typhase a : kap)
+
+    Gam |-tc telco : Tel
+    Gam |- eta  :prf  [lefts telco / Tel] phi
+    Gam |- eta' :prf  [rights telco / Tel] phi
+    -------------------------------------------------- :: prf
+    Gam |-tc (telco, (eta, eta')) : (Tel, prf c : phi)
+
+    Gam |-tc telco : Tel
+    Gam |- e  :dyn  [lefts telco / Tel] tau
+    Gam |- e' :dyn  [rights telco / Tel] tau
+    ---------------------------------------------- :: dyn
+    Gam |-tc (telco, (e, e')) : (Tel, dyn x : tau)
+
+
+  defn
+  MCx1 |- theta : MCx0  :: ::msubst::'msubst_' {{ tex [[theta]] : [[MCx0]] \sqsubseteq [[MCx1]] }} by
+
+    ----------------------- :: empty
+    :msubst: XI |- nil : nil
+
+    MCx1 |- theta : MCx0
+    MCx1, FAKE theta @ Tel |- thing :phase theta kap
+    ------------------------------------------------------------ :: mvar
+    MCx1 |- (theta, Tel . thing / alpha) : MCx0, phase alpha : kap [Tel]
+
+    MCx1 |- theta : MCx0
+    MCx1, FAKE theta @ Tel |- thing == theta thing' :phase theta kap
+    ------------------------------------------------------ :: def
+    MCx1 |- (theta, Tel . thing / alpha) : MCx0, phase alpha : kap := thing' [Tel]
+
+    MCx1 |- theta : MCx0
+    -------------------------------------------------------------- :: varEx
+    MCx1, phase a :e theta sch, XI |- theta : MCx0, phase a :e sch
+
+    MCx1 |- theta : MCx0
+    -------------------------------------------------------------- :: varIm
+    MCx1, phase a :i theta tau, XI |- theta : MCx0, phase a :i tau
+
+
+  defn
+  MCx |- thing == thing' : altphase tau  :: ::defeq::'eq_'
+    {{ tex [[MCx]] \vdash [[thing]] \equiv [[thing']] :^{[[altphase]]} [[tau]] }} by
+
+    MCx |- thing :altphase tau
+    -------------------------------- :: refl
+    MCx |- thing == thing :altphase tau
+
+    MCx :>: phase alpha : kap := thing [Tel]    ++    phase in altphase
+    --------------------------------------------------------- :: expand
+    MCx |- alpha[vec] == [vec/Tel] thing :altphase [vec/Tel] kap
+
+
+%   defn
+%   theta == theta' : MCx0 [= MCx1  :: ::msubstequiv::'msubst_equiv_' by
+
+%     ---------------------- :: nil
+%     nil == nil : nil [= XI 
+
+%     theta == theta' : MCx0 [= MCx1
+%     ------------------------------------ :: semi
+%     theta == theta' : MCx0 ; [= MCx1 ; XI 
+
+%     theta == theta' : MCx0 [= MCx1
+%     > MCx1 | theta @ Tel |- gam :prf tau ~ tau'
+%     ------------------------------------------------------- :: ty
+%     (theta, Tel . tau / alpha) == (theta', Tel . tau' / alpha) : MCx0, typhase alpha : kap [Tel] [= MCx1
+
+% %    theta == theta' : MCx0 [= MCx1
+% %    > MCx1 | theta  @ Tel |- gam  :prf theta phi
+% %    > MCx1 | theta' @ Tel |- gam' :prf theta' phi
+% %    ------------------------------------------------------- :: prf
+% %    (theta, Tel . gam / alpha) == (theta', Tel . gam' / alpha) : MCx0, prf zeta : phi [Tel] [= MCx1 
+
+
+
+funs
+TelCo ::=
+
+fun
+  lefts telco :: vec :: lefts
+    {{ tex \overleftarrow{[[telco]]} }}
+by
+  lefts nil === nil
+  lefts telco, (tau, upsilon, gam) === lefts telco, tau
+  lefts telco, (thing, thing')     === lefts telco, thing
+
+
+fun
+  rights telco :: vec :: rights
+    {{ tex \overrightarrow{[[telco]]} }}
+by
+  rights nil === nil
+  rights telco, (tau, upsilon, gam) === rights telco, upsilon
+  rights telco, (thing, thing')     === rights telco, thing'
+
+
+fun
+  telco0 : Gam << vec : Tel  :: telco :: tcext
+  {{ tex [[telco0]] : [[Gam]] \;[[<<]]\; [[vec]] : [[Tel]] }}
+by
+
+
+fun
+  alt0 |> gam :: alt :: daltcast
+by
+  (K (Tel, prf c : FAKE sht ~ K vec) -> thing) |> gam === K (Tel, prf c' : FAKE sht' ~ K vec) -> [gam ; c' / c] thing
+
+
+
+defns
+OperationalSemantics :: '' ::=
+
+
+  defn
+  thing ---> thing'  :: ::step::'step_'
+    {{ com [[thing]] reduces to [[thing']] in one step }}
+    {{ tex [[thing]] \longrightarrow [[thing']] }} by
+
+    thing ---> thing'
+    ------------------------------- :: cx_cast
+    thing |> eta ---> thing' |> eta
+
+    thing ---> thing'
+    --------------------------------- :: cx_app
+    thing thing'' ---> thing' thing''
+
+    thing kpush---> thing'
+    ---------------------------------------------------------- :: cx_case
+    case thing of </ altj // j />  ---> case thing' of </ altj // j />
+
+    sht kpush---> sht'
+    alt0' = alt0 |> step sht ... altn' = altn |> step sht
+    ---------------------------------------------------------- :: cx_dcase
+    dcase sht of alt0...altn  ---> dcase sht' of alt0'...altn'
+
+    K Tel -> thing :<: </ alti // i />
+    --------------------------------------------------------- :: case
+    case K tyvec vec of </ alti // i />  ---> [vec/Tel] thing
+
+    K Tel -> thing :<: </ alti // i />
+    ------------------------------------------------------------ :: dcase
+    dcase K tyvec vec of </ alti // i />  ---> [(vec, < K tyvec vec >) / Tel] thing
+
+    Sig :>: phase F SchTel : kap = thing
+    ------------------------------------ :: def
+    F(vec) ---> [vec/Tel] thing
+
+    ------------------------------------------------------ :: beta
+    (/\ a :phase kap . e) {phase} thing  --->  [thing/a] e
+
+    Gam |- gam :prf (typhase a1 : kap1 . tau1) ~ (typhase a2 : kap2 . tau2)
+    gam0 = sym (lft gam)    ++    gam1 = gam @ (coh <tau> gam0)
+    ------------------------------------------------------------------------ :: tpush
+    (val |> gam) {typhase} tau  ---> val {typhase} (tau |> gam0) |> gam1
+
+    Gam |- gam :prf (prf c1 : phi1 . tau1) ~ (prf c2 : phi2 . tau2)
+    gam0 = sym (lft gam)    ++    gam1 = gam @ (eta |> gam0, eta)
+    --------------------------------------------------------------- :: cpush
+    (val |> gam) {prf} eta  --->  val {prf} (eta |> gam0) |> gam1
+
+    Gam |- gam :prf (dyn a1 : kap1 . tau1) ~ (dyn a2 : kap2 . tau2)
+    gam0 = sym (lft gam)    ++    gam1 = rgt gam
+    ----------------------------------------------------------------- :: push
+    (val |> gam) {dyn} thing  --->  val {dyn} (thing |> gam0) |> gam1
+
+    --------------------------------------------- :: coe
+    (val |> gam) |> gam' ---> val |> (gam ; gam')
+
+
+  defn
+  thing ---*> thing'  :: ::steps::'steps_'
+    {{ tex [[thing]] \longrightarrow^* [[thing']] }} by
+
+    ----------------- :: refl
+    thing ---*> thing
+
+    thing ---> thing' 
+    thing' ---*> thing''
+    -------------------- :: trans
+    thing ---*> thing'' 
+
+  defn
+  thing ---> ^ nexp thing'  :: ::stepscount::'steps_count_'
+    {{ tex [[thing]] \longrightarrow^{[[nexp]]} [[thing']] }} by
+
+  defn
+  thing ---*> thing' by gam  :: ::stepsby::'steps_by_'
+    {{ tex [[thing]] \longrightarrow^* [[thing']] ~\mathrm{by}~ [[gam]]}} by
+
+
+
+  defn
+  thing kpush ---> thing' :: ::kpushstep::'step_'
+    {{ com [[thing]] reduces to [[thing']] as the scrutinee of a case expression }}
+    {{ tex [[thing]] \xrightarrow{\mathrm{kpush} } [[thing']] }} by
+
+    Gam |- gam :prf DT </ taui // i /> ~ DT </ upsiloni // i />
+    Sig :>: phase K : </ all ai : kapi // i />, Tel [> DT </ ai // i />
+    telco = </ (taui, upsiloni, nth i gam) // i /> : </ all ai : kapi // i /> << vec : Tel
+    --------------------------------------------------------------------------- :: kpush
+    (K </ taui // i /> vec) |> gam  kpush--->  K </ upsiloni // i /> rights telco
+
+    thing ---> thing'
+    ---------------------- :: on
+    thing kpush---> thing'
+
+
+
+
+
+
+
+  defn
+  er ---> er'  :: ::erasedstep::'erased_step_'
+    {{ tex [[er]] \longrightarrow [[er']] }}
+    {{ com [[er]] reduces to [[er']] }} by
+
+    er ---> er'
+    --------------------- :: cx_app
+    er er'' ---> er' er''
+
+    er ---> er'
+    ------------------------------------------------------------ :: cx_case
+    case er of </ Ki Teli -> eri // i />  ---> case er' of </ Ki Teli -> eri // i />
+
+    ------------------------------------------------------------ :: case
+    case Kj ervec of </ Ki Teli -> eri // i />  ---> [ervec/Telj] erj
+
+    Sig :>: :ent_Sig_EntFdef: phase F SchTel : kap = e
+    --------------------------------- :: def
+    F(ervec) ---> [ervec/Tel] erase(e)
+
+    -------------------------------- :: beta
+    (\ x . er) er'  --->  [er'/x] er
+
+
+
+
+funs
+  Erase ::=
+
+fun
+  erase ( e ) :: er :: erase  {{ com erase types in [[e]] }}
+    {{ tex \lVert[[e]]\rVert }}
+by
+  erase(x)                             === x
+  erase(/\ x :phase kap . e)           === \ x . erase(e)
+  erase(e {all} tau)                   === erase(e) ERASED
+  erase(e {prf} gam)                   === erase(e) ERASED
+  erase(e {pi} sht)                    === erase(e) erase(sht)
+  erase(e {dyn} e')                    === erase(e) erase(e')
+  erase(K)                             === K
+  erase(F(vec))                        === F(eraseVec(vec : Tel))
+  erase(case e of </ Ki Teli -> ei // i />) === case erase(e) of </ Ki Teli -> erase(ei) // i />
+  erase(dcase sht of </ Ki (Teli, prf c : phi) -> ei // i />) === case erase(sht) of </ Ki Teli -> erase(ei) // i />
+  erase(e |> gam)                      === erase(e)
+
+
+fun
+  eraseVec ( vec : Tel ) :: ervec :: erasevec
+    {{ tex \lVert [[vec]] : [[Tel]] \rVert }}
+by
+  eraseVec(nil : nil) === nil
+  eraseVec(vec, tau : Tel, all a : kap) === eraseVec(vec : Tel), ERASED
+  eraseVec(vec, gam : Tel, prf c : phi) === eraseVec(vec : Tel), ERASED
+  eraseVec(vec, sht : Tel, pi  x : tau) === eraseVec(vec : Tel), erase(sht)
+  eraseVec(vec, e   : Tel, dyn x : tau) === eraseVec(vec : Tel), erase(e)
+
+
+
+defns
+NondeterministicElaboration :: '' ::=
+
+  defn
+  MCxSchGam |- thingt ->> thing : altphase sch :: ::nde::'nde_'
+    {{ tex [[MCxSchGam]] \vdash [[thingt]] \leadsto [[thing]] :^{[[altphase]]} [[sch]] }}
+    {{ com [[thingt]] can elaborate to [[thing]] with scheme [[sch]] at phase [[altphase]] \ensuremath{\in \{ \allphase, \piphase, \dynphase \} } }} by
+
+    |SchGam| |- ctx
+    SchGam :>: phase a :e sch
+    phase in altphase
+    -------------------------------  :: var
+    SchGam |- a ->> a :altphase sch
+
+    |SchGam| |- ctx
+    Sig :>: phase H : sch
+    phase in altphase
+    ------------------------------- :: con
+    SchGam |- H ->> H :altphase sch
+
+    % |SchGam| |- ctx
+    % Sig :>: all DT : sch
+    % ------------------------------- :: tycon
+    % SchGam |- DT ->> DT :all sch
+
+    % |SchGam| |- ctx
+    % Sig :>: phase K : sch
+    % phase in altphase
+    % ------------------------------- :: datacon
+    % SchGam |- K ->> K :altphase sch
+
+    Sig :>: phase F SchTel : kap    ++    phase in altphase
+    SchGam |- vect ->> vec : SchTel oo altphase
+    --------------------------------------------------------- :: fn
+    SchGam |- F(vect) ->> F(vec) :altphase [vec/SchTel] kap
+
+    SchGam |- thingt ->> thing :altphase SchTel [> sch
+    SchGam |- vect ->> vec : SchTel oo altphase
+    -------------------------------------------------------- :: spine
+    SchGam |- thingt vect ->> thing vec :altphase [vec/SchTel] sch
+
+    SchGam |- kapt ->> kap :all *
+    SchGam, all a :e kap |- taut ->> tau :all *
+    ----------------------------------------------------------- :: forallEx
+    SchGam |- forall a : kapt -> taut ->> all a : kap . tau :all *
+
+    SchGam |- taut ->> tau :all *
+    SchGam, pi x :e tau |- upsilont ->> upsilon :all *
+    ------------------------------------------------------------- :: pi
+    SchGam |- pi x : taut -> upsilont ->> pi x : tau . upsilon :all *
+
+    SchGam |- taut ->> tau :all *    ++    SchGam |- upsilont ->> upsilon :all *
+    ------------------------------------------------- :: dyn
+    SchGam |- taut -> upsilont ->> tau -> upsilon :all *
+    
+    |SchGam| |- ctx
+    ------------------------ :: star
+    SchGam |- * ->> * :all *
+
+    |SchGam| |- ctx
+    -------------------------------------------------------------------- :: eq
+    SchGam |- ( ~ ) ->> ( ~ ) :all all a :i * . all b :i * . a -> b -> *
+
+    SchGam , phase x :e tau |- t ->> e :dyn sch
+    -------------------------------------------------------- :: abs
+    SchGam |- \ x . t ->> /\ x :phase tau . e  :dyn  phase x :e tau . sch
+
+    SchGam, phase a :i tau |- t ->> e :dyn sch
+    -------------------------------------------- :: iabs
+    SchGam |- t ->> /\ a :phase tau . e  :dyn  phase a :i tau . sch
+
+    SchGam |- s ->> e :dyn sch
+    SchGam, dyn x :e sch |- t ->> e' :dyn sch'
+    ----------------------------------------------- :: let
+    SchGam |- let x = s in t ->> (\ x : |sch| . e') e :dyn sch'
+
+    SchGam |- scht ->> sch
+    SchGam |- thingt ->> thing :altphase sch
+    ------------------------------------------------- :: asc
+    SchGam |- (thingt : scht) ->> thing :altphase sch
+
+    |SchGam| |- thing :altphase tau
+    ---------------------------------- :: hole
+    SchGam |- [?] ->> thing :altphase tau
+
+    SchGam |- thingt ->> thing :altphase tau    ++    |SchGam| |- gam :prf tau ~ upsilon
+    ------------------------------------ :: equate
+    SchGam |- thingt ->> thing |> gam :altphase upsilon
+
+    SchGam |- t ->> e :dyn sch    ++    SchGam |- e : sch << e' : sch'
+    ------------------------------ :: subsume
+    SchGam |- t ->> e' :dyn sch'
+
+
+  defn
+  FAKE MCxSchGam |- thingt ->> thing : altphase sch :: ::ndecase::'nde_'
+    {{ tex [[MCxSchGam]] \vdash [[thingt]] \leadsto [[thing]] :^{[[altphase]]} [[sch]] }}
+    {{ com [[thingt]] can elaborate to [[thing]] with scheme [[sch]] at phase [[altphase]] }} by
+
+    SchGam |- thingt ->> thing :altphase DT </ upsiloni // i />    ++    SchGam |- tau :all *
+    SchGam |- altt0 ->> alt0 :altphase DT </ upsiloni // i /> -> tau  ...  SchGam |- alttn ->> altn :altphase DT </ upsiloni // i /> -> tau
+    ----------------------------------------------------------------- :: case
+    SchGam |- case thingt of altt0 ... alttn ->> case thing of alt0 ... altn :altphase tau
+
+    SchGam |- thingt ->> sht :pi oo altphase DT </ upsiloni // i />    ++    SchGam |- tau :all *
+    SchGam |- altt0 ->> alt0 :altphase (sht : DT </ upsiloni // i />) -> tau  ...  SchGam |- alttn ->> altn :altphase (sht : DT </ upsiloni // i />) -> tau
+    ----------------------------------------------------------------- :: dcase
+    SchGam |- dcase thingt of altt0 ... alttn ->> dcase sht of alt0 ... altn :altphase tau
+
+
+  defn
+  Telt : SchTel ->> SchTel'  :: ::ndeTelt::'nde_tel_'
+    {{ tex [[Telt]] \;:\; [[SchTel]] \;[[->>]]\; [[SchTel']] }} by
+
+    ----------------- :: nil
+    nil : nil ->> nil
+
+    Telt : [x/y] SchTel ->> SchTel'
+    ------------------------------------------------------------ :: ex
+    x, Telt : phase y :e sch, SchTel ->> phase x :e sch, SchTel'
+
+    Telt : SchTel ->> SchTel'
+    --------------------------------------------------------- :: im
+    Telt : phase a :i kap, SchTel ->> phase a :i kap, SchTel'
+
+    Telt : [b/a] SchTel ->> SchTel'    ++    phase /= prf
+    ------------------------------------------------------------------ :: imex
+    {a = b}, Telt : phase a :i kap, SchTel ->> phase b :e kap, SchTel'
+
+
+  defn
+  MCxSchGam |- altt ->> alt : altphase DT tyvec -> tau :: ::ndealt::'nde_'
+    {{ tex [[MCxSchGam]] \vdash [[altt]] \leadsto [[alt]] :^{[[altphase]]} [[DT]]\,[[tyvec]] \branchtypes [[tau]] }}
+    {{ com [[altt]] can elaborate to [[alt]] at phase [[altphase]] }} by
+    
+    Sig :>: phase K : </ all ai :i kapi // i />, SchTel [> DT </ ai // i />    ++    phase in altphase
+    Telt : [</ upsiloni / ai // i />] SchTel ->> SchTel'
+    SchGam, SchTel' |- thingt ->> thing :altphase tau
+    -------------------------------------------------------------------- :: alt
+    SchGam |- (K Telt -> thingt) ->> (K |SchTel'| -> thing) :altphase DT </ upsiloni // i /> -> tau
+
+
+  defn
+  MCxSchGam |- altt ->> alt : altphase ( sht : DT tyvec ) -> tau :: ::ndedalt::'nde_'
+    {{ tex [[MCxSchGam]] \vdash [[altt]] \leadsto [[alt]] :^{[[altphase]]} ([[sht]] : [[DT]]\,[[tyvec]]) \branchtypes [[tau]] }}
+    {{ com [[altt]] can elaborate to [[alt]] at phase [[altphase]] }} by
+
+    Sig :>: phase K : </ all ai :i kapi // i />, SchTel [> DT </ ai // i />    ++    phase in pi oo altphase
+    Telt : [</ upsiloni / ai // i />] SchTel oo pi ->> SchTel'
+    SchTel'' = SchTel', prf c :i FAKE sht ~ (K </ upsiloni // i /> {SchTel'})
+    SchGam, SchTel'' |- thingt ->> thing :altphase tau
+    -------------------------------------------------------------------- :: dalt
+    SchGam |- (K Telt -> thingt) ->> (K |SchTel''| -> thing) :altphase (sht : DT </ upsiloni // i />) -> tau
+
+
+  defn
+  MCxSchGam |- scht ->> sch  :: ::ndesch::'nde_sch_'
+    {{ tex [[MCxSchGam]] \vdash [[scht]] \;\leadsto\; [[sch]] }}
+    {{ com scheme [[scht]] can elaborate to [[sch]] }} by
+
+    SchGam |- taut ->> tau :all *
+    -------------------------- :: type
+    SchGam |- taut ->> tau
+
+    SchGam |- kapt ->> kap :all *    ++    SchGam, all a :e kap |- scht ->> sch
+    ---------------------------------------------------- :: forall
+    SchGam |- forall a : kapt . scht ->> all a :i kap . sch
+
+    SchGam |- kapt ->> kap :all *
+    SchGam, all a :e kap |- scht ->> sch
+    ------------------------------------------------------ :: forallEx
+    SchGam |- forall a : kapt -> scht ->> all a :e kap . sch
+
+    SchGam |- taut ->> tau :all *
+    SchGam, pi x :e tau |- scht ->> sch
+    ----------------------------------------------- :: pi
+    SchGam |- pi x : taut -> scht ->> pi x :e tau . sch
+
+    SchGam |- taut ->> tau :all *
+    SchGam, pi x :e tau |- scht ->> sch
+    ------------------------------------------------- :: piIm
+    SchGam |- pi x : taut . scht ->> pi x :i tau . sch
+
+    SchGam |- taut ->> phi :all *
+    SchGam, prf c :e phi |- scht ->> sch
+    ------------------------------------------- :: prf
+    SchGam |- taut => scht  ->> prf c :i phi . sch
+
+    SchGam |- scht' ->> sch'    ++    SchGam |- scht ->> sch
+    ---------------------------------------------- :: dyn
+    SchGam |- scht' -> scht  ->>  dyn x :e sch' . sch
+
+
+  defn
+  MCxSchGam |- vect ->> vec : SchTel  :: ::ndevec::'nde_'
+    {{ tex [[MCxSchGam]] \vdash [[vect]] \leadsto [[vec]] : [[SchTel]] }}
+    {{ com vector [[vect]] can elaborate to [[vec]] in telescope [[SchTel]] }} by
+
+    ------------------------ :: nil
+    SchGam |- nil ->> nil : nil
+
+    SchGam |- thingt ->> thing :phase sch    ++    SchGam |- vect ->> vec : [thing/x] SchTel
+    ----------------------------------------------------------- :: ex
+    SchGam |- thingt, vect ->> thing, vec : phase x :e sch, SchTel
+
+    SchGam |- thingt ->> thing :phase kap
+    SchGam |- vect ->> vec : [thing/a] SchTel
+    ------------------------------------------------------------ :: imex
+    SchGam |- {a = thingt}, vect ->> thing, vec : phase a :i kap, SchTel
+
+    |SchGam| |- thing :phase kap
+    SchGam |- vect ->> vec : [thing/a] SchTel
+    --------------------------------------------------- :: im
+    SchGam |- vect ->> thing, vec : phase a :i kap, SchTel
+
+
+  defn
+  MCxSchGam |- e : sch << e' : sch'  :: ::ndesubsumption::'nde_ssmp_'
+    {{ tex [[MCxSchGam]] \vdash [[e]] : [[sch]] \prec [[e']] : [[sch']] }}
+    {{ com scheme [[sch]] is subsumed by [[sch']], converting [[e]] to [[e']]  }} by
+
+    |SchGam| |- e :dyn |sch|
+    ---------------------------- :: refl
+    SchGam |- e : sch << e : sch
+
+    |SchGam| |- gam :prf tau ~ upsilon
+    --------------------------------------- :: cast
+    SchGam |- e : tau << e |> gam : upsilon
+
+    SchGam, dyn y :e sch0' |- y : sch0' << e' : sch0    ++    SchGam, dyn y :e sch0' |- e e' : sch1 << e'' : sch1'
+    -------------------------------------------------------------------- :: dyn
+    SchGam |- e : dyn x :e sch0 . sch1  <<  /\ y :dyn |sch0'| . e'' : dyn y :e sch0' . sch1'
+
+    |SchGam| |- gam :prf upsilon ~ tau    ++    SchGam, typhase b :e upsilon |- e (b |> gam) : [b |> gam/a] sch << e' : sch'
+    ---------------------------------------------------------------------------- :: typhase
+    SchGam |- e : typhase a :e tau . sch << /\ b :typhase upsilon . e' : typhase b :e upsilon . sch'
+
+    |SchGam| |- thing :phase tau
+    SchGam |- e thing : [thing/a] sch << e' : sch'
+    ----------------------------------------------- :: less
+    SchGam |- e : phase a :i tau . sch << e' : sch'
+
+    SchGam, phase a :i tau |- e : sch << e' : sch'
+    ------------------------------------------------------------- :: more
+    SchGam |- e : sch << /\ a :phase tau . e' : phase a :i tau . sch'
+
+
+defns
+Unification :: '' ::=
+
+  defn 
+  MCx0 |- tau == upsilon ~> gam -| MCx1  :: ::unify::'unify_' 
+    {{ tex [[MCx0]] \vdash [[tau]] \sim [[upsilon]] \leadsto [[gam]] \dashv [[MCx1]] }} by
+
+    MCx0, prf zeta : tau ~ upsilon [nil] -*>> MCx1 
+    -------------------------------------------------------------------------- :: go
+    MCx0 |- tau == upsilon ~> zeta -| MCx1
+
+
+  defn
+  MCx0 ->> MCx1   :: ::unifystep::'unify_' by
+
+  defn
+  MCx0 -*>> MCx1   :: ::unifysteps::'unify_steps_' by
+
+    ------------ :: refl
+    MCx -*>> MCx
+
+    MCx0 ->> MCx1
+    MCx1 -*>> MCx2
+    -------------- :: trans
+    MCx0 -*>> MCx2
+
+
+funs
+LiftParams ::=
+
+  fun liftParams Tel XI' :: XI :: liftParams
+    {{ tex [[Tel]] \nearrow [[XI']] }} by
+    liftParams Tel nil === nil
+    liftParams Tel (phase alpha : kap [Gam], XI) === phase alpha : kap [Tel, Gam], liftParams Tel XI
+
+  fun liftParams Tel XI' :: MCx :: liftParamsMCx
+    {{ tex [[Tel]] \nearrow [[XI']] }} by
+
+
+defns
+Elaboration :: '' ::=
+
+  defn 
+  MCx0 |-sch thingt ~> altphase thing : sch -| MCx1  :: ::infersch::'infer_'
+    {{ tex [[MCx0]] \vdash^{[[altphase]]} [[thingt]] \leadsto^\mathrm{sch} [[thing]] : [[sch]] \dashv [[MCx1]] }}
+    {{ com [[thingt]] elaborates to [[thing]] with assigned scheme [[sch]] }} by
+
+    MCx0 :>: phase x :e sch    ++    phase in altphase
+    -------------------------------------------------- :: var
+    MCx0 |-sch x ~>altphase x : sch -| MCx1
+
+    Sig :>: phase H : sch    ++    phase in altphase
+    ----------------------------------------------- :: con
+    MCx0 |-sch H ~>altphase H : sch -| MCx1
+
+    MCx0 |- scht ~> sch -| MCx1
+    MCx1 |- thingt : sch ~>altphase thing -| MCx2
+    --------------------------------------------------------- :: asc
+    MCx0 |-sch (thingt : scht) ~>altphase thing : sch -| MCx2
+
+    MCx0 |- thingt ~>altphase thing : tau -| MCx1
+    ------------------------------------------------ :: ty 
+    MCx0 |-sch thingt ~>altphase thing : tau -| MCx1
+
+
+  defn 
+  MCx0 |- thingt ~> altphase thing : tau -| MCx1  :: ::infer::'infer_'
+    {{ tex [[MCx0]] \vdash^{[[altphase]]} [[thingt]] \leadsto [[thing]] : [[tau]] \dashv [[MCx1]] }}
+    {{ com [[thingt]] elaborates to [[thing]] with inferred type [[tau]] }} by
+
+    MCx0 |-sch thingt ~>altphase thing : sch -| MCx1
+    MCx1 |- (thing : sch) vect ~>altphase thing' : tau -| MCx2
+    ---------------------------------------------------------- :: spine
+    MCx0 |- thingt vect ~>altphase thing' : tau -| MCx2
+
+    Sig :>: phase F SchTel : kap    ++    phase in altphase
+    MCx0 |- vect : SchTel oo altphase ~> vec -| MCx1
+    ------------------------------------------------------------ :: fn
+    MCx0 |- F(vect) ~>altphase F(vec) : [vec/SchTel] kap -| MCx2
+
+    MCx0 |- kapt : * ~>all kap -| MCx1    ++    MCx1, all a :e kap |- taut : * ~>all tau -| MCx2, all a :e kap, XI
+    ------------------------------------------------------------ :: forallEx
+    MCx0 |- forall a : kapt -> taut  ~>all  all a : kap . tau : * -| MCx2, liftParams (all a : kap) XI
+
+    MCx0 |- taut : * ~>all tau -| MCx1    ++    MCx1, pi x :e tau |- upsilont : * ~>all upsilon -| MCx2, pi x :e tau, XI
+    ------------------------------------------------------------ :: pi
+    MCx0 |- pi x : taut -> upsilont  ~>all  pi x : tau . upsilon : * -| MCx2, liftParams (pi x : tau) XI
+
+    MCx0 |- taut : * ~>all tau -| MCx1    ++    MCx1 |- upsilont : * ~>all upsilon -| MCx2
+    ----------------------------------------------------------- :: dyn
+    MCx0 |- taut -> upsilont  ~>all  tau -> upsilon : * -| MCx2
+
+    MCx0, all alpha : * [nil], dyn x :e alpha |- t ~>dyn e : tau -| MCx1, dyn x :e alpha, XI
+    ------------------------------------------------------------ :: lam
+    MCx0  |- \ x . t  ~>dyn (\ x : alpha . e) : (alpha -> tau) -| MCx1, XI
+
+    MCx0 |-sch s ~>dyn e : sch -| MCx1  ++    MCx1, dyn x :e sch |- t ~>dyn e' : tau -| MCx2, dyn x :e sch, XI
+    ------------------------------------------------------------ :: let
+    MCx0 |- (let x = s in t) ~>dyn (\ x : |sch| . e') e : tau -| MCx2, XI
+
+    ------------------------------------------------------------ :: hole
+    MCx0 |- [?] ~>altphase beta : alpha -| MCx0, all alpha : * [nil], altphase beta : alpha [nil]
+
+
+  defn 
+  MCx0 |- thingt : sch ~> altphase thing -| MCx1  :: ::check::'check_'
+    {{ tex [[MCx0]] \vdash^{[[altphase]]} [[thingt]] : [[sch]] \leadsto [[thing]] \dashv [[MCx1]] }} 
+    {{ com checking [[thingt]] at scheme [[sch]] and phase [[altphase]] delivers [[thing]] }} by
+
+    MCx0, phase a :i kap |- t : sch ~>dyn e -| MCx1, phase a :i kap, XI
+    ------------------------------------------------------------ :: ilam
+    MCx0 |- t : phase a :i kap . sch ~>dyn /\ a :phase kap . e -| MCx1, liftParams (phase a : kap) XI
+
+    MCx0, phase x :e sch' |- t : sch ~>dyn e -| MCx1, phase x :e sch', XI
+    ------------------------------------------------------------ :: lam
+    MCx0 |- \ x . t : phase x :e sch' . sch ~>dyn (/\ x :phase |sch'| . e) -| MCx1, liftParams (phase x : sch') XI
+
+    MCx0 |-sch s ~>dyn e : sch -| MCx1    ++    MCx1, dyn x :e sch |- t : sch' ~>dyn e' -| MCx2, dyn x :e sch, XI
+    ------------------------------------------------------------ :: let
+    MCx0 |- (let x = s in t) : sch' ~>dyn (\ x : |sch| . e') e -| MCx2, XI
+
+    ------------------------------------------------------------ :: hole
+    MCx0 |- [?] : tau ~>altphase beta -| MCx0, altphase beta : tau [nil]
+
+    MCx0 |-sch t ~>dyn e : sch -| MCx1
+    MCx1 |- e : sch << sch' ~> e' -| MCx2
+    ------------------------------------- :: subsume
+    MCx0 |- t : sch' ~>dyn e' -| MCx2
+
+    MCx0 |- thingt ~>typhase thing : tau -| MCx1    ++    MCx1 |- tau == upsilon ~> gam -| MCx2
+    ------------------------------------------------------- :: equate
+    MCx0 |- thingt : upsilon ~>typhase thing |> gam -| MCx2
+
+  defn 
+  FAKE MCx0 |- thingt ~> altphase thing : tau -| MCx1  :: ::infercase::'infer_'
+    {{ tex [[MCx0]] \vdash^{[[altphase]]} [[thingt]] \leadsto [[thing]] : [[tau]] \dashv [[MCx1]] }}
+    {{ com [[thingt]] elaborates to [[thing]] with inferred type [[tau]] }} by
+
+    MCx0, all beta : * [nil] |- d_case thingt of altt0...alttn : beta ~>altphase thing -| MCx1
+    ------------------------------------------------------------ :: dcase
+    MCx0 |- d_case thingt of altt0...alttn ~>altphase thing : beta -| MCx1
+
+
+  defn 
+  FAKE MCx0 |- thingt : sch ~> altphase thing -| MCx1  :: ::checkcase::'check_'
+    {{ tex [[MCx0]] \vdash^{[[altphase]]} [[thingt]] : [[sch]] \leadsto [[thing]] \dashv [[MCx1]] }}
+    {{ com checking [[thingt]] at scheme [[sch]] and phase [[altphase]] delivers [[thing]] }} by
+
+    MCx0 |- thingt ~>altphase thing : upsilon -| MCx1    ++    MCx1, </ all alphai : kapi [nil] // i /> |- upsilon == DT </ alphai // i /> ~> gam -| MCx2
+    > MCx2 |-altphase altt0 : DT </ alphai // i /> -> tau ~> alt0  ;  ...  ;  alttn : DT </ alphai // i /> -> tau ~> altn -| MCx3
+    ------------------------------------------------------------ :: case
+    MCx0 |- case thingt of altt0...alttn : tau ~>altphase case thing |> gam of alt0...altn -| MCx3
+
+    MCx0 |- thingt ~>pi oo altphase sht : upsilon -| MCx1    ++    MCx1, </ all alphai : kapi [nil] // i /> |- upsilon == DT </ alphai // i /> ~> gam -| MCx2
+    > MCx2 |-altphase altt0 : (sht |> gam : DT </ alphai // i />) -> tau ~> alt0  ;  ...  ;  alttn : (sht |> gam : DT </ alphai // i />) -> tau ~> altn -| MCx3
+    ------------------------------------------------------------ :: dcase
+    MCx0 |- dcase thingt of altt0...alttn : tau ~>altphase dcase sht |> gam of alt0...altn -| MCx3
+
+
+ defn
+    MCx0 |- altt : upsilon -> tau ~> altphase alt -| MCx1   :: ::checkalt::''
+      {{ tex [[MCx0]] \vdash^{[[altphase]]} [[altt]] : [[upsilon]] \branchtypes [[tau]] \leadsto [[alt]] \dashv [[MCx1]] }}
+      {{ com case branch [[altt]] elaborates to [[alt]] }} by
+
+    Sig :>: phase K : </ all ai :i kapi // i />, SchTel [> DT </ ai // i />    ++    phase in altphase
+    Telt : [</ upsiloni/ai // i />] SchTel ->> SchTel'
+    MCx0, FAKE SchTel' |- thingt : tau ~>altphase thing -| MCx1, FAKE SchTel', XI
+    ------------------------------------------------------------ :: check_alt
+    MCx0 |- K Telt -> thingt : DT </ upsiloni // i /> -> tau ~>altphase K Tel -> thing -| MCx1, liftParams Tel XI
+
+
+  defn
+    MCx0 |- altt : ( sht : upsilon ) -> tau ~> altphase alt -| MCx1   :: ::checkdalt::''
+      {{ tex [[MCx0]] \vdash^{[[altphase]]} [[altt]] : ([[sht]] : [[upsilon]]) \branchtypes [[tau]] \leadsto [[alt]] \dashv [[MCx1]] }}
+      {{ com dependent case branch [[altt]] elaborates to [[alt]] }} by
+
+    Sig :>: phase K : </ all ai :i kapi // i />, SchTel [> DT </ ai // i />    ++    phase in pi oo altphase
+    Telt : [</ upsiloni/ai // i />] SchTel oo pi ->> SchTel'
+    SchTel'' = SchTel', prf c :i FAKE sht ~ K </ upsiloni // i /> {SchTel'}
+    MCx0, FAKE SchTel'' |- thingt : tau ~>altphase thing -| MCx1, FAKE SchTel'', XI
+    ------------------------------------------------------------ :: check_dalt
+    MCx0 |- K Telt -> thingt : (sht : DT </ upsiloni // i />) -> tau ~>altphase K Tel' -> thing -| MCx1, liftParams Tel' XI
+
+
+
+  defn
+    MCx0 |- scht ~> sch -| MCx1   :: ::elabsch::'elab_sch_'
+    {{ com scheme [[scht]] elaborates to [[sch]] }} by
+
+    MCx0 |- taut : * ~>all tau -| MCx1
+    ---------------------------------- :: type
+    MCx0 |- taut ~> tau -| MCx1
+
+    MCx0 |- kapt : * ~>all kap -| MCx1    ++    MCx1, all a :e kap |- scht ~> sch -| MCx1, all a :e kap, XI
+    ------------------------------------------------------------ :: forall
+    MCx0 |- forall a : kapt . scht ~> all a :i kap . sch -| MCx1, liftParams (all a : kap) XI
+
+    MCx0 |- kapt : * ~>all kap -| MCx1    ++    MCx1, all a :e kap |- scht ~> sch -| MCx1, all a :e kap, XI
+    ------------------------------------------------------------ :: forallEx
+    MCx0 |- forall a : kapt -> scht ~> all a :e kap . sch -| MCx1, liftParams (all a : kap) XI
+
+    MCx0 |- taut : * ~>all tau -| MCx1    ++    MCx1, pi x :e tau |- scht ~> sch -| MCx1, pi x :e tau, XI
+    ------------------------------------------------------------ :: pi
+    MCx0 |- pi x : taut -> scht ~> pi x :e tau . sch -| MCx1, liftParams (pi x : tau) XI
+
+    MCx0 |- taut : * ~>all tau -| MCx1    ++    MCx1, pi x :e tau |- scht ~> sch -| MCx1, pi x :e tau, XI
+    ------------------------------------------------------------ :: piIm
+    MCx0 |- pi x : taut . scht ~> pi x :i tau . sch -| MCx1, liftParams (pi x : tau) XI
+
+    MCx0 |- taut : * ~>all phi -| MCx1    ++    MCx1, all c :e phi |- scht ~> sch -| MCx1, all c :e phi, XI
+    ------------------------------------------------------------ :: prf
+    MCx0 |- taut => scht ~> prf c :i phi . sch -| MCx1, liftParams (prf c : phi) XI
+
+    MCx0 |- scht' ~> sch' -| MCx1    ++    MCx1 |- scht ~> sch -| MCx1
+    ------------------------------------------------------------ :: dyn
+    MCx0 |- scht' -> scht ~> dyn x :e sch' . sch -| MCx1
+
+
+  defn 
+  MCx0 |- vect : SchTel ~> vec -| MCx1  :: ::checkvec::'check_vec_'
+    {{ tex [[MCx0]] \vdash [[vect]] : [[SchTel]] \leadsto [[vec]] \dashv [[MCx1]] }}
+    {{ com vector [[vect]] in telescope [[SchTel]] elaborates to [[vec]] }} by
+
+    ------------------------------ :: nil
+    MCx |- nil : nil ~> nil -| MCx
+
+    MCx0 |- thingt : sch ~>phase thing -| MCx1
+    MCx1 |- vect : [thing/a] SchTel ~> vec -| MCx2
+    ------------------------------------------------------------ :: ex
+    MCx0 |- thingt, vect : phase a :e sch, SchTel ~> thing, vec -| MCx2
+
+    MCx0 |- thingt : kap ~>phase thing -| MCx1
+    MCx1 |- vect : [thing/a] SchTel ~> vec -| MCx2
+    ------------------------------------------------------------ :: im
+    MCx0 |- {a = thingt}, vect : phase a :i kap, SchTel ~> thing, vec -| MCx2
+
+    MCx0, phase alpha : kap [nil] |- vect : [alpha/a] SchTel ~>  vec -| MCx1
+    ------------------------------------------------------------ :: imex
+    MCx0 |- vect : phase a :i kap, SchTel ~> alpha, vec -| MCx1
+
+
+  defn 
+  MCx0 |- ( thing : sch ) vect ~> altphase thing' : tau -| MCx1  :: ::checkspine::'check_spine_'
+    {{ tex [[MCx0]] \vdash^{[[altphase]]} ([[thing]] : [[sch]])\, [[vect]] \leadsto [[thing']] : [[tau]] \dashv [[MCx1]] }}
+    {{ com applying [[thing]] : [[sch]] to [[vect]] results in [[thing']] : [[tau]] }} by
+
+    ------------------------------------------------ :: nil
+    MCx |- (thing : sch) nil ~>altphase thing : |sch| -| MCx
+
+    MCx0 |- thingt' : sch' ~>phase oo altphase thing' -| MCx1
+    MCx1 |- (thing thing' : [thing'/a] sch) vect ~>altphase thing'' : tau -| MCx2
+    ------------------------------------------------------------ :: ex
+    MCx0 |- (thing : phase a :e sch' . sch) (thingt', vect) ~>altphase thing'' : tau -| MCx2
+
+    MCx0 |- thingt' : kap ~>phase oo altphase thing' -| MCx1
+    MCx1 |- (thing thing' : [thing'/a] sch) vect ~>altphase thing'' : tau -| MCx2
+    ------------------------------------------------------------ :: im
+    MCx0 |- (thing : phase a :i kap . sch) ({a = thingt'}, vect) ~>altphase thing'' : tau -| MCx2
+
+    MCx0, phase alpha : kap [nil] |- (thing alpha : [alpha/a] sch) vect ~>altphase thing' : tau -| MCx1
+    ------------------------------------------------------------ :: imex
+    MCx0 |- (thing : phase a :i kap . sch) vect ~>altphase thing' : tau -| MCx1
+
+
+    MCx0, all alpha : * [nil], all beta : * [nil] |- upsilon == (alpha -> beta) ~> gam -| MCx1
+    MCx1 |- (thing |> gam : alpha -> beta) vect ~>altphase thing' : tau -| MCx2
+    ------------------------------------------------------------------- :: unif
+    MCx0 |- (thing : upsilon) vect ~>altphase thing' : tau -| MCx2
+
+
+   
+  defn
+  MCx0 |- e : sch << sch' ~> e' -| MCx1  :: ::subsumption::'subsump_'
+    {{ tex [[MCx0]] \vdash [[e]] : [[sch]] \prec [[sch']] \leadsto [[e']] \dashv [[MCx1]] }}
+    {{ com [[sch]] is subsumed by [[sch']], converting [[e]] to [[e']] }} by
+
+    MCx |- e :dyn |sch|
+    ---------------------------------- :: refl
+    MCx |- e : sch << sch ~> e -| MCx1
+
+    MCx0 |- tau == upsilon ~> gam -| MCx1
+    ---------------------------------------------- :: eq
+    MCx0 |- e : tau << upsilon ~> e |> gam -| MCx1
+
+    MCx0, dyn y :e sch0' |- y : sch0' << sch0 ~> e' -| MCx1
+    MCx1 |- e e' : sch1 << sch1' ~> e'' -| MCx2, dyn y :e sch0', XI
+    ------------------------------------------------------------ :: dyn
+    MCx0 |- e : dyn x :e sch0 . sch1 << dyn y :e sch0' . sch1' ~> \ y : |sch0'| . e'' -| MCx2, XI
+
+    MCx0 |-upsilon == tau ~> gam -| MCx1
+    MCx1, typhase b :e upsilon |- e (b |> gam) : [b |> gam/a] sch << sch' ~> e' -| MCx2, typhase b :e upsilon, XI
+    ------------------------------------------------------------ :: typhase
+    MCx0 |- e : typhase a :e tau . sch << typhase b :e upsilon . sch' ~> /\ b :typhase upsilon . e' -| MCx2, liftParams (typhase b : upsilon) XI
+
+    MCx0, phase a :i kap |- e : sch << sch' ~> e' -| MCx1, phase a :i kap, XI
+    ------------------------------------------------------------ :: more
+    MCx0 |- e : sch << phase a :i kap . sch' ~> /\ a :phase kap . e' -| MCx1, liftParams (phase a : kap) XI
+
+    MCx0, phase alpha : kap [nil] |- e alpha : [alpha / a] sch << sch' ~> e' -| MCx1
+    ------------------------------------------------------------ :: less
+    MCx0 |- e : phase a :i kap . sch << sch' ~> e' -| MCx1
+

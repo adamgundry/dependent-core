@@ -1,0 +1,128 @@
+\documentclass{amgthesis}
+
+% \renewcommand{\NotForPublication}[1]{}
+
+\ottsetup{milner}
+\ottsetup{units}
+\ottsetup{miller}
+\ottsetup{inch}
+
+\title{Type Inference, Haskell \\[1em] and Dependent Types}
+\author{Adam Michael Gundry}
+\date{\today}
+
+% \excludecomment{frontmatter}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\makeatletter
+\begin{titlepage}
+\begin{center} \large
+\vspace*{2em}
+University of Strathclyde
+
+\vspace*{1em}
+Department of Computer and Information Sciences
+
+\vspace*{10em}
+{\Huge \@title}
+
+\vspace*{4em}
+{\LARGE \@author}
+
+\vfill
+% A thesis presented in fulfilment of the requirements \\ for the degree of
+Doctor of Philosophy
+
+\vspace*{2em}
+2013
+\end{center}
+\end{titlepage}
+\makeatother
+
+\vspace*{\fill}
+This thesis is the result of the author's original research. It has
+been composed by the author and has not been previously submitted for
+examination which has led to the award of a degree.
+
+The copyright of this thesis belongs to the author under the terms of
+the United Kingdom Copyright Acts as qualified by University of
+Strathclyde Regulation 3.50.  Due acknowledgement must always be made
+of the use of any material contained in, or derived from, this
+thesis.
+
+\vspace*{4em}
+Signed:
+
+\vspace*{4em}
+Date:
+\vspace*{\fill}
+
+
+\include{acks}
+
+\include{epigraph}
+
+\tableofcontents
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+
+\include{abstract}
+
+\end{frontmatter}
+
+
+\part{Foundations of type inference}
+
+\include{introduction}
+
+\include{milner}
+
+\include{units}
+
+\include{miller}
+
+\part{Haskell with dependent types}
+
+\include{inch}
+
+\include{evidence}
+
+\include{elaboration}
+
+\include{applications}
+
+\include{conclusion}
+
+
+\appendix
+
+\include{appendix-milner}
+
+\include{appendix-units}
+
+\include{appendix-miller}
+
+\include{appendix-proofs}
+
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{\bibname}
+\bibliographystyle{plainnat}
+\bibliography{thesis}
+
+
+%% \clearpage
+%% \phantomsection
+%% \addcontentsline{toc}{chapter}{Index}
+%% \printindex
+
+\include{colophon}
+
+\end{document}

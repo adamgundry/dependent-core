@@ -1,0 +1,2481 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+
+\newcommand{\congdcasepremisehack}{ \Gamma  \vdash  \eta_{{\mathrm{0}}}  \,:^{  \prfphase  }\,  \branch_{{\mathrm{0}}}  \approx  \branch'_{{\mathrm{0}}}  \;\dots\;  \Gamma  \vdash  \eta_{\inchmv{n}}  \,:^{  \prfphase  }\,  \branch_{\inchmv{n}}  \approx  \branch'_{\inchmv{n}} }
+
+
+\renewcommand{\SchTel}{\Delta}
+
+\chapter{A language of \evidence}
+\label{chap:evidence}
+
+In this chapter, I describe the \evidence\ language, suitable as an
+intermediate language for a Haskell compiler.  The next chapter will
+describe how to elaborate \inch\ terms into \evidence\ terms.  The
+language presented here is based on \SystemFC, the core language of
+GHC\footnote{\SystemFC\ has developed over time; the main versions are
+  discussed in Subsection~\ref{subsec:evidence:related-work}.}, with
+modifications inspired by dependent type theory to support the new
+features of \inch\ and make the presentation uniform.
+
+One reason for compiling via an intermediate language, rather than
+directly to a low-level language, is to ensure correctness.  It is
+analogous to the use of an easily checked kernel type theory in a
+proof assistant such as \Coq.  Typechecking intermediate language code
+is straightforward, as expressions encode their own typing
+derivations, and everything is fully explicit.  Terms can be checked
+after elaboration and during optimisation, leading to early detection
+of compiler bugs.
+
+A key inspiration for this chapter is the work of
+\citet*{weirich2012:down-with-kinds}.  Like them, I adopt the
+dangerous-sounding rule $\inchsym{*} : \inchsym{*}$, so the kind of types
+classifies itself.  To a dependent type theorist, this instantly
+suggests paradox,\footnote{The 1971 type theory of
+  \citet{martin-loef1975:itt-predicative, martin-loef1998:itt} was
+  inconsistent for this reason.}  but the system will permit general
+recursion at the type level in any case, so the potential paradox is
+irrelevant.  There is no hope of proving strong normalisation in
+general, but the usual subject reduction and progress properties are
+maintained.  The system does include a logic of equality, and this
+must be kept consistent, which can be achieved by keeping it weak.
+Coercions encode the exact amount of computation to be done, so there
+is no risk that typechecking an evidence term will fail to terminate.
+Moreover, \quo{the point of writing a proof in a strongly normalizing
+  calculus is that you don't need to normalize it}.\footnote{A saying
+  of Randy Pollack, quoted by \citet{altenkirch2005}.}  There is no
+need to compute coercions, whereas if coercions could be bogus, they
+would need to be normalised before being relied upon to coerce values.
+
+The main feature that the \evidence\ language adds to previous
+versions of \SystemFC\ is $\Pi$-types, allowing types to depend on a
+limited fragment of \scare{shared} runtime expressions.  To enable a
+compact presentation of the system, I abstract over the possible
+\scare{phases} of quantification and typing judgments, and write a
+single set of typing rules covering both types and terms.  This
+highlights the common structure and avoids repetition.  For example, a
+single application rule replaces a multitude of rules for applying one
+sort of expression to another.
+
+Moreover, a single syntax and type system for type and term-level
+constructs allows them to have a common operational semantics, in the
+usual style of dependent type theory.  This is a fundamental
+difference in perspective from \SystemFC.  It leads to the replacement
+of type families (that are axiomatically defined and lacking
+operational behaviour) with honest-to-goodness case analysis.
+Type-level functions are then mere recursive definitions.  There is no
+$\lambda$-abstraction at the type level, and type-level functions must
+be saturated (fully applied), so the language of types is essentially
+first-order and elaboration is as simple as possible.
+
+Unlike type families, type-level functions as I define them do not
+support case analysis on types or the open world assumption.  The two
+are not necessarily mutually exclusive.  One could certainly imagine a
+system in which type families and true type-level (or shared type- and
+term-level) functions are both available.
+
+In Subsection~\longref{subsec:inch:dependent-functions}, I gave the
+example of the \ensuremath{\Varid{replicate}} function: 
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{replicate}\mathbin{::}\Pi \;(\variable{n}\mathbin{::}\mathbb{N} )\to \variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{replicate}\;\mathsf{Zero}\;{}\<[22]%
+\>[22]{}\anonymous \mathrel{=}\mathsf{Nil}{}\<[E]%
+\\
+\>[3]{}\Varid{replicate}\;(\mathsf{Suc}\;\variable{n})\;{}\<[22]%
+\>[22]{}\variable{x}\mathrel{=}\mathsf{Cons}\;\variable{x}\;(\Varid{replicate}\;\variable{n}\;\variable{x}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+This uses its natural number argument both statically (as it occurs in
+the type) and dynamically (for pattern-matching at runtime).  It can
+be seen as a single shared function that makes sense at the type level
+and the term level.
+
+For comparison, here is the same thing implemented using a type family
+and term-level singletons, the alternative to $\Pi$-types discussed in
+Subsection~\ref{subsec:inch:dependent-functions}.\footnote{The
+  \ensuremath{\mathsf{Replicate}} type family is rejected by GHC 7.6, because it involves
+  a promoted GADT.  It is forbidden by the system of
+  \citet{weirich2012:down-with-kinds}, which does not permit the
+  result kind of a type family to depend on its arguments, but this
+  may not be a fundamental restriction.}
+
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{30}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{33}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{36}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathkw{family}\;\mathsf{Replicate}\;(\variable{n}\mathbin{::}\mathbb{N} )\;(\variable{x}\mathbin{::}\variable{a})\mathbin{::}\mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathkw{instance}\;\mathsf{Replicate}\;\mathsf{Zero}\;{}\<[36]%
+\>[36]{}\anonymous \mathrel{=}\mathsf{Nil}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathkw{instance}\;\mathsf{Replicate}\;(\mathsf{Suc}\;\variable{n})\;{}\<[36]%
+\>[36]{}\variable{x}\mathrel{=}\mathsf{Cons}\;\variable{x}\;(\mathsf{Replicate}\;\variable{n}\;\variable{x}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{replicateSing}\mathbin{::}\mathsf{SingNat}\;\variable{n}\to \variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{replicateSing}\;\mathsf{SingZero}\;{}\<[30]%
+\>[30]{}\anonymous {}\<[33]%
+\>[33]{}\mathrel{=}\mathsf{Nil}{}\<[E]%
+\\
+\>[3]{}\Varid{replicateSing}\;(\mathsf{SingSuc}\;\variable{n})\;{}\<[30]%
+\>[30]{}\variable{x}{}\<[33]%
+\>[33]{}\mathrel{=}\mathsf{Cons}\;\variable{x}\;(\Varid{replicateSing}\;\variable{n}\;\variable{x}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The type family version can be defined directly on the kind of natural
+numbers, but the term-level version must use a singleton copy to
+pattern-match at runtime.  The connection between the term and
+type-level functions has been lost.
+
+In the sequel, I introduce the syntax of the \evidence\ language
+(\ref{sec:evidence:syntax}), discuss the key role that phase
+distinctions play (\ref{sec:evidence:phase}) and give the type system
+for the language (\ref{sec:evidence:type-system}).  I then define its
+operational semantics and prove subject reduction
+(\ref{sec:evidence:operational-semantics}).  Proving progress takes a
+little more work (\ref{sec:evidence:consistency}).  Finally, I define
+a runtime erasure operation that removes types and coercions
+(\ref{sec:evidence:erasure}) and conclude with a discussion of
+possible extensions, related systems and future work
+(\ref{sec:evidence:discussion}).
+
+
+\section{Syntax}
+\label{sec:evidence:syntax}
+
+In this section, I present the syntax for the \evidence\ language.  It
+may be worth skipping quickly through this on first reading, and
+returning to clarify details of the syntax.
+Figure~\ref{fig:evidence:fortran} shows the naming conventions in use
+in this chapter.
+
+Figure \ref{fig:evidence:grammar-contexts} gives the syntax of
+signatures and contexts.  The signature $\Sigma$ contains global
+top-level symbols that may appear in expressions, including type
+constructors $\typeCon{D}$, data constructors $\dataCon{K}$, functions $f$
+and axioms $\inchmv{C}$.  The context or telescope $\Gamma$, $\Delta$
+contains variables bound locally.  Contexts will later be generalised
+to metacontexts $\Theta$, which include metavariables for use in
+elaboration (discussed in Chapter~\ref{chap:elaboration}).
+
+The common syntax of expressions is shown in
+Figure~\ref{fig:evidence:grammar-things}.  Unifying the syntax avoids
+redundancy, as there are unique forms for abstraction, application and
+quantification, and it simplifies the operational semantics.  In
+Section~\ref{sec:evidence:phase}, I will explain the use of phases
+$\phase$, $\altphase$ to distinguish the different roles of
+types, coercions and terms.  Saturated function applications
+$f  \inchsym{(}  \delta  \inchsym{)}$ are syntactically distinguished from normal application.
+
+For the sake of familiarity, Figure~\ref{fig:evidence:subgrammars}
+gives subgrammars of $\rho$ for type expressions $\tau,
+\upsilon, \kappa$, coercions $\gamma, \eta$, runtime terms
+$\inchnt{e}$ and shared terms $\varepsilon$.  Variables are accounted for by a
+single production but I will frequently write $\mathit{a}, \mathit{b}$ for type
+variables, $\mathit{c}$ for coercion variables and $\mathit{x}, \mathit{y}, \mathit{z}$
+for term variables.  Propositions $\varphi$ are a subgrammar of types
+that represent quantified equations.
+
+\Citet{deBruijn1991:telescopic} showed that working with telescopes of
+bindings $\Delta$, and vectors of expressions $\delta$ corresponding
+to them, rather than single bindings and single substitution, is often
+a significant simplification.  I write $\psi$ for a vector
+containing type expressions.
+
+%% Previous work on kind polymorphism \citep{yorgey2012:promotion} had
+%% separate binding forms in case branches for kind variables, type
+%% variables, coercion variables and term variables, while
+%% \citet{weirich2012:down-with-kinds} reduced this to a telescope of
+%% type/coercion variables and separately bound term variables.  I
+%% complete the identification by recording term variables in
+%% telescopes, where they belong.
+
+\begin{figure}
+\begin{multicols}{2}
+\begin{tabular}{ll}
+$\mathit{a}, \mathit{b}$                    & type variable \\
+$\mathit{c}$                           & coercion variable \\
+$\inchnt{e}$                           & expression \\
+$f$                           & function \\
+$\inchmv{i}, \inchmv{j}, \inchmv{k}, \inchmv{l}, \mathit{m}, \inchmv{n}$ & integer \\
+$r$                          & erased runtime term \\
+$\text{\textsl{v}\nilmacro}$                         & value expression \\
+$\mathit{x}, \mathit{y}, \mathit{z}$             & term variable \\
+$\inchmv{C}$                           & coercion axiom \\
+$\typeCon{D}$                          & type constructor \\
+$\Conid{H}$                           & rigid constructor \\
+$\dataCon{K}$                           & data constructor \\
+$\gamma, \eta$                & coercion \\
+$\delta$                         & vector of expressions \\
+$\varepsilon$                         & shared term \\
+$\iota$                          & identity substitution \\
+\end{tabular}
+\columnbreak
+
+\begin{tabular}{ll}
+$\kappa$                         & kind \\
+$ \lambda $                           & abstraction \\
+$\xi$                       & value type \\
+$\rho$                       & expression \\
+$\tau, \upsilon$            & type \\
+$\varphi$                         & proposition \\
+$\psi$                       & vector of type expressions \\
+$\omega$                       & telescoped coercion \\
+$\Gamma, \Delta$                & context (telescope) \\
+$ \Lambda $                          & abstraction \\
+$\Pi$                             & dependent function space \\
+$\Sigma$                         & signature \\
+$\typhase$                     & type phase \\
+$\phase, \altphase$         & phase \\
+$\nontyphase$                  & non-type phase \\
+\end{tabular}
+\end{multicols}
+\caption{Naming conventions}
+\label{fig:evidence:fortran}
+\end{figure}
+
+
+\begin{figure}
+\shortgrammar{Sig,Gam,phase,typhase,nontyphase}
+\caption{Grammar of signatures, contexts and phases}
+\label{fig:evidence:grammar-contexts}
+\end{figure}
+
+
+\begin{figure}
+\longgrammar{thing,H,evi}
+\shortgrammar{vec,telco,dXXcase,alt}
+\caption{Grammar of expressions}
+\label{fig:evidence:grammar-things}
+\end{figure}
+
+\begin{figure}
+\longgrammar{tau,gam,e,sht}
+\shortgrammar{phi,tyvec}
+\caption{Subgrammars of type expressions, coercions and terms}
+\label{fig:evidence:subgrammars}
+\end{figure}
+
+
+\FloatBarrier
+\section{Phase distinctions and promotion}
+\label{sec:evidence:phase}
+
+Existing work by \citet{yorgey2012:promotion} on \SystemFCpro, which
+extends \SystemFC\ with type-level data, is based around the idea of
+\scare{promoting} datatypes to the kind level and data constructors to
+the type level.  By a fortuitous coincidence, some terms turn out to
+be well-kinded type expressions, but there is no formal relationship
+between well-typed terms and well-kinded types.  Not all datatypes can
+be promoted, since the kind system is more restrictive than the type
+system, although work is underway to change this
+\citep{weirich2012:down-with-kinds}.
+
+Adding $\Pi$-types to a system with \FCpro-like promotion is possible,
+adding yet more abstraction and application forms, and another typing
+judgment.  However, factoring out the common structure makes the
+relationships between the phases clear.  This is particularly true
+when it comes to the operational semantics: rather than trying to
+juggle separate rules for runtime terms, shared terms and type
+expressions, I can instead give a single system that covers them all.
+Of course, the purpose of the phase distinction is maintained: type
+expressions and coercions are erased at runtime, as discussed in
+Section~\ref{sec:evidence:erasure}.
+
+The \evidence\ language distinguishes between \demph{phases} given by
+\longgrammar{phase}
+
+There is a single typing judgment, annotated by the phase at which it
+holds.  Phases occur on quantifiers, $\lambda$-abstractions and
+context bindings, to indicate the phase at which variables are bound,
+and on applications, to indicate the phase of the quantifier.  This
+means that the typing rules have a single rule for each construct,
+rather than a whole host of similar rules.  It is not essential to
+unify these concepts; one might choose to present the phases
+separately.  The $\prfphase$ phase must sometimes be distinguished, in
+order to ensure it remains consistent.  In particular, it cannot admit
+case analysis or recursive functions.
+
+The phase annotations on typing judgments will justify the subgrammars
+given in Figure~\ref{fig:evidence:subgrammars}, as whenever an
+expression $\rho$ is well-typed at phase $\phase$, it will
+belong to the subgrammar corresponding to $\phase$.
+
+The single syntax for quantifiers $ \quant{ \phase }{ \mathit{a} }{ \tau }{ \upsilon } $
+subsumes universal quantification and the runtime function space:
+\ensuremath{\forall\! \;\variable{a}\mathbin{:}\variable{\tau}\,.\, \variable{\upsilon}} becomes $ \quant{  \allphase  }{ \mathit{a} }{ \tau }{ \upsilon } $ and
+$\tau  \rightarrow  \upsilon$ becomes $ \quant{  \dynphase  }{ \mathit{x} }{ \tau }{ \upsilon } $.  The latter
+is never dependent, however, as the typing rules ensure $\mathit{x}$
+cannot be used in $\upsilon$, so I will often write the familiar
+syntax instead.
+
+Similarly, the single syntax for abstractions
+$ \Lambda  \mathit{a} \!:\!^{ \phase }  \tau  \,.\,  \rho $ subsumes $\lambda$-abstraction over
+terms and $\Lambda$-abstraction over type expressions.  Again, I will
+write the more familar $ \lambda  \mathit{x} \!:\! \tau  \,.\,  \inchnt{e} $ instead of
+$ \Lambda  \mathit{x} \!:\!^{  \dynphase  }  \tau  \,.\,  \inchnt{e} $, but this is merely syntactic sugar. 
+Abstractions may occur only at phase $ \dynphase $ or $ \prfphase $:
+there is no type-level $\lambda$-abstraction.
+
+
+
+\subsection{The access policy}
+\label{subsec:evidence:access-policy}
+
+The fortuitous coincidence that some terms are also well-kinded type
+expressions now turns into a solid metatheoretic property: all
+well-typed shared terms are both well-typed runtime terms and
+well-kinded type expressions.  The \scare{access policy} relation
+$ \phase  \hookrightarrow  \altphase $ expresses when things at one phase can be used
+at another.  This is a partial order, defined by the following Hasse
+diagram:\footnote{So $  \piphase   \hookrightarrow   \allphase  $ and $  \piphase   \hookrightarrow   \dynphase  $, while
+  $ \prfphase $ is lonely.}
+\medskip
+\begin{center}
+\begin{tikzpicture}[node distance = 2cm]
+  \node (all)  at (0,0) {$ \allphase $};
+  \node [below left of=all] (prf) {$ \prfphase $};
+  \node [below right of=all] (pi) {$ \piphase $};
+  \node [above right of=pi] (dyn) {$ \dynphase $};
+  \draw (pi)  -- (all);
+  \draw (pi)  -- (dyn);
+\end{tikzpicture}
+\end{center}
+\medskip
+
+The typing rule for variables (see
+Figure~\ref{fig:evidence:thing-typing})
+\displayrule{\noimplicitbreaks{\inchdruletyXXvar{}}}
+uses this relation: any variable bound at phase $\phase$ is
+accessible at phase $\altphase$.  A key result
+(Lemma~\ref{lem:evidence:phase-inclusion}) extends this to show that
+if a typing judgment holds at phase $\phase$, and
+$ \phase  \hookrightarrow  \altphase $, then it holds at phase $\altphase$.
+
+
+\subsection{Promoted data constructors}
+
+Where does promotion fit in to this system?  The constructor
+$\dataCon{Just}$ has type $ \quantTel{  \phasebind{  \allphase  }{ \mathit{a} }{ \inchsym{*} }   \inchsym{,}   \phasebind{  \dynphase  }{ \mathit{x} }{ \mathit{a} }  }{ \typeCon{Maybe} }  \, \mathit{a}$, so it
+seemingly expects a static and a runtime argument.  We want to be
+able to use it at the type level with static arguments, so that
+$\dataCon{Just} \, \inchsym{*} \, \typeCon{Bool}$ has type $\typeCon{Maybe} \, \inchsym{*}$.  Thus the application rule
+\displayrule{\noimplicitbreaks{\inchdruletyXXapp{}}}
+calculates the phase $\phase \, /\!\!/ \, \altphase$ at which to check the
+argument from the phase $\phase$ of the quantification and the
+phase $\altphase$ at which the expression is being checked.  The
+\demph{relativisation} operator $\phase \, /\!\!/ \, \altphase$,
+pronounced \scare{$\phase$ for $\altphase$}, is defined by
+
+\begin{center}
+\begin{tabular}{c|cccc}
+$ /\!\!/ $  & $ \dynphase $ & $ \piphase $  & $ \allphase $ & $ \prfphase $ \\
+\hline                                                    
+$ \dynphase $ & $ \dynphase $ & $ \piphase $  & $ \allphase $ & $ \allphase $ \\
+$ \piphase $  & $ \piphase $  & $ \piphase $  & $ \allphase $ & $ \allphase $  \\
+$ \allphase $ & $ \allphase $ & $ \allphase $ & $ \allphase $ & $ \allphase $ \\
+$ \prfphase $ & $ \prfphase $ & $ \prfphase $ & $ \prfphase $ & $ \prfphase $ \\
+\end{tabular}
+\end{center}
+
+When checking a runtime term, the phase of the typing judgment is
+$ \dynphase $, and $\phase \, /\!\!/ \,  \dynphase $ is just $\phase$, so
+arguments to runtime functions must be of the phase stated in their
+type.  However, when checking in a static context, the argument must
+be known statically.  This causes implicit promotion:
+$ \dynphase  \, /\!\!/ \,  \allphase  \, \!=\! \,  \allphase $ means that
+$\dataCon{Just} \, \inchsym{*} :^{ \allphase }  \quant{  \dynphase  }{ \mathit{x} }{ \inchsym{*} }{ \typeCon{Maybe} }  \, \inchsym{*}$ can be applied
+to $\typeCon{Bool} :^{ \allphase } \inchsym{*}$.
+Since $  \dynphase   \not\hookrightarrow   \allphase  $ and $  \dynphase   \not\hookrightarrow  \phase \, /\!\!/ \,  \allphase  $ for
+all $\phase$, there is no way that a variable at phase $ \dynphase $
+can be used in a type expression at phase $ \allphase $.
+
+I will usually omit the annotation on applications, writing
+$\rho \, \rho'$ instead of $ { \rho }^{ \phase }  \rho' $, since it is
+easily recovered from the type of $\rho$.  It is useful for
+defining erasure as an operation on syntax rather than on typing
+derivations in Section~\ref{sec:evidence:erasure}.
+
+
+\subsection{Promoted functions}
+\label{subsec:evidence:functions}
+
+The \ensuremath{(\mathbin{+})} function is useful in terms, but appears also in the type of
+\ensuremath{\Varid{append}} for vectors.  Therefore, the \evidence\ language introduces a
+new style of \scare{shared} functions, which may occur in types and
+terms.
+
+Shared functions may appear as arguments at phase $ \piphase $, so type
+safety will require that reduction (in the operational semantics for
+shared terms) implies propositional equality (in the language of
+coercion proofs).  An easy way to achieve this is to give a consistent
+operational semantics at all phases, rather than the different
+semantics of term-level functions and type families possible in
+Haskell.  The operational semantics will be given in
+Section~\ref{sec:evidence:operational-semantics}.
+
+Crucially, shared functions applications $f  \inchsym{(}  \delta  \inchsym{)}$ must be
+saturated, to distinguish function application from normal
+application.  This retains the injectivity of type-level application
+from \SystemFC, and avoids introducing type-level
+$\lambda$-abstractions, which would complicate type inference.
+
+The signature $\Sigma$ contains function declarations
+$ \phaseparambind{ \phase }{ f }{ \kappa }{ \SchTel } $ that record the phase of the function, the
+telescope $\Delta$ of arguments, and the resulting type $\kappa$,
+which may depend on $\Delta$.  For example, the $\inchsym{(}  \inchsym{+}  \inchsym{)}$ function is
+declared at phase $ \piphase $ (because it can be used in runtime terms
+and in type expressions) with telescope $ \phasebind{  \dynphase  }{ \mathit{x} }{ \mathbb{N} }   \inchsym{,}   \phasebind{  \dynphase  }{ \mathit{y} }{ \mathbb{N} } $
+and result type $\mathbb{N}$.  I will write
+$\mathit{x} + \mathit{y}$ instead of $\inchsym{(}  \inchsym{+}  \inchsym{)} \, \inchsym{(}  \mathit{x} \, \,  \inchsym{,}  \mathit{y}  \inchsym{)}$.
+
+Function definitions $ \phaseparambinddefn{ \phase }{ f }{ \kappa }{ \rho }{ \SchTel } $ are separate
+from declarations, because the body $\rho$ may call $f$
+recursively.  They are expanded eagerly, with a call-by-name
+semantics, and any pattern matching must be performed by explicit case
+expressions (as discussed in the
+Subsection~\ref{subsec:evidence:dcase}).
+
+Since functions are not guaranteed to terminate, they may not appear
+at phase $ \prfphase $, which needs to be kept consistent.  This means
+that type safety will not depend on strong normalisation of functions
+used in types, although they might lead to non-termination of type
+inference for the source language, just as with type families in
+\Haskell.  Of course, it is possible to impose conditions that
+guarantee termination for a class of programs, as in \Agda.
+
+Consider the type of the function
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{34}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{vsplitAt}\mathbin{::}\forall\! \;\variable{a}\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{m}\mathbin{::}\mathbb{N} )\to \mathsf{Vec}\;(\variable{m}\mathbin{+}\variable{n})\;\variable{a}\to (\mathsf{Vec}\;\variable{m}\;\variable{a},\mathsf{Vec}\;\variable{n}\;\variable{a}){}\<[E]%
+\\
+\>[3]{}\Varid{vsplitAt}\;\mathsf{Zero}\;{}\<[21]%
+\>[21]{}\variable{xs}{}\<[34]%
+\>[34]{}\mathrel{=}(\mathsf{Nil},\variable{xs}){}\<[E]%
+\\
+\>[3]{}\Varid{vsplitAt}\;(\mathsf{Suc}\;\variable{m})\;{}\<[21]%
+\>[21]{}(\mathsf{Cons}\;\variable{x}\;\variable{xs}){}\<[34]%
+\>[34]{}\mathrel{=}(\mathsf{Cons}\;\variable{x}\;\variable{ys},\variable{zs}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} \;(\variable{ys},\variable{zs})\mathrel{=}\Varid{vsplitAt}\;\variable{m}\;\variable{xs}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+This type applies the function \ensuremath{(\mathbin{+})} to arguments at phases $ \allphase $
+and $ \piphase $ respectively, building a result at phase $ \allphase $.  As
+with promoted constructors, this is possible due to the
+relativisation operator, applied to the function's telescope by the
+rule
+\displayrule{\noimplicitbreaks{\inchdruletyXXfn{}}}
+Phases act on telescopes, written $\Delta \, /\!\!/ \, \altphase$, thus:
+\inchfundefnTeloo{} This operation will also be used in the typing
+rule for dependent case branches, so the arguments to the constructor
+will be available statically.
+
+
+\subsection{Dependent case analysis}
+\label{subsec:evidence:dcase}
+
+The \ensuremath{\Varid{replicate}} and \ensuremath{\Varid{vsplitAt}} functions rely on dependent pattern
+matching: case analysis on the \ensuremath{\mathbb{N} } argument establishes that the
+result is type-correct.  That is, it allows \scare{learning by
+  testing} \citep{altenkirch2005}.  Recall the \ensuremath{\Varid{replicate}} example,
+reformulated to use a dependent case expression:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{replicate}\mathbin{::}\forall\! \;\variable{a}\mathbin{::}\mathbin{*}\,.\, \Pi \;\variable{n}\mathbin{::}\mathbb{N} \to \variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{replicate}\;\variable{n}\;\variable{x}\mathrel{=}\mathkw{dcase}\;\variable{n}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{18}{}\<[21]%
+\>[21]{}\mathsf{Zero}{}\<[28]%
+\>[28]{}\to \mathsf{Nil}{}\<[E]%
+\\
+\>[3]{}\hsindent{18}{}\<[21]%
+\>[21]{}\mathsf{Suc}\;\variable{m}{}\<[28]%
+\>[28]{}\to \mathsf{Cons}\;\variable{x}\;(\Varid{replicate}\;\variable{m}\;\variable{x}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+In the \ensuremath{\mathsf{Zero}} branch, \ensuremath{\mathsf{Nil}} needs to have type \ensuremath{\mathsf{Vec}\;\variable{a}\;\variable{n}}; this is
+possible because a local constraint \ensuremath{\variable{n}\,\sim\, \mathsf{Zero}} is brought into scope.
+Similarly, in the \ensuremath{\mathsf{Suc}} branch, a local constraint \ensuremath{\variable{n}\,\sim\, \mathsf{Suc}\;\variable{m}} is
+available.  In general, each branch can make use of the information
+that the scrutinee is equal to the matched constructor.
+
+This resembles a GADT pattern match (see
+Subsection~\longpref{subsec:inch:gadts}).  Indeed the singleton
+construction makes use of GADTs to encode dependent pattern matching.
+The crucial difference is that here the constraint is not an implicit
+argument to the data constructor, as with GADTs, but is separately
+brought into scope by the dependent case expression.\footnote{Of
+  course, a GADT may appear as the scrutinee type in a dependent case
+  expression.}
+
+The $\inchkw{dcase}$ construct of the \evidence\ language supports
+dependent case analysis.  In the typing rule for dependent case
+branches, an additional variable is brought into scope: a proof
+that the scrutinee is equal to the matched constructor.  The scrutinee
+must be well-typed at phase $ \allphase $, since it will appear in an
+equality type.  This is ensured by checking it at phase
+$ \piphase  \, /\!\!/ \, \altphase$ where $\altphase$ is the phase of the case
+expression; the access policy gives $  \piphase  \, /\!\!/ \, \altphase  \hookrightarrow   \allphase  $.
+A non-dependent $\inchkw{case}$ construct is also available, allowing
+runtime expressions to appear as scrutinees.
+
+Thus the body of \ensuremath{\Varid{replicate}} could be translated into the
+\evidence\ term
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{40}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{dcase}\;\variable{n}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Zero}\;(\variable{c}\;\!:^\prfphase\! \;\variable{n}\,\sim\, \mathsf{Zero}){}\<[40]%
+\>[40]{}\to \mathsf{Nil}\;\variable{a}\;\variable{n}\;\variable{c}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Suc}\;(\variable{m}\;\!:^\piphase\! \;\mathbb{N} ,\variable{c}\;\!:^\prfphase\! \;\variable{n}\,\sim\, \mathsf{Suc}\;\variable{m}){}\<[40]%
+\>[40]{}\to \mathsf{Cons}\;\variable{a}\;\variable{n}\;\variable{m}\;\variable{x}\;(\Varid{replicate}\;(\variable{a},\variable{m},\variable{x}))\;\variable{c}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+where the types of the constructors, after the GADT translation, are:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{9}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{9E}{@{}l@{}}%
+\column{12}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathsf{Nil}{}\<[9]%
+\>[9]{}\mathbin{:}{}\<[9E]%
+\>[12]{}(\variable{a}\;\!:^\allphase\! \mathbin{*},\variable{n}\;\!:^\allphase\! \;\mathbb{N} ,\variable{c}\;\!:^\prfphase\! \;\variable{n}\,\sim\, \mathsf{Zero})\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\mathsf{Cons}{}\<[9]%
+\>[9]{}\mathbin{:}{}\<[9E]%
+\>[12]{}(\variable{a}\;\!:^\allphase\! \mathbin{*},\variable{n}\;\!:^\allphase\! \;\mathbb{N} ,\variable{m}\;\!:^\allphase\! \;\mathbb{N} ,{}\<[E]%
+\\
+\>[12]{}\hsindent{5}{}\<[17]%
+\>[17]{}\variable{x}\;\!:^\dynphase\! \;\variable{a},\variable{xs}\;\!:^\dynphase\! \;\mathsf{Vec}\;\variable{a}\;\variable{m},\variable{c}\;\!:^\prfphase\! \;\variable{n}\,\sim\, \mathsf{Suc}\;\variable{m})\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The mechanism for reconstructing the implicit arguments will be
+discussed in Chapter~\ref{chap:elaboration}.  Note that the recursive
+call to \ensuremath{\Varid{replicate}} uses an alternative syntax, with a comma-separated
+vector of arguments, to emphasise the fact that it is a fully-applied
+shared function (see Subsection~\ref{subsec:evidence:functions}).
+
+
+
+\section{Type system}
+\label{sec:evidence:type-system}
+
+The \evidence\ type system consists of the following judgments:
+\vspace*{-1em}
+\begin{center}
+\begin{tabular}{ll}
+$\Sigma  \vdash \, \inchkw{sig}$              & $\Sigma$ is a valid signature \\
+$\Gamma  \vdash \, \inchkw{ctx}$              & $\Gamma$ is a valid context \\
+$ \Gamma  \vdash  \rho  \,:^{ \altphase }\,  \kappa $ & $\rho$ has type $\kappa$ at phase
+                                   $\altphase$ in context $\Gamma$ \\
+$ \Gamma  \vdash  \branch  ~:^{ \altphase }  \upsilon  \branchtypes  \tau $
+  & $\branch$ is a case branch with scrutinee type $\upsilon$,
+    result type $\tau$ \\
+$ \Gamma  \vdash  \branch  ~:^{ \altphase } ( \varepsilon  :  \upsilon ) \branchtypes  \tau $
+  & $\branch$ is a dependent case branch, scrutinee $\varepsilon : \upsilon$,
+    result $\tau$ \\
+$ \Gamma  \vdash  \delta  \,:\,  \Delta $        & $\delta$ is a vector in $\Delta$ \\
+$ \Gamma  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta $    & $\omega$ is a telescoped coercion with
+                                    domain $\Delta$ \\
+\end{tabular}
+\end{center}
+All judgments except $\Sigma  \vdash \, \inchkw{sig}$ are implicitly parameterised
+by a signature $\Sigma$.
+
+
+\subsection{Well-formed signatures and contexts}
+
+Figure~\ref{fig:evidence:context} defines the signature and context
+well-formedness judgments.  These check that each declared name is
+fresh (written $\#$) and well-typed in the appropriate sense, and that
+it is introduced at suitable phase.  The signature $\Sigma$ contains
+global top-level definitions: type constructors $\typeCon{D}$, data
+constructors $\dataCon{K}$, functions $f$ and axioms $\inchmv{C}$.  The
+context $\Gamma$ binds variables.
+
+Type constructors are always static, whereas data constructors may be
+static, dynamic or shared (but not proofs).  A \Haskell-style datatype
+declaration corresponds to a single type constructor and a number of
+data constructors.  \SystemFC\ encodes datatypes in the same way,
+although my use of telescopes $\Delta$ to collect type and term
+bindings represents a slight simplification.  For GADT data
+constructors, the return type is an application of the type
+constructor to variables, but the telescope will include constraints
+on the variables.
+
+As discussed in Subsection~\ref{subsec:evidence:functions}, functions
+$f$ are separated into declarations $ \phaseparambind{ \phase }{ f }{ \kappa }{ \SchTel } $ and
+definitions $ \phaseparambinddefn{ \phase }{ f }{ \kappa }{ \rho }{ \SchTel } $, with the declaration
+appearing before the definition in the signature, in order to permit
+general recursion.  They have a telescope $\SchTel$ of parameters,
+which the result type $\kappa$ may depend on.  Function applications
+will always be saturated (written $f  \inchsym{(}  \delta  \inchsym{)}$ where $\delta$ is a
+vector in $\SchTel$).
+
+Axioms $ \phasebind{\prfphase}{ \inchmv{C} }{ \varphi } $ assert that all closed instances of
+the proposition $\varphi$ hold.  For example, the proposition
+$ \quantTel{  \phasebind{  \allphase  }{ \mathit{a} }{ \mathbb{N} }   \inchsym{,}   \phasebind{  \allphase  }{ \mathit{b} }{ \mathbb{N} }  }{ \inchsym{(}  \mathit{a} \, \inchsym{+} \, \mathit{b}  \inchsym{)} }   \sim  \inchsym{(}  \mathit{b} \, \inchsym{+} \, \mathit{a}  \inchsym{)}$
+asserts that addition is commutative, but this fact is not otherwise
+derivable as a coercion (because the proof language does not permit
+induction).  Adding this as an axiom makes it available
+when generating evidence for equalities.  Since the exact form of
+proofs is unimportant, much like in Observational Type Theory
+\citep{altenkirch2007:observational-equality-now}, any consistent
+axiom may be added without affecting computation.
+
+In contexts, the validity rules require that the type of each variable
+is well-kinded.  They distinguish between coercion variables $\mathit{c}$
+and other variables $\mathit{a}$, because the type of a coercion variable
+must be syntactically a proposition $\varphi$ rather than an arbitrary
+type $\kappa$, for technical reasons in the consistency proof.
+
+
+\begin{figure}
+\inchdefnsig{}
+\inchdefnctx{}
+\caption{Validity of signatures and contexts}
+\label{fig:evidence:context}
+\end{figure}
+
+\subsection{Well-typed terms}
+
+\begin{figure}
+\inchdefntype{}
+\inchdefnalt{}
+\inchdefndalt{}
+\caption{Typing rules}
+\label{fig:evidence:thing-typing}
+\end{figure}
+
+Figure~\ref{fig:evidence:thing-typing} defines the expression typing
+judgment $ \Gamma  \vdash  \rho  \,:^{ \altphase }\,  \kappa $, meaning that $\rho$ is
+an expression of type $\kappa$ when checked at phase $\altphase$.
+The same judgment is given additional rules in
+Figure~\ref{fig:evidence:coercion-typing}, as discussed in the next
+subsection.  The variable, application and function rules were
+introduced in Section~\ref{sec:evidence:phase}.
+
+Type constructors $\typeCon{D}$ and data constructors $\dataCon{K}$ are available
+as declared in the signature.  In addition, there are two built-in
+constants: $\inchsym{*}$ (the kind of types) and heterogeneous equality
+$\inchsym{(}  \sim  \inchsym{)}$.  I will write the equality relation infix, using the
+syntactic sugar introduced in Subsection~\ref{subsec:evidence:sugar}.
+
+The rule for casts $\rho  \triangleright  \gamma$ explicitly changes the type of
+$\rho$ using the coercion $\gamma$.  This replaces the
+conversion rule, which would prevent decidability of typechecking
+since type expressions are not strongly normalising.  Casting a proof
+uses a separate rule, described in the next subsection.
+
+Abstractions $ \Lambda  \mathit{a} \!:\!^{ \phase }  \kappa  \,.\,  \rho $ are available at phases
+$\nontyphase \in \{  \dynphase ,  \prfphase  \}$, but may not appear
+directly in types (at phase $ \allphase $ or $ \piphase $).
+
+Case expressions were discussed in
+Subsection~\ref{subsec:evidence:dcase}.  They may not occur in proofs,
+since nontermination might result.  Case branches are checked using
+two auxiliary judgments, $ \Gamma  \vdash  \branch  ~:^{ \phase }  \upsilon  \branchtypes  \tau $ and
+$ \Gamma  \vdash  \branch  ~:^{ \phase } ( \varepsilon  :  \upsilon ) \branchtypes  \tau $, meaning that the
+branch $\branch$ matches a scrutinee of type $\upsilon$ and returns
+an expression of type $\tau$ at phase $\phase$.  The second
+judgment makes an extra assumption, that the scrutinee is equal to
+$\varepsilon$, available in the branch.
+
+
+\subsection{Well-typed coercions}
+
+\begin{figure}
+\inchdefnev{}
+\caption{Well-typed coercions}
+\label{fig:evidence:coercion-typing}
+\end{figure}
+
+\begin{figure}
+\inchfundefnalteq{}
+\inchfundefnteleq{}
+\caption{Evidence for equality of case branches}
+\label{fig:evidence:alteq}
+\end{figure}
+
+\begin{figure}
+\inchdefnevderivable{}
+
+\begin{align*}
+ \langle  \tau  \rangle  &\quad\mapsto\quad
+  \inchkw{resp} \, \cdot \, \cdot \, \, \, \tau
+\\
+\inchkw{sym} \, \gamma &\quad\mapsto\quad
+   \langle  \tau_{{\mathrm{1}}}  \rangle   \triangleright  \inchkw{resp} \, \inchsym{(}  \inchsym{(}  \kappa_{{\mathrm{1}}}  \inchsym{,}  \kappa_{{\mathrm{2}}}  \inchsym{,}  \inchkw{kind} \, \gamma  \inchsym{)}  \inchsym{,}  \inchsym{(}  \tau_{{\mathrm{1}}}  \inchsym{,}  \tau_{{\mathrm{2}}}  \inchsym{,}  \gamma  \inchsym{)}  \inchsym{)} \, \inchsym{(}   \phasebind{  \allphase  }{ \mathit{a} }{ \inchsym{*} }   \inchsym{,}   \phasebind{  \allphase  }{ \mathit{b} }{ \mathit{a} }   \inchsym{)} \, \inchsym{(}  \mathit{b}  \sim  \tau_{{\mathrm{1}}}  \inchsym{)}
+\\
+\gamma_{{\mathrm{1}}}  \inchsym{;}  \gamma_{{\mathrm{2}}} &\quad\mapsto\quad
+  \gamma_{{\mathrm{1}}}  \triangleright  \inchkw{resp} \, \inchsym{(}  \inchsym{(}  \kappa_{{\mathrm{2}}}  \inchsym{,}  \kappa_{{\mathrm{3}}}  \inchsym{,}  \inchkw{kind} \, \gamma_{{\mathrm{2}}}  \inchsym{)}  \inchsym{,}  \inchsym{(}  \tau_{{\mathrm{2}}}  \inchsym{,}  \tau_{{\mathrm{3}}}  \inchsym{,}  \gamma_{{\mathrm{2}}}  \inchsym{)}  \inchsym{)} \, \inchsym{(}   \phasebind{  \allphase  }{ \mathit{a} }{ \inchsym{*} }   \inchsym{,}   \phasebind{  \allphase  }{ \mathit{b} }{ \mathit{a} }   \inchsym{)} \, \inchsym{(}  \tau_{{\mathrm{1}}}  \sim  \mathit{b}  \inchsym{)}
+\\
+\inchkw{cong} \,  \dynphase  \, \eta \, \gamma &\quad\mapsto\quad
+  \inchkw{resp} \, \inchsym{(}  \inchsym{(}  \tau_{{\mathrm{1}}}  \inchsym{,}  \tau_{{\mathrm{2}}}  \inchsym{,}  \eta  \inchsym{)}  \inchsym{,}  \inchsym{(}  \upsilon_{{\mathrm{1}}}  \inchsym{,}  \upsilon_{{\mathrm{2}}}  \inchsym{,}  \gamma  \inchsym{)}  \inchsym{)} \, \inchsym{(}   \phasebind{  \allphase  }{ \mathit{a} }{ \inchsym{*} }   \inchsym{,}   \phasebind{  \allphase  }{ \mathit{b} }{ \inchsym{*} }   \inchsym{)} \, \inchsym{(}  \mathit{a}  \rightarrow  \mathit{b}  \inchsym{)}
+\\
+ \inchkw{conga}^\dynphase\,  \gamma \,  \eta  &\quad\mapsto\quad
+  \inchkw{resp}\, ((\kappa_{{\mathrm{1}}}, \kappa_{{\mathrm{2}}},  \inchkw{left}\, \inchsym{(}  \inchkw{kind} \, \gamma  \inchsym{)} ),
+                  (\upsilon_{{\mathrm{1}}}, \upsilon_{{\mathrm{2}}},  \inchkw{right}\, \inchsym{(}  \inchkw{kind} \, \gamma  \inchsym{)} ),
+\\
+ &\qquad\qquad\qquad\qquad
+                  (\tau_{{\mathrm{1}}}, \tau_{{\mathrm{2}}}, \gamma),
+                  (\tau'_{{\mathrm{1}}}, \tau'_{{\mathrm{2}}}, \eta))
+\\
+ &\qquad\qquad\qquad
+     \inchsym{(}   \phasebind{  \allphase  }{ \mathit{a} }{ \inchsym{*} }   \inchsym{,}   \phasebind{  \allphase  }{ \mathit{b} }{ \inchsym{*} }   \inchsym{,}   \phasebind{  \allphase  }{ \mathit{x} }{ \inchsym{(}  \mathit{a}  \rightarrow  \mathit{b}  \inchsym{)} }   \inchsym{,}   \phasebind{  \allphase  }{ \mathit{y} }{ \mathit{a} }   \inchsym{)}
+     \;\inchsym{(}  \mathit{x} \, \mathit{y}  \inchsym{)}
+\\
+ \inchkw{nth}^{ \inchmv{i} }\,  \gamma  &\quad\mapsto\quad
+  \inchkw{right} (\underbrace{\inchkw{left} \ldots \inchkw{left}}_{n-i ~\text{times}} \, \gamma)
+  \quad\text{where $\inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}}$ and $\inchcomp{\upsilon_{\inchmv{i}}}{\inchmv{i}}$
+             have $\inchmv{n}$ elements}
+\end{align*}
+\caption{Derivable rules for coercions}
+\label{fig:evidence:derivable}
+\end{figure}
+
+Figure~\ref{fig:evidence:coercion-typing} adds rules for well-typed
+coercions to the typing judgment of
+Figure~\ref{fig:evidence:thing-typing}.  Thus variables,
+applications and abstractions are available for coercions as well as
+other expressions.  Coercions have a specialised version of the
+cast rule $\gamma  \triangleright  \eta$, which ensures that the result of the 
+cast is syntactically a proposition $\varphi'$.
+
+The coercion syntax includes the general-purpose congruence rule
+$\inchkw{resp} \, \omega \, \Delta \, \tau$,\footnote{It is sometimes useful to optimise
+  coercions (such as replacing a coercion whose subterms are all
+  reflexive with a direct appeal to reflexivity).  This is possible
+  with the $\inchkw{resp}$ formulation, but may be easier if all the
+  structural rules are introduced separately.} making various
+structural rules derivable by asserting that
+$\inchsym{[}   \overleftarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overrightarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \tau$.  In particular,
+it means that reflexivity, symmetry, transitivity and congruence for
+dynamic functions are all derivable rules, as shown in
+Figure~\ref{fig:evidence:derivable}.
+
+Making congruence an explicit coercion form avoids the need to prove
+its admissibility (called the \scare{lifting theorem} in previous work
+on \SystemFC) and reduces the number of structural rules required.
+The system is proof-irrelevant so the exact
+form of the coercion language is unimportant.  The formulation given
+here is not general enough to prove the congruence rules for
+application ($ \inchkw{conga}^{ \typhase }\,  \gamma \,  \eta $ and
+$ \inchkw{conga}^\prfphase\,  \gamma \, ( \eta_{{\mathrm{1}}} ,\,  \eta_{{\mathrm{2}}} ) $), quantification
+($\inchkw{cong} \, \phase \, \eta \, \gamma$) and case analysis
+($\inchkw{cong} \, \inchkw{(d)case} \, \gamma \, \inchcomp{\eta_{\inchmv{i}}}{\inchmv{i}}$), so these must be present
+explicitly.\footnote{A more general congruence rule,
+  allowing local parameterisation in the telescope, could be used to
+  remove these.}
+
+The congruence rule for case analysis relies on the auxiliary
+definitions in Figure~\ref{fig:evidence:alteq} for computing the
+equality proposition between two case branches.  The operation
+$ \Delta  \,\merge\,  \Delta' $ combines two telescopes that bind corresponding
+variables, but may assign them types that are only propositionally
+equal.  It produces a single telescope that
+quantifies over variables of both types and a proof of their equality.
+Equality between two case branches $\branch  \approx  \branch'$ takes the
+proposition that the branch results are equal and quantifies over the
+combined telescope.
+
+Just like in \SystemFC, injectivity rules $ \inchkw{left}\, \gamma $ and
+$ \inchkw{right}\, \gamma $ allow decomposition of an equation between
+applications or non-dependent function spaces.
+Instantiation rules $\gamma  \at  \eta$ and $\gamma  \at  \inchsym{(}  \eta_{{\mathrm{1}}}  \inchsym{,}  \eta_{{\mathrm{2}}}  \inchsym{)}$
+play a similar role for dependent quantifications.
+
+As in the work of \citet{weirich2012:down-with-kinds}, heterogeneous
+equality uses the \scare{$\Sigma$-interpretation} in which an equation
+between expressions of different kinds implies that the kinds
+themselves are equal.  This is witnessed by the $\inchkw{kind} \, \gamma$
+coercion.  Also present in their work and Observational Type Theory is
+the coherence rule $\inchkw{coh} \, \gamma \, \eta$, which states that casts do not
+change the identity of an expression.
+
+New in the \evidence\ language is the $\inchkw{step} \, \tau$ rule, making a
+redex equal to its reduct.  Thus the operational semantics, given by
+the $\xrightarrow{\mathrm{kpush} }$ relation to be
+defined in Section~\ref{sec:evidence:operational-semantics}, is
+embedded in the propositional equality.  The presence of
+$\inchkw{step}$ constructors means that the
+computation necessary to typecheck a term is finite.
+
+
+\subsection{Vectors and telescoped coercions}
+
+\begin{figure}
+\inchdefnsubst{}
+\inchdefntelco{}
+\inchfundefnlefts{}
+\inchfundefnrights{}
+\caption{Vectors and telescoped coercions}
+\label{fig:evidence:subs-telco}
+\end{figure}
+
+Figure~\ref{fig:evidence:subs-telco} gives the rules for vectors and
+telescoped coercions.  A \define{vector} $\delta$ contains
+expressions that can be substituted for a telescope $\Delta$.  Thus
+each expression in the vector must be checked at the appropriate
+phase, with the type determined by substituting for the preceding
+telescope.
+
+Equality of types $\inchsym{(}  \sim  \inchsym{)}$ extends to equality of
+vectors.  A \define{telescoped coercion} $\omega$ represents two
+vectors ($ \overleftarrow{ \omega } $ and $ \overrightarrow{ \omega } $) along with proofs
+of equality for the type expressions they contain.  Thus it consists
+of pairs of type expressions plus a coercion between them
+$\inchsym{(}  \tau \, \,  \inchsym{,}  \, \, \upsilon \, \,  \inchsym{,}  \, \, \gamma  \inchsym{)}$, and pairs of terms $\inchsym{(}  \inchnt{e} \, \,  \inchsym{,}  \, \, \inchnt{e'}  \inchsym{)}$ or
+coercions $\inchsym{(}  \gamma \, \,  \inchsym{,}  \, \, \gamma'  \inchsym{)}$.  No proof of equality is needed for
+runtime terms because they cannot appear in types; no proof is needed
+for coercions because the system is proof-irrelevant.
+
+
+\subsection{Syntactic sugar}
+\label{subsec:evidence:sugar}
+
+\begin{figure}
+\begin{align*}
+\rho \, \rho' &\quad\mapsto\quad
+   { \rho }^{ \phase }  \rho' 
+  \quad\text{ where }  \Gamma  \vdash  \rho  \,:^{ \altphase }\,   \quant{ \phase }{ \mathit{a} }{ \tau }{ \upsilon }  
+\\
+\rho \, \delta &\quad\mapsto\quad
+  \begin{cases}
+    \rho               &\text{ if } \delta \, \!=\! \, \cdot \\
+    \inchsym{(}  \rho \, \delta'  \inchsym{)} \, \rho' &\text{ if } \delta \, \!=\! \, \delta'  \inchsym{,}  \rho'
+  \end{cases}
+\\[\jot]
+\tau  \rightarrow  \upsilon &\quad\mapsto\quad
+   \quant{  \dynphase  }{ \mathit{x} }{ \tau }{ \upsilon } 
+\\
+ \lambda  \mathit{x} \!:\! \tau  \,.\,  \inchnt{e}  &\quad\mapsto\quad
+   \Lambda  \mathit{x} \!:\!^{  \dynphase  }  \tau  \,.\,  \inchnt{e} 
+\\[\jot]
+\inchsym{(}  \tau_{{\mathrm{1}}}  \!:\!  \kappa_{{\mathrm{1}}}  \inchsym{)}  \sim  \inchsym{(}  \tau_{{\mathrm{2}}}  \!:\!  \kappa_{{\mathrm{2}}}  \inchsym{)} &\quad\mapsto\quad
+  \inchsym{(}  \sim  \inchsym{)} \, \kappa_{{\mathrm{1}}} \, \kappa_{{\mathrm{2}}} \, \tau_{{\mathrm{1}}} \, \tau_{{\mathrm{2}}}
+\\
+\tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} &\quad\mapsto\quad
+  \inchsym{(}  \sim  \inchsym{)} \, \kappa_{{\mathrm{1}}} \, \kappa_{{\mathrm{2}}} \, \tau_{{\mathrm{1}}} \, \tau_{{\mathrm{2}}}
+  \quad\text{ where }  \Gamma  \vdash  \tau_{{\mathrm{1}}}  \,:^{  \allphase  }\,  \kappa_{{\mathrm{1}}} 
+  \text{ and }  \Gamma  \vdash  \tau_{{\mathrm{2}}}  \,:^{  \allphase  }\,  \kappa_{{\mathrm{2}}} 
+\end{align*}
+\caption{Syntactic sugar}
+\label{fig:evidence:sugar}
+\end{figure}
+
+Some convenient abbreviations are given in
+Figure~\ref{fig:evidence:sugar}.
+Just as \SystemFC\ formally distinguishes between type, term and
+coercion application, so applications $ { \rho }^{ \phase }  \rho' $ carry
+a phase, but this is easily recoverable from the type of $\rho$,
+so I will usually omit it.  The presence of phase annotations on
+applications allows the erasure operation
+(Section~\ref{sec:evidence:erasure}) to be defined on the syntax of
+terms, rather than on typing derivations, but it is otherwise harmless
+to omit the annotations.  I will write the application of an
+expression to a vector $\rho \, \delta$.
+
+Since dynamic variables cannot occur in type expressions, thanks to
+the phase distinction, the function space $ \quant{  \dynphase  }{ \mathit{x} }{ \tau }{ \upsilon } $
+may be written $\tau  \rightarrow  \upsilon$, as there is no possibility of
+$\mathit{x}$ occurring in $\upsilon$.  The familiar notation
+$ \lambda  \mathit{x} \!:\! \tau  \,.\,  \inchnt{e} $ is used for inhabitants of this function space.
+
+
+
+\FloatBarrier
+\subsection{Meta-theoretic properties}
+
+I will now prove some results for working with telescopes, the usual
+weakening and substitution lemmas, and a more liberal form of the
+substitution lemma required for subject reduction.  Where proofs have
+been omitted, they are by induction on derivations.  Writing a vector
+of arguments instead of a single argument for an application is
+justified by the first lemma, which I will often use implicitly.
+
+\begin{lemma}
+\label{lem:evidence:vector-args}
+Suppose $ \Gamma  \vdash  \rho  \,:^{ \phase }\,   \quantTel{ \Delta }{ \tau }  $.  Then
+$ \Gamma  \vdash  \rho \, \delta  \,:^{ \phase }\,  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \tau $ if and only if
+$ \Gamma  \vdash  \delta  \,:\,  \Delta \, /\!\!/ \, \phase $.
+\end{lemma}
+
+
+\begin{lemma}
+\label{lem:evidence:tcsubs}
+If $ \Gamma  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta $ then $ \Gamma  \vdash   \overleftarrow{ \omega }   \,:\,  \Delta $
+and $ \Gamma  \vdash   \overrightarrow{ \omega }   \,:\,  \Delta $.
+\end{lemma}
+
+
+\begin{lemma}[Weakening]
+\label{lem:evidence:weakening}
+Let $\inchnt{J}$ be an arbitrary judgment.  If $ \Gamma  \inchsym{,}  \Gamma'  \vdash  \inchnt{J} $ and
+$\Gamma  \inchsym{,}  \Delta  \vdash \, \inchkw{ctx}$ where the variables in $\Delta$ and $\Gamma'$
+are distinct, then $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash  \inchnt{J} $.
+\end{lemma}
+
+
+To prove the substitution lemma, I must show that judgments are
+preserved under phase increases following the access policy, as
+described in Subsection~\ref{subsec:evidence:access-policy}.
+
+\begin{lemma}[Phase inclusion]
+\label{lem:evidence:phase-inclusion}
+Suppose $ \phase  \hookrightarrow  \altphase $.
+\begin{enumerate}[(a)]
+\item If $ \Gamma  \vdash  \rho  \,:^{ \phase }\,  \kappa $ then
+    $ \Gamma  \vdash  \rho  \,:^{ \altphase }\,  \kappa $.
+%% \item If $ \Gamma  \vdash  \branch  ~:^{ \phase }  \upsilon  \branchtypes  \tau $ then
+%%     $ \Gamma  \vdash  \branch  ~:^{ \altphase }  \upsilon  \branchtypes  \tau $.
+%% \item If $ \Gamma  \vdash  \branch  ~:^{ \phase } ( \varepsilon  :  \upsilon ) \branchtypes  \tau $ then
+%%     $ \Gamma  \vdash  \branch  ~:^{ \altphase } ( \varepsilon  :  \upsilon ) \branchtypes  \tau $.
+\item If $ \Gamma  \vdash  \delta  \,:\,  \Delta \, /\!\!/ \, \phase $ then
+    $ \Gamma  \vdash  \delta  \,:\,  \Delta \, /\!\!/ \, \altphase $.
+\item If $ \Gamma  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta \, /\!\!/ \, \phase $ then
+    $ \Gamma  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta \, /\!\!/ \, \altphase $.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By induction on derivations, following from the use of the access
+policy $ \phase  \hookrightarrow  \altphase $ for the variable rule, the
+right-monotonicity of $ /\!\!/ $ for application, and the transitivity
+of $ \phase  \hookrightarrow  \altphase $ for case analysis.
+\end{proof}
+
+
+\begin{lemma}[Substitution]
+\label{lem:evidence:substitution}
+Suppose $ \Gamma  \vdash  \delta  \,:\,  \Delta $ and let $\Gamma'$ be a telescope.
+\begin{enumerate}[(a)]
+\item If $\Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash \, \inchkw{ctx}$ then
+      $\Gamma  \inchsym{,}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Gamma'  \vdash \, \inchkw{ctx}$.
+\item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash  \rho  \,:^{ \phase }\,  \kappa $ then
+      $ \Gamma  \inchsym{,}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Gamma'  \vdash  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \rho  \,:^{ \phase }\,  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \kappa $.
+%% \item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash  \branch  ~:^{ \phase }  \tau  \branchtypes  \upsilon $ then
+%%       $ \Gamma  \inchsym{,}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Gamma'  \vdash  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \branch  ~:^{ \phase }  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \tau  \branchtypes  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \upsilon $.
+%% \item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash  \branch  ~:^{ \phase } ( \varepsilon  :  \tau ) \branchtypes  \upsilon $ then \\
+%%       $ \Gamma  \inchsym{,}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Gamma'  \vdash  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \branch  ~:^{ \phase } ( \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \varepsilon  :  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \tau ) \branchtypes  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \upsilon $.
+\item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash  \delta'  \,:\,  \Delta' $ then
+      $ \Gamma  \inchsym{,}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Gamma'  \vdash  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \delta'  \,:\,  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Delta' $.
+\item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta' $ then
+      $ \Gamma  \inchsym{,}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Gamma'  \vdash^\mathrm{tc}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \omega  \,:\,  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Delta' $.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By induction on derivations.  The interesting case is for variables in
+$\Delta$.  Here $\delta$ contains an expression that is well-typed
+at the phase of the variable, and
+Lemma~\ref{lem:evidence:phase-inclusion} means it is well-typed at the
+phase at which the variable is used.
+\end{proof}
+
+
+To prove subject reduction in the presence of promotion, I will need a
+more liberal substitution lemma
+(Lemma~\ref{lem:evidence:substitution-at-phase}), where the vector
+being substituted inhabits $\Delta \, /\!\!/ \, \phase$ rather than $\Delta$.
+This depends on the fact that if a typing judgment holds at phase
+$\phase$, then it still holds when the $ /\!\!/ \phase$ operator
+is applied to part of the context.  However, a straightforward
+inductive proof of this property fails, due to the phase change in the
+application rule.  Instead, I must prove a more general property
+relating the phases involved
+(Lemma~\ref{lem:evidence:context-for-phase}), using the \scare{relevance}
+relation $\phase  \propto  \altphase$ defined in
+Figure~\ref{fig:evidence:cares}.
+
+\begin{figure}[t]
+\inchdefnphasecares{}
+\vspace*{-2em}
+\caption{Relevance relation}
+\label{fig:evidence:cares}
+\end{figure}
+
+
+\begin{lemma}
+\label{lem:evidence:caring}
+If $\phase  \propto  \altphase$ and $ \phase'  \hookrightarrow  \altphase $ then
+$ \phase' \, /\!\!/ \, \phase  \hookrightarrow  \altphase $.
+\end{lemma}
+
+
+\begin{lemma}[Context for phase]
+\label{lem:evidence:context-for-phase}
+Suppose $\phase  \propto  \altphase$.
+\begin{enumerate}[(a)]
+\item If $\Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash \, \inchkw{ctx}$ then
+  $\Gamma  \inchsym{,}  \Delta \, /\!\!/ \, \phase  \inchsym{,}  \Gamma'  \vdash \, \inchkw{ctx}$.
+\item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash  \rho  \,:^{ \altphase }\,  \kappa $ then
+  $ \Gamma  \inchsym{,}  \Delta \, /\!\!/ \, \phase  \inchsym{,}  \Gamma'  \vdash  \rho  \,:^{ \altphase }\,  \kappa $.
+\item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash  \delta  \,:\,  \Delta' \, /\!\!/ \, \altphase $ then
+  $ \Gamma  \inchsym{,}  \Delta \, /\!\!/ \, \phase  \inchsym{,}  \Gamma'  \vdash  \delta  \,:\,  \Delta' \, /\!\!/ \, \altphase $.
+\item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta' \, /\!\!/ \, \altphase $ then
+  $ \Gamma  \inchsym{,}  \Delta \, /\!\!/ \, \phase  \inchsym{,}  \Gamma'  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta' \, /\!\!/ \, \altphase $.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By induction on derivations.  In the variable case, if
+$ \phasebind{ \phase' }{ \mathit{x} }{ \kappa }   \in  \Delta$ and $ \phase'  \hookrightarrow  \altphase $, then
+$ \phase' \, /\!\!/ \, \phase  \hookrightarrow  \altphase $ by Lemma~\ref{lem:evidence:caring}.
+Thus the variable rule still applies.
+For application at phase $\phase'$, the argument is well-typed at
+phase $\phase' \, /\!\!/ \, \altphase$, and
+$\phase  \propto  \phase' \, /\!\!/ \, \altphase$ by definition, so the result
+follows by induction.
+\end{proof}
+
+
+\begin{lemma}[Substitution at phase]
+\label{lem:evidence:substitution-at-phase}
+Suppose $ \Gamma  \vdash  \delta  \,:\,  \Delta \, /\!\!/ \, \phase $ and fix $\Gamma'$.
+\begin{enumerate}[(a)]
+\item If $\Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash \, \inchkw{ctx}$ then
+      $\Gamma  \inchsym{,}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Gamma'  \vdash \, \inchkw{ctx}$.
+\item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash  \rho  \,:^{ \phase }\,  \kappa $ then
+      $ \Gamma  \inchsym{,}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Gamma'  \vdash  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \rho  \,:^{ \phase }\,  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \kappa $.
+\item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash  \delta'  \,:\,  \Delta' \, /\!\!/ \, \phase $ then
+      $ \Gamma  \inchsym{,}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Gamma'  \vdash  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \delta'  \,:\,  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Delta' \, /\!\!/ \, \phase $.
+\item If $ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta' \, /\!\!/ \, \phase $ then
+      $ \Gamma  \inchsym{,}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Gamma'  \vdash^\mathrm{tc}  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \omega  \,:\,  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \Delta' \, /\!\!/ \, \phase $.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+In each case, Lemma~\ref{lem:evidence:context-for-phase} gives that
+$ \Gamma  \inchsym{,}  \Delta  \inchsym{,}  \Gamma'  \vdash  \inchnt{J} $ implies
+$ \Gamma  \inchsym{,}  \Delta \, /\!\!/ \, \phase  \inchsym{,}  \Gamma'  \vdash  \inchnt{J} $ (by reflexivity of $ \propto $).
+Then the result follows from Lemma~\ref{lem:evidence:substitution}.
+\end{proof}
+
+
+Each judgment has associated sanity conditions, giving admissible
+rules:
+
+\begin{lemma}[Sanity conditions]
+\label{lem:evidence:sanity}
+Let $\Sigma$ be the implicit signature.
+$$\begin{array}{rcl}
+\Gamma  \vdash \, \inchkw{ctx}              &\text{implies} &\Sigma  \vdash \, \inchkw{sig} \\
+ \Gamma  \vdash  \rho  \,:^{ \phase }\,  \tau  &\text{implies} & \Gamma  \vdash  \tau  \,:^{  \allphase  }\,  \inchsym{*}  \text{~and~}
+                                             \Gamma  \vdash \, \inchkw{ctx} \\
+ \Gamma  \vdash  \delta  \,:\,  \Delta         &\text{implies} &\Gamma  \vdash \, \inchkw{ctx} \\
+ \Gamma  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta     &\text{implies} &\Gamma  \vdash \, \inchkw{ctx} \\
+\end{array}$$
+\end{lemma}
+
+\begin{proof}
+By induction on derivations, using the preceding results.
+Consider the application rule as an example:
+\displayrule{\inchdruletyXXapp{}}
+Induction on the first premise gives
+$ \Gamma  \vdash   \quant{ \phase }{ \mathit{a} }{ \kappa_{{\mathrm{1}}} }{ \kappa_{{\mathrm{2}}} }   \,:^{  \allphase  }\,  \inchsym{*} $, so
+$ \Gamma  \inchsym{,}   \phasebind{ \phase }{ \mathit{a} }{ \kappa_{{\mathrm{1}}} }   \vdash  \kappa_{{\mathrm{2}}}  \,:^{  \allphase  }\,  \inchsym{*} $ by inversion.  Then
+Lemma~\ref{lem:evidence:substitution-at-phase} gives
+$ \Gamma  \vdash  \inchsym{[}  \rho'  \inchsym{/}  \mathit{a}  \inchsym{]} \, \kappa_{{\mathrm{2}}}  \,:^{  \allphase  }\,  \inchsym{*} $.
+\end{proof}
+
+
+
+\section{Operational semantics}
+\label{sec:evidence:operational-semantics}
+
+\begin{figure}
+\inchdefnstep{}
+\inchdefnkpushstep{}
+\caption{Operational semantics for shared terms}
+\label{fig:evidence:operational-semantics}
+\end{figure}
+
+In this section, I will give a small-step operational semantics for
+expressions.  The reduction rules are given in
+Figure~\ref{fig:evidence:operational-semantics}.  These are
+essentially the rules of \SystemFC\ \citep{sulzmann2007}, with the
+addition of function definitions and dependent case analysis.  The
+other novelty is that the rules apply to type expressions as well as
+terms.
+
+The syntax of \define{values} $\text{\textsl{v}\nilmacro}$ and \define {value types}
+$\xi$ is:
+\shortgrammar{val,tyval}
+A value type is a value that has kind $\inchsym{*}$ at phase $ \allphase $ (so
+$\lambda$-abstraction is excluded).  In the usual \SystemFC\ fashion,
+expressions reduce to values that may be wrapped in a coercion, so
+there are rules to push coercions out of the way when they would
+otherwise prevent reduction.  Of particular note is the push rule for
+the scrutinee of a case expression, described in
+Subsection~\ref{subsec:evidence:kpush}.
+
+The same rules apply to phases $\allphase$, $\piphase$ and
+$\dynphase$, but coercions (at phase $\prfphase$) are not evaluated.
+For type expressions, evidence that the redex is equal to the reduct
+may be required.  The usual practice in dependent type theory is to
+build reduction into the definitional equality, but here there is no
+guarantee that reduction will terminate, so explicit coercions are
+required to retain decidability of typechecking.  The $\inchkw{step}$
+coercion provides the necessary evidence:
+$$\inchdruleevXXstep{}$$ 
+The second premise is only to ensure that the relevant sanity
+property, that $\tau  \sim  \tau'$ is well-kinded, does not depend on
+subject reduction.
+
+Computing an expression can change the type of a surrounding
+construction to something provably equal but not syntactically
+identical.\footnote{In Type Theory, definitional equality
+  includes computation, so this problem does not arise.}  For example,
+suppose $f :  \quant{  \piphase  }{ \mathit{a} }{ \tau }{ \upsilon } $ and $ \rho  \longrightarrow  \varepsilon $,
+then $f  \inchsym{(}  \rho  \inchsym{)} : \inchsym{[}  \rho  \inchsym{/}  \mathit{a}  \inchsym{]} \, \upsilon$ but
+$f  \inchsym{(}  \varepsilon  \inchsym{)} : \inchsym{[}  \varepsilon  \inchsym{/}  \mathit{a}  \inchsym{]} \, \upsilon$.  It is not straightforward to
+construct the coercion manipulations required to preserve the type,
+especially where there is a telescope of arguments, though the
+$\inchkw{resp}$ congruence can be used to prove the required
+equations.  I take a simpler approach.  By giving a call-by-name
+semantics to shared functions and lifting case analysis to the type
+level, I avoid the need for reduction in an argument position.
+
+In the rule for dependent case analysis, when the scrutinee
+takes a step, the branches must be coerced so that they remain type
+correct, since their types depend on a proof that the scrutinee is
+equal to the relevant constructor.  Define coercion of a branch
+$\branch  \triangleright  \gamma$ by
+\inchfundefndaltcast{}
+so that
+$ \Gamma  \vdash  \branch  ~:^{ \phase } ( \varepsilon  :  \upsilon ) \branchtypes  \tau $ and
+$ \Gamma  \vdash  \gamma  \,:^{  \prfphase  }\,  \! \, \varepsilon  \sim  \! \, \varepsilon' $ implies
+$ \Gamma  \vdash  \branch  \triangleright  \gamma  ~:^{ \phase } ( \varepsilon'  :  \upsilon ) \branchtypes  \tau $.
+
+
+
+\subsection{The push rule for scrutinees}
+\label{subsec:evidence:kpush}
+
+Each push rule has a similar form: given an expression with a coerced
+value that blocks reduction, push the coercion deeper into the term.
+Coerced data constructors may block reduction if they appear as the
+scrutinee of a case expression, so a rule is needed to push the
+coercion inside the arguments of the data constructor.
+For example, suppose $ \Gamma  \vdash  \gamma  \,:^{  \prfphase  }\,  \typeCon{Maybe} \, \typeCon{Bool}  \sim  \typeCon{Maybe} \, \mathit{a} $ and
+consider the scrutinee $\inchsym{(}  \dataCon{Just} \, \typeCon{Bool} \, \dataCon{True}  \inchsym{)}  \triangleright  \gamma$.  Pushing the
+coercion inside the arguments produces $\dataCon{Just} \, \mathit{a} \, \inchsym{(}  \dataCon{True}  \triangleright   \inchkw{right}\, \gamma   \inchsym{)}$,
+an applied constructor, so the case expression can reduce.
+
+The push rule for scrutinees is formulated as an extra reduction step,
+available when evaluating the scrutinee of a case expression, as shown
+in Figure~\ref{fig:evidence:operational-semantics}.  It is not
+available elsewhere as this would lead to nondeterminism: in
+particular, terms like $\inchsym{(}  \dataCon{K}  \triangleright  \gamma  \inchsym{)} \, \rho$ could reduce in two
+different ways.
+
+Given a coerced data constructor
+$\dataCon{K} \, \inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}} \, \delta  \triangleright  \gamma$, where
+$ \Gamma  \vdash  \gamma  \,:^{  \prfphase  }\,  \typeCon{D} \, \inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}}  \sim  \typeCon{D} \, \inchcomp{\upsilon_{\inchmv{i}}}{\inchmv{i}} $
+and
+$\Sigma  \ni   \phasebind{ \phase }{ \dataCon{K} }{  \quantTel{ \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{i}}} }{ \kappa_{\inchmv{i}} } }{\inchmv{i}}  \inchsym{,}  \Delta }{ \typeCon{D} }  \, \inchcomp{\mathit{a_{\inchmv{i}}}}{\inchmv{i}} } $,
+each $\tau_{\inchmv{i}}$ needs to be replaced with $\upsilon_{\inchmv{i}}$ and the
+elements of the vector $\delta$ coerced appropriately.  The
+telescoped coercion
+$\inchcomp{\inchsym{(}  \tau_{\inchmv{i}} \, \,  \inchsym{,}  \, \, \upsilon_{\inchmv{i}} \, \,  \inchsym{,}  \, \,  \inchkw{nth}^{ \inchmv{i} }\,  \gamma   \inchsym{)}}{\inchmv{i}}$ is formed for
+$\inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{i}}} }{ \kappa_{\inchmv{i}} } }{\inchmv{i}}$, then extended by $\delta$ in
+$\Delta$ to produce a telescoped coercion
+$\inchcomp{\inchsym{(}  \tau_{\inchmv{i}}  \inchsym{,}  \upsilon_{\inchmv{i}}  \inchsym{,}   \inchkw{nth}^{ \inchmv{i} }\,  \gamma   \inchsym{)}}{\inchmv{i}}  \inchsym{,}  \omega$ in
+$\inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{i}}} }{ \kappa_{\inchmv{i}} } }{\inchmv{i}}  \inchsym{,}  \Delta$ such that
+$\inchcomp{\upsilon_{\inchmv{i}}}{\inchmv{i}}  \inchsym{,}   \overrightarrow{ \omega } $ is the new
+vector of arguments for $\dataCon{K}$.
+
+Recall that a telescoped coercion $\omega$ represents two vectors
+in some telescope $\Gamma$, given by $ \overleftarrow{ \omega } $ and
+$ \overrightarrow{ \omega } $, plus proofs that they are equal.  If $\Delta$ is
+a telescope extending $\Gamma$ and $\delta$ is a vector in
+$\inchsym{[}   \overleftarrow{ \omega }   \inchsym{/}  \Gamma  \inchsym{]} \, \Delta$, then
+$\omega' \, \!=\! \,  \omega  :  \Gamma  \; \prec \;  \delta  :  \Delta $
+is such that $\omega  \inchsym{,}  \omega'$ is a telescoped coercion in
+$\Gamma  \inchsym{,}  \Delta$, and $ \overleftarrow{ \omega' }  \, \!=\! \, \delta$.
+The telescoped coercion extension operation is defined thus:
+\vspace*{-0.5em}
+\begin{inchfundefnblock}{ \omega  :  \Gamma  \; \prec \;  \delta  :  \Delta }{}
+\inchfunclause{ \omega  :  \Gamma  \; \prec \;  \cdot  :  \cdot \, \, }
+              {\cdot}
+\inchfunclause{ \omega  :  \Gamma  \; \prec \;  \inchsym{(}  \delta  \inchsym{,}  \tau  \inchsym{)}  :  \inchsym{(}  \Delta  \inchsym{,}   \phasebind{ \typhase }{ \mathit{a} }{ \kappa }   \inchsym{)} }
+              {\omega'  \inchsym{,}  \inchsym{(}  \tau \, \,  \inchsym{,}  \, \, \tau  \triangleright  \gamma  \inchsym{,}  \inchkw{sym} \, \inchsym{(}  \inchkw{coh} \,  \langle  \tau  \rangle  \, \gamma  \inchsym{)}  \inchsym{)}}
+\inchfunextraclause{\text{where } \omega' \, \!=\! \,  \omega  :  \Gamma  \; \prec \;  \delta  :  \Delta }
+\inchfunextraclause{\text{and } \gamma \, \!=\! \, \inchkw{resp} \, \inchsym{(}  \omega  \inchsym{,}  \omega'  \inchsym{)} \, \inchsym{(}  \Gamma  \inchsym{,}  \Delta  \inchsym{)} \, \kappa }
+\inchfunclause{ \omega  :  \Gamma  \; \prec \;  \inchsym{(}  \delta  \inchsym{,}  \rho  \inchsym{)}  :  \inchsym{(}  \Delta  \inchsym{,}   \phasebind{ \nontyphase }{ \mathit{x} }{ \tau }   \inchsym{)} }
+              {\omega'  \inchsym{,}  \inchsym{(}  \rho  \inchsym{,}  \rho  \triangleright  \inchkw{resp} \, \inchsym{(}  \omega  \inchsym{,}  \omega'  \inchsym{)} \, \inchsym{(}  \Gamma  \inchsym{,}  \Delta  \inchsym{)} \, \tau  \inchsym{)}}
+\inchfunextraclause{\text{where } \omega' \, \!=\! \,  \omega  :  \Gamma  \; \prec \;  \delta  :  \Delta }
+\end{inchfundefnblock}
+
+The point of this definition, upon which subject reduction will
+depend, is:
+
+\begin{lemma}[Telescoped coercion extension]
+\label{lem:evidence:tcext}
+Suppose that $ \Gamma  \vdash^\mathrm{tc}  \omega_{{\mathrm{0}}}  \,:\,  \Delta_{{\mathrm{0}}} $,
+$ \Gamma  \vdash   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{,}  \delta  \,:\,  \Delta_{{\mathrm{0}}}  \inchsym{,}  \Delta_{{\mathrm{1}}} $
+and $\omega_{{\mathrm{1}}} \, \!=\! \,  \omega_{{\mathrm{0}}}  :  \Delta_{{\mathrm{0}}}  \; \prec \;  \delta  :  \Delta_{{\mathrm{1}}} $.  Then 
+$ \Gamma  \vdash^\mathrm{tc}  \omega_{{\mathrm{0}}}  \inchsym{,}  \omega_{{\mathrm{1}}}  \,:\,  \Delta_{{\mathrm{0}}}  \inchsym{,}  \Delta_{{\mathrm{1}}} $.
+\end{lemma}
+
+\begin{proof}
+By induction on the definition of telescoped coercion extension. 
+\end{proof}
+
+
+\FloatBarrier
+\subsection{Subject reduction}
+\label{subsec:evidence:subject-reduction}
+
+The point of all the work pushing coercions around is that subject
+reduction is easy to prove.  It is enough to inspect the reduction
+steps and verify that each one preserves the type up to syntactic
+equality.
+
+\begin{theorem}[Subject reduction]
+\label{thm:evidence:subject-reduction}
+The operational semantics preserves types: if
+$ \Gamma  \vdash  \rho  \,:^{ \phase }\,  \tau $ and $ \rho  \xrightarrow{\mathrm{kpush} }  \rho' $ then
+$ \Gamma  \vdash  \rho'  \,:^{ \phase }\,  \tau $.
+\end{theorem}
+
+\begin{proof}
+By induction on the reduction step.  I consider some illustrative
+cases.
+
+For the $\beta$-reduction step
+\displayrule{\inchdrulestepXXbeta{}}
+inversion gives
+$ \Gamma  \vdash  \inchsym{(}   \Lambda  \mathit{a} \!:\!^{ \phase }  \kappa  \,.\,  \inchnt{e}   \inchsym{)} \, \rho  \,:^{  \dynphase  }\,  \inchsym{[}  \rho  \inchsym{/}  \mathit{a}  \inchsym{]} \, \tau $,
+so
+$ \Gamma  \vdash   \Lambda  \mathit{a} \!:\!^{ \phase }  \kappa  \,.\,  \inchnt{e}   \,:^{  \dynphase  }\,   \quant{ \phase }{ \mathit{a} }{ \kappa }{ \tau }  $ and
+$ \Gamma  \vdash  \rho  \,:^{ \phase \, /\!\!/ \,  \dynphase  }\,  \kappa $.  Then inversion on the first
+premise gives $ \Gamma  \inchsym{,}   \phasebind{ \phase }{ \mathit{a} }{ \kappa }   \vdash  \inchnt{e}  \,:^{  \dynphase  }\,  \tau $ and
+substitution (Lemma~\ref{lem:evidence:substitution}) gives
+$ \Gamma  \vdash  \inchsym{[}  \rho  \inchsym{/}  \mathit{a}  \inchsym{]} \, \inchnt{e}  \,:^{  \dynphase  }\,  \inchsym{[}  \rho  \inchsym{/}  \mathit{a}  \inchsym{]} \, \tau $ as required.
+
+If the scrutinee of a dependent case expression takes a step, its type
+is preserved by induction, and the definition of coercion for case
+branches ensures that the whole expression is well-typed (by the
+substitution lemma).
+
+For the dependent case analysis step
+\displayrule{\inchdrulestepXXdcase{}}
+from
+$ \Gamma  \vdash  \inchkw{dcase} \, \dataCon{K} \, \psi \, \delta \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \,:^{ \phase }\,  \tau $
+inversion gives that
+$ \Gamma  \vdash  \dataCon{K} \, \psi \, \delta  \,:^{  \piphase  \, /\!\!/ \, \phase }\,  \typeCon{D} \, \psi $ and
+$ \Gamma  \vdash  \branch_{\inchmv{i}}  ~:^{ \phase } ( \dataCon{K} \, \psi \, \delta  :  \typeCon{D} \, \psi ) \branchtypes  \tau $.
+Suppose $\dataCon{K}$ has type
+$ \quantTel{ \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{j}}} }{ \kappa_{\inchmv{j}} } }{\inchmv{j}}  \inchsym{,}  \Delta }{ \typeCon{D} }  \, \inchcomp{\mathit{a_{\inchmv{j}}}}{\inchmv{j}}$,
+then
+$ \Gamma  \vdash  \psi  \inchsym{,}  \delta  \,:\,  \inchsym{(}  \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{j}}} }{ \kappa_{\inchmv{j}} } }{\inchmv{j}}  \inchsym{,}  \Delta  \inchsym{)} \, /\!\!/ \, \inchsym{(}   \piphase  \, /\!\!/ \, \phase  \inchsym{)} $
+by Lemma~\ref{lem:evidence:vector-args}.  Now substitution gives that
+$ \Gamma  \vdash  \delta  \inchsym{,}   \langle  \dataCon{K} \, \psi \, \delta  \rangle   \,:\,  \inchsym{[}  \psi  \inchsym{/}  \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{j}}} }{ \kappa_{\inchmv{j}} } }{\inchmv{j}}  \inchsym{]} \, \Delta \, /\!\!/ \,  \piphase  \, /\!\!/ \, \phase  \inchsym{,}   \phasebind{  \prfphase  }{ \mathit{c} }{  \dataCon{K} \, \psi \, \delta  \sim  \dataCon{K} \, \psi   \Delta  }  $.
+Inversion on the rule for case branches gives
+$ \Gamma  \inchsym{,}  \inchsym{[}  \psi  \inchsym{/}  \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{j}}} }{ \kappa_{\inchmv{j}} } }{\inchmv{j}}  \inchsym{]} \, \Delta \, /\!\!/ \,  \piphase   \inchsym{,}   \phasebind{  \prfphase  }{ \mathit{c} }{  \dataCon{K} \, \psi \, \delta  \sim  \dataCon{K} \, \psi   \Delta  }   \vdash  \rho  \,:^{ \phase }\,  \tau $
+and applying Lemma~\ref{lem:evidence:substitution-at-phase} gives
+$ \Gamma  \vdash  \inchsym{[}  \inchsym{(}  \delta  \inchsym{,}   \langle  \dataCon{K} \, \psi \, \delta  \rangle   \inchsym{)}  \inchsym{/}  \Delta  \inchsym{]} \, \rho  \,:^{ \phase }\,  \tau $.
+
+For the scrutinee reduction step
+\displayrule{\inchdrulestepXXkpush{}}
+from
+$ \Gamma  \vdash^\mathrm{tc}  \inchcomp{\inchsym{(}  \tau_{\inchmv{i}}  \inchsym{,}  \upsilon_{\inchmv{i}}  \inchsym{,}   \inchkw{nth}^{ \inchmv{i} }\,  \gamma   \inchsym{)}}{\inchmv{i}}  \,:\,  \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{i}}} }{ \kappa_{\inchmv{i}} } }{\inchmv{i}} $
+and
+$ \Gamma  \vdash  \inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}}  \inchsym{,}  \delta  \,:\,  \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{i}}} }{ \kappa_{\inchmv{i}} } }{\inchmv{i}}  \inchsym{,}  \Delta \, /\!\!/ \, \phase $,
+Lemma \ref{lem:evidence:tcext} gives
+$ \Gamma  \vdash^\mathrm{tc}  \inchcomp{\inchsym{(}  \tau_{\inchmv{i}}  \inchsym{,}  \upsilon_{\inchmv{i}}  \inchsym{,}   \inchkw{nth}^{ \inchmv{i} }\,  \gamma   \inchsym{)}}{\inchmv{i}}  \inchsym{,}  \omega  \,:\,  \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{i}}} }{ \kappa_{\inchmv{i}} } }{\inchmv{i}}  \inchsym{,}  \Delta \, /\!\!/ \, \phase $.
+Hence Lemma~\ref{lem:evidence:tcsubs} implies that
+$ \Gamma  \vdash  \inchcomp{\upsilon_{\inchmv{i}}}{\inchmv{i}}  \inchsym{,}   \overrightarrow{ \omega }   \,:\,  \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{i}}} }{ \kappa_{\inchmv{i}} } }{\inchmv{i}}  \inchsym{,}  \Delta \, /\!\!/ \, \phase $
+and so
+$ \Gamma  \vdash  \dataCon{K} \, \inchcomp{\upsilon_{\inchmv{i}}}{\inchmv{i}} \,  \overrightarrow{ \omega }   \,:^{ \phase }\,  \typeCon{D} \, \inchcomp{\upsilon_{\inchmv{i}}}{\inchmv{i}} $.
+\end{proof}
+
+
+\section{Consistency and progress}
+\label{sec:evidence:consistency}
+
+To prove progress, I must demonstrate the consistency
+of closed terms in the $ \prfphase $ fragment, as the existence of a
+coercion between dissimilar types would lead to stuck terms.  For
+example, if $ \cdot \, \,  \vdash  \gamma  \,:^{  \prfphase  }\,  \typeCon{Bool}  \sim  \inchsym{(}  \typeCon{Bool}  \rightarrow  \typeCon{Bool}  \inchsym{)} $ then
+$\inchsym{(}  \dataCon{True}  \triangleright  \gamma  \inchsym{)} \, \dataCon{False}$ is well-typed but stuck.  I will prove
+consistency as a corollary of a more general theorem, by defining
+a compatibility relation between type expressions that implies they
+have the same head constructor, and showing that provably equal
+expressions are compatible.  Compatibility will require that
+closed expressions reduce to head-normal forms with identical
+outermost constructors and compatible subcomponents, if they terminate
+at all.
+
+Consistency and progress depend on the usual canonical forms lemma,
+which is easy to prove thanks to the very restricted definitional
+equality.
+
+\begin{lemma}[Canonical forms]
+\label{lem:evidence:canonical-forms}
+If $\text{\textsl{v}\nilmacro}$ is a value and $ \Gamma  \vdash  \text{\textsl{v}\nilmacro}  \,:^{ \phase }\,  \tau $ then $\tau$
+is a value type.  Moreover,
+\begin{enumerate}[(a)]
+\item If $\tau \, \!=\! \,  \quant{ \phase }{ \mathit{a} }{ \kappa }{ \upsilon } $ then $\text{\textsl{v}\nilmacro}$ is of the
+  form $ \Lambda  \mathit{a} \!:\!^{ \phase }  \kappa  \,.\,  \inchnt{e} $ or $\dataCon{K} \, \delta$.
+\item If $\tau \, \!=\! \, \typeCon{D} \, \psi$ then $\text{\textsl{v}\nilmacro}$ is of the form
+  $\dataCon{K} \, \delta$. 
+\item If $\tau \, \!=\! \, \inchsym{*}$ then $\text{\textsl{v}\nilmacro}$ is a value type.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By induction on the typing derivation.
+\end{proof}
+
+
+\subsection{The definition of compatibility}
+
+Given the reduction relation on types, obvious choices for
+a type equivalence relation include joinability or the equivalence
+closure of reduction.  These ensure that equivalent types have the
+same head constructors, so would guarantee consistency.  However, they
+are too strong: for example, there is a coercion between
+$ \quant{  \prfphase  }{ \mathit{c} }{ \inchsym{(}  \typeCon{D}_{{\mathrm{1}}}  \sim  \typeCon{D}_{{\mathrm{2}}}  \inchsym{)} }{ \typeCon{D}_{{\mathrm{1}}} } $ and $ \quant{  \prfphase  }{ \mathit{c} }{ \inchsym{(}  \typeCon{D}_{{\mathrm{1}}}  \sim  \typeCon{D}_{{\mathrm{2}}}  \inchsym{)} }{ \typeCon{D}_{{\mathrm{2}}} } $
+given by
+$\inchkw{cong} \,  \prfphase  \,  \langle  \typeCon{D}_{{\mathrm{1}}}  \sim  \typeCon{D}_{{\mathrm{2}}}  \rangle  \, \inchsym{(}  \Lambda   \phasebind{  \prfphase  }{ \mathit{c_{{\mathrm{1}}}} }{ \typeCon{D}_{{\mathrm{1}}}  \sim  \typeCon{D}_{{\mathrm{2}}} }   \inchsym{,}   \phasebind{  \prfphase  }{ \mathit{c_{{\mathrm{2}}}} }{ \typeCon{D}_{{\mathrm{1}}}  \sim  \typeCon{D}_{{\mathrm{2}}} }   \inchsym{,}   \phasebind{  \prfphase  }{ \mathit{c'} }{ \mathit{c_{{\mathrm{1}}}}  \sim  \mathit{c_{{\mathrm{2}}}} }   \inchsym{.}  \mathit{c_{{\mathrm{1}}}}  \inchsym{)}$,
+but these types are clearly not joinable if $\typeCon{D}_{{\mathrm{1}}}$ and $\typeCon{D}_{{\mathrm{2}}}$
+are distinct constructors.
+
+\citet{weirich2012:down-with-kinds} get round this problem by
+restricting the well-typed coercions so that they cannot use
+potentially inconsistent assumptions.  This is necessarily
+over-restrictive, because there can be no decision procedure for
+consistency of a set of assumptions.  A coercion between distinct
+types can exist in an inconsistent context, and this does not endanger
+consistency of the whole system.  Instead, I define compatibility on
+closed types to ensure they have the same head constructors, and
+extend it to open types by considering closed instances.  All types
+are equivalent in an inconsistent context, since there are no closed
+instances.  Thus the existence of a coercion between two types can
+imply their compatibility.  This novel approach works well for the
+\evidence\ language, where types have a well-defined operational
+semantics; it would be interesting to see if it can be applied to
+\SystemFC\ with type families.
+
+The definitions and proofs in this section are rather technical, and
+can safely be skipped by the casual reader.  The payoff comes in
+Subsection~\ref{subsec:evidence:progress}: the \evidence\ language has
+the progress and type safety properties.  I will present the structure
+of the argument here, and defer the details of proofs to
+Appendix~\ref{apx:proofs-evidence}.
+
+I will define $ \mathbf{A}_{ \inchmv{k} }( \varphi ) $ where $\varphi$ is a proposition and
+$\inchmv{k}$ is a natural number, to mean that $\varphi$ cannot be
+falsified within $\inchmv{k}$ steps.  A proposition \scare{really} holds if
+the relation holds for all $\inchmv{k}$.  This indexing ensures that the
+relation is well-founded, and facilitates proof by induction on the
+index, like a step-indexed logical relation.
+
+\begin{definition}[Computational, coerced and structural type expressions]
+A type expression is \define{computational} if it is a function
+application $f  \inchsym{(}  \delta  \inchsym{)}$ or a case expression
+$\inchkw{(d)case} \, \tau \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}$; \define{coerced} if it is a
+coercion $\tau  \triangleright  \gamma$; otherwise it is \define{structural}.
+\end{definition}
+
+Roughly speaking, $ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \upsilon ) $ means that if $\tau$
+and $\upsilon$ are computational, they can both take a step and
+remain related, whereas if they are structural, they both have the
+same structure and the substructures are compatible.  Any coercions
+are ignored (but must be between compatible types).  Moreover, the
+kinds of the expressions must be compatible.
+
+\begin{definition}[Compatibility]
+\label{defn:evidence:twiddles}
+Define $ \mathbf{A}_{ \inchmv{k} }( \varphi ) $ inductively on $\inchmv{k}$ , provided there
+exists $\gamma$ such that $ \cdot \, \,  \vdash  \gamma  \,:^{  \prfphase  }\,  \varphi $.  For such a
+$\gamma$, I write $ \mathbf{A}_{ \inchmv{k} }( \gamma  :  \varphi ) $ to mean that
+$ \mathbf{A}_{ \inchmv{k} }( \varphi ) $ holds.  The index $\inchmv{k}$ represents the depth of
+comparison to perform.  $ \mathbf{A}_{   0   }( \varphi ) $ holds for any
+well-typed coercion.  For $k > 0$, $ \mathbf{A}_{ \inchmv{k} }( \varphi ) $ is defined based
+on $\varphi$.
+
+If $\varphi$ equates two computational expressions, their reducts must
+be compatible:
+\begin{itemize}
+\item
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{(}  \tau_{{\mathrm{1}}}  \!:\!  \kappa_{{\mathrm{1}}}  \inchsym{)}  \sim  \inchsym{(}  \tau_{{\mathrm{2}}}  \!:\!  \kappa_{{\mathrm{2}}}  \inchsym{)} ) $ for $\tau_{{\mathrm{1}}}$
+  and $\tau_{{\mathrm{2}}}$ computational if
+  $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}} ) $, $ \tau_{{\mathrm{1}}}  \longrightarrow  \upsilon_{{\mathrm{1}}} $,
+  $ \tau_{{\mathrm{2}}}  \longrightarrow  \upsilon_{{\mathrm{2}}} $ and
+  $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \upsilon_{{\mathrm{1}}}  \sim  \upsilon_{{\mathrm{2}}} ) $.
+\end{itemize}
+
+If $\varphi$ equates two structural expressions, these must be the
+same structure and the subcomponents must be compatible:
+\begin{itemize}
+\item $ \mathbf{A}_{ \inchmv{k} }( \inchsym{(}  \Conid{H}  \!:\!  \kappa  \inchsym{)}  \sim  \inchsym{(}  \Conid{H}  \!:\!  \kappa  \inchsym{)} ) $ if $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \kappa  \sim  \kappa ) $;
+\item $ \mathbf{A}_{ \inchmv{k} }( \inchsym{(}   { \tau_{{\mathrm{1}}} }^{ \phase }  \upsilon_{{\mathrm{1}}}   \!:\!  \kappa_{{\mathrm{1}}}  \inchsym{)}  \sim  \inchsym{(}   { \tau_{{\mathrm{2}}} }^{ \phase }  \upsilon_{{\mathrm{2}}}   \!:\!  \kappa_{{\mathrm{2}}}  \inchsym{)} ) $
+      for $\phase \, \neq \,  \prfphase $
+      if $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}} ) $, $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} ) $
+      and $ \mathbf{A}_{ \inchmv{k} }( \upsilon_{{\mathrm{1}}}  \sim  \upsilon_{{\mathrm{2}}} ) $;
+\item $ \mathbf{A}_{ \inchmv{k} }( \inchsym{(}   { \tau_{{\mathrm{1}}} }^{  \prfphase  }  \eta_{{\mathrm{1}}}   \!:\!  \kappa_{{\mathrm{1}}}  \inchsym{)}  \sim  \inchsym{(}   { \tau_{{\mathrm{2}}} }^{  \prfphase  }  \eta_{{\mathrm{2}}}   \!:\!  \kappa_{{\mathrm{2}}}  \inchsym{)} ) $
+      if $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}} ) $, $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} ) $,
+      $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \eta_{{\mathrm{1}}}  :  \varphi_{{\mathrm{1}}} ) $ and $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \eta_{{\mathrm{2}}}  :  \varphi_{{\mathrm{2}}} ) $;
+\item $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \rightarrow  \upsilon_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}}  \rightarrow  \upsilon_{{\mathrm{2}}} ) $
+      if $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} ) $ and
+      $ \mathbf{A}_{ \inchmv{k} }( \upsilon_{{\mathrm{1}}}  \sim  \upsilon_{{\mathrm{2}}} ) $;
+\item $ \mathbf{A}_{ \inchmv{k} }(  \quant{ \typhase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \sim   \quant{ \typhase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }  ) $
+      if $ \mathbf{A}_{ \inchmv{k} }( \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}} ) $ and for all
+      $l < k$,
+      $ \mathbf{A}_{  \inchmv{l}  }( \inchsym{(}  \upsilon_{{\mathrm{1}}}  \!:\!  \kappa_{{\mathrm{1}}}  \inchsym{)}  \sim  \inchsym{(}  \upsilon_{{\mathrm{2}}}  \!:\!  \kappa_{{\mathrm{2}}}  \inchsym{)} ) $ implies
+      $ \mathbf{A}_{  \inchmv{l}  }( \inchsym{[}  \upsilon_{{\mathrm{1}}}  \inchsym{/}  \mathit{a_{{\mathrm{1}}}}  \inchsym{]} \, \tau_{{\mathrm{1}}}  \sim  \inchsym{[}  \upsilon_{{\mathrm{2}}}  \inchsym{/}  \mathit{a_{{\mathrm{2}}}}  \inchsym{]} \, \tau_{{\mathrm{2}}} ) $.
+\item $ \mathbf{A}_{ \inchmv{k} }(  \quant{  \prfphase  }{ \mathit{c_{{\mathrm{1}}}} }{ \varphi_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \sim   \quant{  \prfphase  }{ \mathit{c_{{\mathrm{2}}}} }{ \varphi_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }  ) $ 
+      if $ \mathbf{A}_{ \inchmv{k} }( \varphi_{{\mathrm{1}}}  \sim  \varphi_{{\mathrm{2}}} ) $ and for all
+      $l < k$,
+      $ \mathbf{A}_{  \inchmv{l}  }( \gamma_{{\mathrm{1}}}  :  \varphi_{{\mathrm{1}}} ) $ and 
+      $ \mathbf{A}_{  \inchmv{l}  }( \gamma_{{\mathrm{2}}}  :  \varphi_{{\mathrm{2}}} ) $ imply
+      $ \mathbf{A}_{  \inchmv{l}  }( \inchsym{[}  \gamma_{{\mathrm{1}}}  \inchsym{/}  \mathit{c_{{\mathrm{1}}}}  \inchsym{]} \, \tau_{{\mathrm{1}}}  \sim  \inchsym{[}  \gamma_{{\mathrm{2}}}  \inchsym{/}  \mathit{c_{{\mathrm{2}}}}  \inchsym{]} \, \tau_{{\mathrm{2}}} ) $.
+\end{itemize}
+
+If one side is structural and the other is computational, the
+computational expression must reduce to a compatible structure:
+\begin{itemize}
+\item $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} ) $ where $\tau_{{\mathrm{1}}}$ is structural and
+  $\tau_{{\mathrm{2}}}$ is computational if $ \tau_{{\mathrm{2}}}  \longrightarrow^*  \upsilon $ where
+  $\upsilon$ is structural or coerced and $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \upsilon ) $;
+\item $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} ) $ where $\tau_{{\mathrm{1}}}$ is computational and
+  $\tau_{{\mathrm{2}}}$ is structural if $ \tau_{{\mathrm{1}}}  \longrightarrow^*  \upsilon $ where
+  $\upsilon$ is structural or coerced and $ \mathbf{A}_{ \inchmv{k} }( \upsilon  \sim  \tau_{{\mathrm{2}}} ) $.
+\end{itemize}
+
+If either side is coerced, the coercion must be between compatible
+types and the underlying expressions must be compatible:
+\begin{itemize}
+\item $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \triangleright  \eta  \sim  \tau_{{\mathrm{2}}} ) $ if $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} ) $
+  and $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \eta  :  \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}} ) $;
+\item $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}}  \triangleright  \eta ) $ where $\tau_{{\mathrm{1}}}$ is not
+  coerced if $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} ) $ and
+  $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \eta  :  \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}} ) $.
+\end{itemize}
+
+Now the definition of compatibility is extended to quantified
+equations, by taking closed instances:
+\begin{itemize}
+\item $ \mathbf{A}_{ \inchmv{k} }(  \quant{ \typhase }{ \mathit{a} }{ \kappa }{ \varphi }  ) $ if for all $l < k$,
+  $ \mathbf{A}_{  \inchmv{l}  }( \inchsym{(}  \tau  \!:\!  \kappa  \inchsym{)}  \sim  \inchsym{(}  \tau  \!:\!  \kappa  \inchsym{)} ) $ implies
+  $ \mathbf{A}_{  \inchmv{l}  }( \inchsym{[}  \tau  \inchsym{/}  \mathit{a}  \inchsym{]} \, \varphi ) $;
+\item $ \mathbf{A}_{ \inchmv{k} }(  \quant{  \prfphase  }{ \mathit{c} }{ \varphi' }{ \varphi }  ) $ if for all $l < k$,
+  $ \mathbf{A}_{  \inchmv{l}  }( \eta  :  \varphi' ) $ implies
+  $ \mathbf{A}_{  \inchmv{l}  }( \inchsym{[}  \eta  \inchsym{/}  \mathit{c}  \inchsym{]} \, \varphi ) $;
+\item $ \mathbf{A}_{ \inchmv{k} }(  \quant{  \dynphase  }{ \mathit{x} }{ \tau }{ \varphi }  ) $ if $ \mathbf{A}_{ \inchmv{k} }( \varphi ) $.
+\end{itemize}
+\end{definition}
+
+
+This definition extends naturally to closed telescoped coercions,
+requiring that all the coercions are between compatible types.
+
+\begin{definition}
+Define $ \mathbf{A}_{ \inchmv{k} }( \omega  :  \Delta ) $ where $ \cdot \, \,  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta $ by
+\begin{itemize}
+\item $ \mathbf{A}_{ \inchmv{k} }( \cdot  :  \cdot \, \, ) $ always;
+\item $ \mathbf{A}_{ \inchmv{k} }( \omega  \inchsym{,}  \inchsym{(}  \tau  \inchsym{,}  \upsilon  \inchsym{,}  \gamma  \inchsym{)}  :  \Delta  \inchsym{,}   \phasebind{ \typhase }{ \mathit{a} }{ \kappa }  ) $
+  if $ \mathbf{A}_{ \inchmv{k} }( \omega  :  \Delta ) $ and $ \mathbf{A}_{ \inchmv{k} }( \gamma  :  \tau  \sim  \upsilon ) $;
+\item $ \mathbf{A}_{ \inchmv{k} }( \omega  \inchsym{,}  \inchsym{(}  \eta  \inchsym{,}  \eta'  \inchsym{)}  :  \Delta  \inchsym{,}   \phasebind{  \prfphase  }{ \mathit{c} }{ \varphi }  ) $ if
+  $ \mathbf{A}_{ \inchmv{k} }( \omega  :  \Delta ) $ and both
+  $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \eta  :  \inchsym{[}   \overleftarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \varphi ) $ and
+  $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \eta'  :  \inchsym{[}   \overrightarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \varphi ) $;
+\item $ \mathbf{A}_{ \inchmv{k} }( \omega  \inchsym{,}  \inchsym{(}  \inchnt{e}  \inchsym{,}  \inchnt{e'}  \inchsym{)}  :  \Delta  \inchsym{,}   \phasebind{  \dynphase  }{ \mathit{x} }{ \kappa }  ) $
+  if $ \mathbf{A}_{ \inchmv{k} }( \omega  :  \Delta ) $.
+\end{itemize}
+\end{definition}
+
+For consistency and progress, the signature $\Sigma$ must not contain
+any inconsistent axioms or malformed types (as they would invalidate
+consistency), or any undefined runtime functions (as they would
+invalidate progress).  These conditions are encapsulated in the
+following definition.
+
+\begin{definition}[Good declaration and signature]
+\label{def:evidence:good}
+A signature $\Sigma$ is \define{good} if all the entries in $\Sigma$
+are good, where:
+\begin{itemize}
+\item An axiom $ \phasebind{\prfphase}{ \inchmv{C} }{ \varphi } $ is good if $ \mathbf{A}_{ \inchmv{k} }( \varphi ) $ and
+  $ \mathbf{A}_{ \inchmv{k} }( \varphi  \sim  \varphi ) $ for all $\inchmv{k}$.
+\item A constructor $ \phasebind{ \phase }{ \Conid{H} }{ \tau } $ is good if
+  $ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \tau ) $ for all $\inchmv{k}$.
+\item A static function declaration $ \phaseparambind{ \typhase }{ f }{ \kappa }{ \SchTel } $ is good if
+  it has a unique corresponding definition $ \phaseparambinddefn{ \typhase }{ f }{ \kappa }{ \tau }{ \SchTel } $
+  in $\Sigma$, such that
+  $ \mathbf{A}_{ \inchmv{k} }( \omega  :  \Delta ) $ implies
+  $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overrightarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \tau ) $.
+\item A dynamic function declaration $ \phaseparambind{  \dynphase  }{ f }{ \kappa }{ \SchTel } $ is
+  always good, since it cannot occur in types.
+\end{itemize}
+\end{definition}
+
+From now on I will implicitly assume that the signature $\Sigma$ is
+good.
+
+
+\subsection{Properties of compatibility}
+
+I now prove that compatibility is a partial equivalence relation on
+types, that it respects computation and is a congruence.  It is
+reflexive on well-typed expressions, but to prove this I must show
+that all well-typed coercions are compatible, which is the main result
+in the following section.
+
+
+\begin{lemma}[Symmetry]
+\label{lem:evidence:alive-sym}
+If $ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \upsilon ) $ then $ \mathbf{A}_{ \inchmv{k} }( \upsilon  \sim  \tau ) $.
+\end{lemma}
+
+\begin{proof}
+By inversion on the definition.  It is clear that every case is
+symmetric.
+\end{proof}
+
+
+\begin{restatable}[Transitivity]{lemma}{lemEvidenceAliveTrans}
+\label{lem:evidence:alive-trans}
+If $ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \upsilon ) $ and $ \mathbf{A}_{ \inchmv{k} }( \upsilon  \sim  \kappa ) $
+then $ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \kappa ) $.
+\end{restatable}
+
+\begin{proof}
+By induction on $\inchmv{k}$ and inversion on $ \mathbf{A}_{ \inchmv{k} }( \varphi ) $.  For
+details, see Appendix~\longref{apx:proofs:alive-trans}.
+\end{proof}
+
+
+In the usual step-indexed fashion, decreasing the step index preserves
+the relation, because strictly less of the expressions' structures are
+compared.
+
+\begin{enumlemma}[Downward closure]
+\label{lem:evidence:downward-closure}
+\item If $ \mathbf{A}_{  \inchmv{k} \, \inchsym{+} \,  1   }( \varphi ) $ then $ \mathbf{A}_{ \inchmv{k} }( \varphi ) $.
+\item If $ \mathbf{A}_{  \inchmv{k} \, \inchsym{+} \,  1   }( \omega  :  \Delta ) $ then $ \mathbf{A}_{ \inchmv{k} }( \omega  :  \Delta ) $.
+\end{enumlemma}
+
+\begin{proof}
+Part (a) is by induction on $\inchmv{k}$ and inversion on
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{+} \,  1   }( \varphi ) $.  Part (b) follows from part (a) by structural
+induction on $\omega$.
+\end{proof}
+
+
+To show that the $\inchkw{step}$ coercion preserves compatibility, use
+the following:
+
+\begin{restatable}[Reduction preserves compatibility]{lemma}{lemEvidenceAliveReduction}
+\label{lem:evidence:alive-reduction}
+If $ \tau  \xrightarrow{\mathrm{kpush} }  \upsilon $ and $ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \tau ) $ then
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \tau  \sim  \upsilon ) $.
+\end{restatable}
+
+\begin{proof}
+By induction on $\inchmv{k}$ and the reduction step
+$ \tau  \xrightarrow{\mathrm{kpush} }  \upsilon $.  For details, see
+Appendix~\longref{apx:proofs:alive-reduction}.
+\end{proof}
+
+
+
+The definition of compatibility makes it a congruence for structural
+expressions and coercions.  I must prove that it is a congruence for
+case analysis.
+
+\begin{restatable}[Congruence for case analysis]{lemma}{lemEvidenceCongCase}
+\label{lem:evidence:cong-case}
+If $ \mathbf{A}_{ \inchmv{k} }( \! \, \varepsilon  \sim  \! \, \varepsilon' ) $ and
+$ \mathbf{A}_{ \inchmv{k} }( \branch_{\inchmv{i}}  \approx  \branch'_{\inchmv{i}} ) $ for all $\inchmv{i}$, then
+$ \mathbf{A}_{ \inchmv{k} }( \inchkw{(d)case} \, \! \, \varepsilon \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \sim  \inchkw{(d)case} \, \! \, \varepsilon' \, \inchkw{of} \, \inchcomp{\branch'_{\inchmv{i}}}{\inchmv{i}} ) $.
+\end{restatable}
+
+\begin{proof}
+By induction on $\inchmv{k}$ and case analysis on $\varepsilon$ and
+$\varepsilon'$, using Lemma~\ref{lem:evidence:alive-reduction}.  For
+details, see Appendix~\longref{apx:proofs:cong-case}.
+\end{proof}
+
+
+To show compatibility of the $\inchkw{kind} \, \gamma$ coercion, which extracts a
+proof that the kinds are equal from a proof that two types are equal,
+I will need the following:
+
+\begin{lemma}[Compatibility of kinds]
+\label{lem:evidence:kind-equality}
+If $ \mathbf{A}_{ \inchmv{k} }( \inchsym{(}  \tau_{{\mathrm{1}}}  \!:\!  \kappa_{{\mathrm{1}}}  \inchsym{)}  \sim  \inchsym{(}  \tau_{{\mathrm{2}}}  \!:\!  \kappa_{{\mathrm{2}}}  \inchsym{)} ) $ holds, then
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{(}  \kappa_{{\mathrm{1}}}  \!:\!  \inchsym{*}  \inchsym{)}  \sim  \inchsym{(}  \kappa_{{\mathrm{2}}}  \!:\!  \inchsym{*}  \inchsym{)} ) $.
+\end{lemma}
+
+\begin{proof}
+By induction on $\inchmv{k}$ and inversion on $ \mathbf{A}_{ \inchmv{k} }( \varphi ) $.
+\end{proof}
+
+
+
+\subsection{Well-typed coercions are compatible}
+
+Finally, I can show that the existence of a coercion between types
+implies their compatibility.  Consistency is then an immediate
+corollary.  Crucially, the logical unsoundness of the type language,
+due to the presence of general recursion and the paradoxical
+$\inchsym{*} : \inchsym{*}$, does not affect the $ \prfphase $ fragment.  General
+recursion is not available in coercions, and they may perform only a
+finite amount of computation.
+
+\begin{restatable}[Basic Lemma]{lemma}{lemEvidenceBasic}
+\label{lem:evidence:basic} ~\\[-2em]
+\begin{enumerate}[(a)]
+\item\label{itm:evidence:basic:type}
+  If $ \Gamma  \vdash  \tau  \,:^{  \allphase  }\,  \kappa $ then for all $\inchmv{k}$, 
+  $ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  :  \Gamma ) $ implies
+  $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau ) $.
+\item\label{itm:evidence:basic:alt}
+  If $ \Gamma  \vdash  \branch  ~:^{  \allphase  }  \upsilon  \branchtypes  \tau $ or
+  $ \Gamma  \vdash  \branch  ~:^{  \allphase  } ( \varepsilon  :  \upsilon ) \branchtypes  \tau $ then for all
+  $\inchmv{k}$, $ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  :  \Gamma ) $ implies
+  $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \branch  \approx  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \branch ) $.
+\item\label{itm:evidence:basic:coercion}
+  If $ \Gamma  \vdash  \gamma  \,:^{  \prfphase  }\,  \varphi $ then for all $\inchmv{k}$,
+  $ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  :  \Gamma ) $ implies
+  $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi ) $ and
+  $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi ) $.
+%  $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi ) $.
+\item\label{itm:evidence:basic:telco}
+  If $ \Gamma  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta $ then for all $\inchmv{k}$,
+  $ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  :  \Gamma ) $ implies
+  $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}  \omega_{{\mathrm{0}}}  \inchsym{/}  \Gamma  \inchsym{]}  \omega  :  \Delta ) $.
+\end{enumerate}
+\end{restatable}
+
+\begin{proof}
+By structural induction on typing derivations.  Note that $\inchmv{k}$ is
+quantified inside the inductive hypothesis.  For details, see
+Appendix~\longref{apx:proofs:basic}.
+\end{proof}
+
+
+\begin{theorem}[Consistency]
+\label{thm:evidence:consistency}
+If $ \cdot \, \,  \vdash  \gamma  \,:^{  \prfphase  }\,  \inchsym{(}  \xi_{{\mathrm{0}}}  \!:\!  \inchsym{*}  \inchsym{)}  \sim  \inchsym{(}  \xi_{{\mathrm{1}}}  \!:\!  \inchsym{*}  \inchsym{)} $ then $\xi_{{\mathrm{0}}}$
+and $\xi_{{\mathrm{1}}}$ have the same head constructor (that is, either
+$\xi_{\inchmv{i}} \, \!=\! \,  \quant{ \phase }{ \mathit{a_{\inchmv{i}}} }{ \kappa_{\inchmv{i}} }{ \tau_{\inchmv{i}} } $ or $\xi_{\inchmv{i}} \, \!=\! \, \Conid{H} \, \psi_{\inchmv{i}}$).
+\end{theorem}
+
+\begin{proof}
+This follows from the special case of
+Lemma~\ref{lem:evidence:basic}(\ref{itm:evidence:basic:coercion})
+where $\Gamma$ is empty, since
+$ \mathbf{A}_{  1  }( \xi_{{\mathrm{1}}}  \sim  \xi_{{\mathrm{2}}} ) $ implies $\xi_{{\mathrm{1}}}$ and
+$\xi_{{\mathrm{2}}}$ have the same head constructor, by definition.
+\end{proof}
+
+
+\subsection{Progress}
+\label{subsec:evidence:progress}
+
+Thanks to the consistency proof, progress is straightforward, as in
+previous work.  Type safety is an immediate corollary.
+
+\begin{theorem}[Progress]
+\label{thm:evidence:progress}
+If $ \cdot \, \,  \vdash  \inchnt{e}  \,:^{  \dynphase  }\,  \tau $ then either $\inchnt{e}$ is a value, $\inchnt{e}$ is
+a coerced value or there is some $\inchnt{e'}$ such that $ \inchnt{e}  \longrightarrow  \inchnt{e'} $.
+\end{theorem}
+
+\begin{proof}
+By structural induction on the typing derivation.  When a coerced
+value prevents reduction, Theorem~\ref{thm:evidence:consistency}
+ensures that the relevant push rule applies.
+\end{proof}
+
+
+\begin{corollary}[Type safety]
+\label{cor:evidence:type-safety}
+If $ \cdot \, \,  \vdash  \inchnt{e}  \,:^{  \dynphase  }\,  \tau $ and $ \inchnt{e}  \longrightarrow^*  \inchnt{e'} $ then either $\inchnt{e'}$
+is a value, $\inchnt{e'}$ is a coerced value or there is some $\inchnt{e''}$
+such that $ \inchnt{e'}  \longrightarrow  \inchnt{e''} $.
+\end{corollary}
+
+
+
+\section{Erasure}
+\label{sec:evidence:erasure}
+
+The erasure operation, defined in Figure~\ref{fig:evidence:erase},
+produces a runtime version $ \lVert \inchnt{e} \rVert $ of an evidence term $\inchnt{e}$
+(phase $ \dynphase $) by removing static subterms (phases $ \allphase $ and
+$ \prfphase $).  Similarly, an erasure operation $ \lVert  \delta  :  \Delta  \rVert $
+is defined for a vector $\delta$ in telescope $\Delta$.
+
+Runtime terms $r$ are a subgrammar of evidence terms $\inchnt{e}$,
+except that $\lambda$-abstractions do not record their types and an
+additional marker $ \_ $ is used to indicate where a subterm has
+been erased.  This could be implemented with a unit type.  No casts
+are present in runtime terms, and dependent case analysis has been
+turned into normal case analysis.  The grammar of runtime terms is:
+\shortgrammar{er}
+
+Erasure uses the phase annotations on applications to avoid
+reconstructing the type of the term, but if they were not present it
+would be easy to define erasure in a typed fashion, since the evidence
+term encodes its typing derivation.  Saturated function applications
+$f  \inchsym{(}  \delta  \inchsym{)}$ are not annotated with phases, so erasure for vectors
+$ \lVert  \delta  :  \Delta  \rVert $ uses the telescope $\Delta$ from the
+declaration of the function.
+
+The operational semantics of runtime terms is given in
+Figure~\ref{fig:evidence:erasedstep}.  It is a subset of the rules
+from Figure~\ref{fig:evidence:operational-semantics}, omitting those
+related to coercions, and erasing the bodies of functions defined in
+the signature.
+
+
+\begin{figure}
+\begin{inchfundefnblock}{$ \lVert \inchnt{e} \rVert $}{}
+\inchfunclause{ \lVert \mathit{x} \rVert }{\mathit{x}}
+\inchfunclause{ \lVert  \Lambda  \mathit{x} \!:\!^{ \phase }  \kappa  \,.\,  \inchnt{e}  \rVert }{\lambda  \mathit{x}  \inchsym{.}   \lVert \inchnt{e} \rVert }
+\inchfunclause{ \lVert  { \inchnt{e} }^{  \allphase  }  \tau  \rVert }{ \lVert \inchnt{e} \rVert  \,  \_ }
+\inchfunclause{ \lVert  { \inchnt{e} }^{  \prfphase  }  \gamma  \rVert }{ \lVert \inchnt{e} \rVert  \,  \_ }
+\inchfunclause{ \lVert  { \inchnt{e} }^{  \piphase  }  \varepsilon  \rVert }{ \lVert \inchnt{e} \rVert  \,  \lVert \varepsilon \rVert }
+\inchfunclause{ \lVert  { \inchnt{e} }^{  \dynphase  }  \inchnt{e'}  \rVert }{ \lVert \inchnt{e} \rVert  \,  \lVert \inchnt{e'} \rVert }
+\inchfunclause{ \lVert \dataCon{K} \rVert }{\dataCon{K}}
+\inchfunclause{ \lVert f  \inchsym{(}  \delta  \inchsym{)} \rVert }{f  \inchsym{(}   \lVert  \delta  :  \Delta  \rVert   \inchsym{)} \text{ where } \Sigma  \ni   \phaseparambind{ \phase }{ f }{ \kappa }{ \SchTel } }
+\inchfunclause{ \lVert \inchkw{(d)case} \, \inchnt{e} \, \inchkw{of} \, \inchcomp{\dataCon{K_{\inchmv{i}}} \, \Delta_{\inchmv{i}}  \rightarrow  \inchnt{e_{\inchmv{i}}}}{\inchmv{i}} \rVert }{\inchkw{case} \,  \lVert \inchnt{e} \rVert  \, \inchkw{of} \, \inchcomp{\dataCon{K_{\inchmv{i}}} \, \Delta_{\inchmv{i}}  \rightarrow   \lVert \inchnt{e_{\inchmv{i}}} \rVert }{\inchmv{i}}}
+\inchfunclause{ \lVert \inchnt{e}  \triangleright  \gamma \rVert }{ \lVert \inchnt{e} \rVert }
+\end{inchfundefnblock}
+\inchfundefnerasevec{}
+\caption{Erasure of terms and vectors}
+\label{fig:evidence:erase}
+\end{figure}
+
+\begin{figure}
+\inchdefnerasedstep{}
+\caption{Operational semantics of erased terms}
+\label{fig:evidence:erasedstep}
+\end{figure}
+
+
+The motivation for replacing erased subterms with the $ \_ $
+marker, rather than removing them (and the corresponding
+$\lambda$-abstractions) altogether,\footnote{Of course, subsequent
+  optimisation of runtime terms could remove the unnecessary redexes.}
+is that it simplifies the correspondence between the original and
+erased operational semantics.  This correspondence is shown by the
+following lemma.
+
+\begin{lemma}
+\label{lem:evidence:erasure}
+If $ \cdot \, \,  \vdash  \inchnt{e}  \,:^{  \dynphase  }\,  \tau $, then either
+\begin{itemize}
+\item $\inchnt{e}$ is a coerced value and $ \lVert \inchnt{e} \rVert $ is a value; or
+\item $ \inchnt{e}  \longrightarrow  \inchnt{e'} $ and either $ \lVert \inchnt{e} \rVert  \, \!=\! \,  \lVert \inchnt{e'} \rVert $ or
+  $  \lVert \inchnt{e} \rVert   \longrightarrow   \lVert \inchnt{e'} \rVert  $.
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+If $\inchnt{e}$ is a coerced value, it is easy to see that $ \lVert \inchnt{e} \rVert $
+is a value.  If not, Theorem~\ref{thm:evidence:progress} means that
+$\inchnt{e}$ can take a step to some $\inchnt{e'}$; proceed by induction on the
+step taken.  For most steps, the result follows immediately by
+induction or the fact that both $\inchnt{e}$ and $\inchnt{e'}$ are identical
+after erasure.  The cases for $\beta$-reduction and definitional
+expansion make use of the fact that erasure commutes with
+substitution, i.e.
+$ \lVert \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \inchnt{e} \rVert  \, \!=\! \, \inchsym{[}   \lVert  \delta  :  \Delta  \rVert   \inchsym{/}  \Delta  \inchsym{]}   \lVert \inchnt{e} \rVert $.  When
+the scrutinee of a case expression takes a push step, this does not
+change its erasure.
+\end{proof}
+
+
+The erasure operation described above removes all static information
+from \evidence\ terms.  In some cases it is also possible to erase
+dependencies without erasing types entirely: datatype indices are
+removed and $\Pi$-types become non-dependent functions.  For example,
+in \inch\ syntax,
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Vec}\mathbin{::}\mathbin{*}\to \mathbb{N} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{Nil}{}\<[13]%
+\>[13]{}\mathbin{::}\mathsf{Vec}\;\variable{a}\;\mathsf{Zero}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{Cons}{}\<[13]%
+\>[13]{}\mathbin{::}\variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}\to \mathsf{Vec}\;\variable{a}\;(\mathsf{Suc}\;\variable{n}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+would be erased to
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Vec}\mathbin{::}\mathbin{*}\to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{Nil}{}\<[13]%
+\>[13]{}\mathbin{::}\mathsf{Vec}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{Cons}{}\<[13]%
+\>[13]{}\mathbin{::}\variable{a}\to \mathsf{Vec}\;\variable{a}\to \mathsf{Vec}\;\variable{a}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+otherwise known as the type of lists, and
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{replicate}\mathbin{::}\Pi \;(\variable{n}\mathbin{::}\mathbb{N} )\to \variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+would be erased to
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{replicate}\mathbin{::}\mathbb{N} \to \variable{a}\to \mathsf{Vec}\;\variable{a}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Thus an \inch\ term can sometimes be converted into a Haskell term, or
+an \evidence\ term can be converted into a \SystemFC-like term.
+However, this is not possible for terms containing large eliminations,
+where a type is computed from a shared term by type-level case
+analysis.  This approach is used in the prototype implementation, as
+discussed in Chapter~\ref{chap:applications}.
+
+
+
+\section{Discussion}
+\label{sec:evidence:discussion}
+
+I conclude this chapter with comments on possible extensions to the
+\evidence\ language, and a comparison to its predecessors.  In the
+following chapter, I will show how high-level \inch\ source code can
+be translated to the \evidence\ language discussed in this chapter, by
+a process of elaboration.
+
+
+\subsection{Representing numbers}
+
+So far I have said a great deal about how to manage $\Pi$-types, and
+indeed phases more generally, but I have not said much about numbers.
+How might the evidence language described here be extended to support
+them?
+
+One option is to adopt the traditional algebraic datatype
+presentation of natural numbers and integers:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathbb{N} \mathrel{=}\mathsf{Zero}\mid \mathsf{Suc}\;\mathbb{N} {}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{data}\;\mathbb{Z} \mathrel{=}\mathsf{NonNegative}\;\mathbb{N} \mid \mathsf{StrictlyNegative}\;\mathbb{N} {}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Mathematical operations such as addition can be defined on these
+representations as pattern-matching functions, and the machinery in
+this chapter will allow them to be used on the type level.  This is
+rather inefficient, though perhaps the compiler could replace the
+representation with a native version after typechecking.
+
+However, the equational theory desired for these operations is more
+than the behaviour delivered by computation.  By adding axioms to
+the signature, properties such as the commutativity of addition can be
+made available as coercions, and hence used by the elaborator.
+Consistency of the system, and hence type safety, are ensured provided
+the conditions of Definition~\ref{def:evidence:good} are
+satisfied.
+
+In particular, any new axioms must be compatible, i.e. true on closed
+instances.  The commutativity of addition axiom
+$$ \quantTel{  \phasebind{  \allphase  }{ \mathit{a} }{ \mathbb{N} }   \inchsym{,}   \phasebind{  \allphase  }{ \mathit{b} }{ \mathbb{N} }  }{ \inchsym{(}  \mathit{a} \, \inchsym{+} \, \mathit{b}  \inchsym{)} }   \sim  \inchsym{(}  \mathit{b} \, \inchsym{+} \, \mathit{a}  \inchsym{)}$$
+is fine, because $\inchsym{(}  \mathit{a} \, \inchsym{+} \, \mathit{b}  \inchsym{)}  \sim  \inchsym{(}  \mathit{b} \, \inchsym{+} \, \mathit{a}  \inchsym{)}$ holds by computation whenever
+$\mathit{a}$ and $\mathit{b}$ are replaced with closed values, but a bogus axiom
+such as
+$$ \quant{  \allphase  }{ \mathit{a} }{ \mathbb{N} }{ \mathit{a} }   \sim  \dataCon{Suc} \, \mathit{a}$$
+will not be compatible.
+
+One problem with this approach is that some valid axioms do not
+satisfy the compatibility relation, because they change termination
+properties.  For example,
+$$ \quant{  \allphase  }{ \mathit{a} }{ \mathbb{Z} }{ \inchsym{(}  \mathit{a} \, \inchsym{-} \, \mathit{a}  \inchsym{)} }   \sim  \dataCon{Zero}$$
+is not accepted, because if $\mathit{a}$ is instantiated with a closed
+divergent term, then the left-hand side diverges but the right does
+not.  This could be resolved by extending the definition of
+compatibility, so that rather than considering reduction alone,
+numeric expressions could be simplified via axioms.  Consistency would
+then depend on a global property of the axioms, that they could not be
+used to derive $\dataCon{Zero}  \sim  \dataCon{Suc} \, \dataCon{Zero}$.
+
+There is also more work to do on the evidence for inequality
+constraints.  These can be encoded using algebraic datatypes, for
+example
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{8}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\variable{m}\leq \variable{n}\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Z}{}\<[8]%
+\>[8]{}\mathbin{::}\mathsf{Zero}\leq \variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{S}{}\<[8]%
+\>[8]{}\mathbin{::}\variable{m}\leq \variable{n}\to \mathsf{Suc}\;\variable{m}\leq \mathsf{Suc}\;\variable{n}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+but it might be preferable to make use of the $ \prfphase $ fragment to
+record known-consistent (and hence erasable) inequality proofs, just
+as coercions are known-consistent equality proofs.
+
+
+
+\subsection{Adding $\eta$-laws}
+
+Another desirable extension of the compatibility relation is support
+for $\eta$-conversion of single-constructor (record) datatypes.  For
+example, the usual \ensuremath{\ident{fst}} and \ensuremath{\ident{snd}} projections from pairs are
+perfectly good shared definitions, so they can be used at the type
+level.  It would be useful to support the $\eta$-axiom
+$$ \quantTel{  \phasebind{  \allphase  }{ \mathit{a} }{ \inchsym{*} }   \inchsym{,}   \phasebind{  \allphase  }{ \mathit{b} }{ \inchsym{*} }   \inchsym{,}   \phasebind{  \allphase  }{ \mathit{x} }{ \inchsym{(}  \mathit{a} \, \,  \inchsym{,}  \mathit{b}  \inchsym{)} }  }{ \mathit{x} }   \sim  \inchsym{(}  \defined{fst}  \inchsym{(}  \mathit{x}  \inchsym{)} \, \,  \inchsym{,}  \, \, \defined{snd}  \inchsym{(}  \mathit{x}  \inchsym{)}  \inchsym{)}$$
+which says that any inhabitant of a pair type is equal to the pair of
+its projections.
+
+For example, this is needed to show that the type of paths in a binary
+relation
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Path}\mathbin{::}((\variable{a},\variable{a})\to \mathbin{*})\to ((\variable{a},\variable{a})\to \mathbin{*})\;\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Stop}{}\<[11]%
+\>[11]{}\mathbin{::}\mathsf{Path}\;\variable{r}\;(\variable{x},\variable{x}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Step}{}\<[11]%
+\>[11]{}\mathbin{::}\variable{r}\;(\variable{x},\variable{y})\to \mathsf{Path}\;\variable{r}\;(\variable{y},\variable{z})\to \mathsf{Path}\;\variable{r}\;(\variable{x},\variable{z}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+forms an indexed monad.  The following definition is accepted
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{returnIx}\mathbin{::}\variable{r}\;(\variable{x},\variable{y})\to \mathsf{Path}\;\variable{r}\;(\variable{x},\variable{y}){}\<[E]%
+\\
+\>[3]{}\Varid{returnIx}\;\variable{v}\mathrel{=}\mathsf{Step}\;\variable{v}\;\mathsf{Stop}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+but its type is insufficiently general; it should have the type
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{returnIx}\mathbin{::}\variable{r}\;\variable{c}\to \mathsf{Path}\;\variable{r}\;\variable{c}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+which requires $\eta$-expansion.
+
+As in the previous section, $\eta$-axioms change termination
+properties, because $\mathit{x}$ might diverge, so they do not satisfy the
+existing definition of compatibility.  However, as with numeric
+axioms, compatibility could be modified to build in $\eta$-expansion,
+by defining $ \mathbf{A}_{ \inchmv{k} }( \inchsym{(}  \tau \, \,  \inchsym{,}  \, \, \tau'  \inchsym{)}  \sim  \upsilon ) $ for computational
+expressions $\upsilon$ to mean $ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \defined{fst}  \inchsym{(}  \upsilon  \inchsym{)} ) $
+and $ \mathbf{A}_{ \inchmv{k} }( \tau'  \sim  \defined{snd}  \inchsym{(}  \upsilon  \inchsym{)} ) $.
+
+
+
+\subsection{Related work}
+\label{subsec:evidence:related-work}
+
+\SystemFCX\ was introduced by \citet{sulzmann2007} as a new core
+language for GHC.  It is based on \SystemF, the second-order
+polymorphic $\lambda$-calculus \citep{reynolds1974,
+  girard1989:proofs-and-types}, but adds algebraic datatypes, higher
+kinds and explicit coercions (proofs of type equality).  It was
+motivated by the need to elaborate GADTs and type families, both of
+which can be understood as extensions to the equational theory of
+types: case analysis on GADTs introduces new equational hypotheses,
+which may be used to show the body is well-typed, while type families
+add axiomatically-defined type-level functions.  This was a major
+advance on the previous approach used in GHC, of adding GADTs to
+System F directly.  The $(X)$ parameterisation in the system
+represents its dependence on an unspecified decision procedure for
+checking that a context is consistent, i.e. that the axioms and
+equational hypotheses do not entail a contradiction.  The system was
+subsequently revised by the authors in the light of implementation
+experience \citep{sulzmann2009:systemfc}.
+
+\citet{weirich2011:gta-tlc} developed \SystemFCtwo\ to rectify a
+consistency problem discovered in the implementation of GHC.  This
+resulted from the combination of newtypes, which introduce axioms
+asserting their equality with the underlying representation type, and
+type families, which can distinguish between a newtype and its
+representation.  They proved that their system is consistent if type
+family declarations are non-overlapping, using an approach based on
+rewriting.
+
+Development continued with \SystemFCpro\ \citep{yorgey2012:promotion},
+which adds datatype promotion and kind polymorphism. This allows
+algebraic datatypes to be used as kinds, so type-level programming
+need not be entirely untyped: for example, a datatype of Peano
+numerals can be promoted to the kind level and used to index a GADT of
+vectors.  However, kind equality in \FCpro\ is purely syntactic, so it
+is not possible to promote GADTs.
+\citet{vytiniotis2012:deferred-type-errors} tweaked \SystemFCpro\ to
+support deferred type errors, by distinguishing between an
+\scare{unlifted} type of known-good equality proofs and a
+\scare{lifted} type of potentially bogus proofs that must be evaluated
+before use.
+
+\citet{weirich2012:down-with-kinds} took the datatype promotion and
+kind polymorphism ideas to their logical conclusion, by eliminating
+the distinction between types and kinds.  The \evidence\ language
+described in this chapter continues in this direction, as it makes no
+distinction between types and kinds.  It goes further in that terms
+and types share a common syntax and typing rules, though the phase
+restrictions mean not every expression form is available at every
+phase.  Moreover, it adds $\Pi$-types, allowing real dependency
+without the need for the singleton construction.
+
+
+\subsection{Future work}
+
+A key idea of this chapter is the use of a common syntax for terms,
+types and kinds, while the phase distinction is maintained by indexing
+typing judgments with the phase at which they apply.  Variables in the
+context carry a phase, and application allows for promotion
+implicitly, as described in Section~\ref{sec:evidence:phase}.  An
+ordering on phases makes it possible for data at one phase to be used
+at another, thereby streamlining the presentation of $\Pi$-types.
+
+Phases need not be confined to this system, however: they can be
+defined for any Pure Type System.  The set of phases need not be
+$\{ \allphase ,  \prfphase ,  \piphase ,  \dynphase \}$ as in this chapter, but could
+be any partially ordered set with a suitable relativisation operator
+$\phase \, /\!\!/ \, \altphase$.  For example, a system with two phases could
+model a dependent type theory that distinguishes between runtime and
+compile-time data.  The results of this chapter illustrate the
+properties required for a system of phases.  Work is ongoing to
+develop the theory of phases and investigate its applications.
+
+The novel consistency proof for coercions given in
+Section~\ref{sec:evidence:consistency} takes a different approach to
+previous work, and thereby lifts a technical restriction on the use of
+potentially inconsistent assumptions in coercions between
+$\prfphase$-quantified types.  However, this approach relies on the common
+operational semantics for types and terms, and in particular the
+treatment of type functions via case analysis.  It remains to be seen
+whether the method can be extended to support the notion of type
+families in \SystemFC, which are defined axiomatically.

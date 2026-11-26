@@ -1,0 +1,47 @@
+Name:                inch-evidence
+Version:             0.1.0
+Synopsis:            A type-checker for the Inch evidence language
+Description:         
+    A simple type-checker for the Inch evidence language, which
+    extends System FC (the core language at the heart of GHC) with
+    Pi-types and integer constraints.
+
+Homepage:            https://github.com/adamgundry/inch-evidence/
+bug-reports:         https://github.com/adamgundry/inch-evidence/issues
+License:             BSD3
+License-file:        LICENSE
+Author:              Adam Gundry <adam.gundry@strath.ac.uk>
+Maintainer:          Adam Gundry <adam.gundry@strath.ac.uk>
+Copyright:           Copyright (c) 2013 Adam Gundry
+Category:            Language
+Build-type:          Simple
+Extra-source-files:  README.md
+
+Cabal-version:       >=1.8
+
+Executable inch-evidence
+  hs-source-dirs:    src
+  Main-is:           Main.lhs
+  Build-depends:     base == 4.*,
+                          RepLib == 0.5.*,
+                          unbound == 0.4.*,
+                          multiset == 0.2.*,
+                          signed-multiset == 0.3.*,
+                          containers >= 0.3 && < 0.6,
+                          mtl == 2.*,
+                          BNFC-meta == 0.4.*,
+                          pretty == 1.1.*
+                         
+  Other-modules:     Inch.Check
+                        Inch.Context
+                        Inch.Elaborator
+                        Inch.Evidence
+                        Inch.Numeric
+                        Inch.Syntax
+                        Inch.Test
+                        Inch.Type
+                        Inch.Unify
+  
+source-repository head
+  type:     git
+  location: git://github.com/adamgundry/inch-evidence.git

@@ -1,0 +1,550 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+\section{Correctness of unification and type inference}
+
+\lemMilnerUnifySound*
+\label{apx:milner:unify-sound}
+
+\begin{proof}
+By induction on the structure of derivations.  For each \scare{unify}
+rule, one must verify that it gives a solution (i.e.\
+$\Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta_{{\mathrm{1}}}$ and $ \Theta_{{\mathrm{1}}}  \vdash  \tau  \equiv  \upsilon  : * $), and that this
+solution is minimal (i.e.\ given any other solution
+$ \theta  :  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta' $ such that
+$ \Theta'  \vdash  \theta \, \tau  \equiv  \theta \, \upsilon  : * $, there is a cofactor
+$ \zeta  :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $ with $\theta \, \equiv \,  \zeta  \cdot  \iota $).
+
+For each \scare{instantiate} rule one must verify
+$\Theta_{{\mathrm{0}}}  \milnersym{,}  \Xi  \sqsubseteq  \Theta_{{\mathrm{1}}}$, $ \Theta_{{\mathrm{1}}}  \vdash  \alpha  \equiv  \tau  : * $
+and that given any other solution $ \theta  :  \Theta_{{\mathrm{0}}}  \milnersym{,}  \Xi  \sqsubseteq  \Theta' $
+such that $ \Theta'  \vdash  \theta \, \alpha  \equiv  \theta \, \tau  : * $ there is a
+cofactor $ \zeta  :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $ with
+$\theta \, \equiv \,  \zeta  \cdot  \iota $.
+
+The key idea is that the type variables of $\Theta_{{\mathrm{0}}}$ and $\Theta_{{\mathrm{1}}}$
+are the same, and the definitions made in $\Theta_{{\mathrm{1}}}$ must hold as
+equations in $\Theta'$ for the problem to be solved, so the solution
+$\theta$ can be rearranged to produce the necessary cofactor.  I
+consider some of the more interesting cases.
+
+For the \UnifyDecompose\ rule, solutions to
+$ \tau_{{\mathrm{0}}}  \rightarrow  \tau_{{\mathrm{1}}}  \equiv  \upsilon_{{\mathrm{1}}}  \rightarrow  \upsilon_{{\mathrm{1}}} $ are exactly those that
+solve $ \tau_{{\mathrm{0}}}  \equiv  \upsilon_{{\mathrm{0}}}   ~\wedge~   \tau_{{\mathrm{1}}}  \equiv  \upsilon_{{\mathrm{1}}} $, so it gives a minimal
+solution by the Optimist's lemma (Lemma~\ref{lem:milner:optimist}).
+
+For the \UnifySkipSemi\ rule, suppose that
+$ \theta  :   \Theta_{{\mathrm{0}}}  \fatsemi  \,   \sqsubseteq   \Theta'  \fatsemi  \Xi  $ solves $\alpha \, \equiv \, \beta$, so
+$  \Theta'  \fatsemi  \Xi   \vdash  \theta \, \alpha  \equiv  \theta \, \beta  : * $.  Now
+$  \theta \rvert_{ \Theta_{{\mathrm{0}}} }   :  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta' $
+by definition of the
+$ \sqsubseteq $ relation, so by induction
+there exists $ \zeta  :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $ with
+$\theta \, \equiv \,  \zeta  \cdot  \iota $.  Then
+$ \zeta  :   \Theta_{{\mathrm{1}}}  \fatsemi  \,   \sqsubseteq   \Theta'  \fatsemi  \Xi  $ is the required cofactor.
+
+For the \InstSkipSemi\ rule, suppose that $ \theta  :   \Theta_{{\mathrm{0}}}  \fatsemi  \Xi   \sqsubseteq   \Theta'  \fatsemi  \Xi'  $
+solves $\alpha \, \equiv \, \tau$, so
+$  \Theta'  \fatsemi  \Xi'   \vdash  \theta \, \alpha  \equiv  \theta \, \tau  : * $.  Now
+$\Theta_{{\mathrm{0}}}$ declares $\alpha$ by
+the input conditions (Definition~\ref{def:milner:input-instantiate}), so
+$\theta \, \alpha$ is
+a $\Theta'$-type and $\theta \, \tau$ is equal to it.  Hence
+$\theta \, \tau$ does not depend on any metavariables in $\Xi'$.
+Now all the metavariables declared in $\Xi$ occur in $\tau$, giving
+$ \theta  :   \Theta_{{\mathrm{0}}}  \fatsemi  \Xi   \sqsubseteq   \Theta'  \fatsemi  \,  $ and hence
+$ \theta  :  \Theta_{{\mathrm{0}}}  \milnersym{,}  \Xi  \sqsubseteq  \Theta' $.  By induction there exists
+$ \zeta  :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $ such that
+$\theta \, \equiv \,  \zeta  \cdot  \iota $.
+\end{proof}
+
+
+\lemMilnerInferSound*
+\label{apx:milner:infer-sound}
+
+\begin{proof}
+Proceed by induction on derivations.  It is straightforward to show that
+$\Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta_{{\mathrm{1}}}$ and $\Theta_{{\mathrm{1}}}  \vdash  \milnernt{t}  \!:\!  \tau$ or $\Theta_{{\mathrm{1}}}  \vdash  \milnernt{t}  \!:\!  \sigma$.
+The more interesting part is establishing that the solution is
+minimal, for which suppose $ \theta  :  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta' $ is a solution,
+and exhibit a cofactor $ \zeta  :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $.
+
+The Generalist's lemma proves the property required for the
+\InferGen\ rule.
+
+For the \InferVar\ rule, suppose $\mathit{x}  \!:\!  \milnersym{(}   \forall  \Xi  .  \upsilon   \milnersym{)}  \in  \Theta_{{\mathrm{0}}}$,
+$ \theta  :  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta' $ and
+$\Theta'  \vdash  \mathit{x}  \!:\!  \upsilon'$. By inversion, the proof must consist of
+the \TmTransVar\ rule, so $\Theta'  \vdash  \theta \, \milnersym{(}   \forall  \Xi  .  \upsilon   \milnersym{)}  \succ  \upsilon'$.
+Thus there is some substitution $ \zeta  :  \Theta'  \milnersym{,}   \theta   \Xi   \sqsubseteq  \Theta' $
+such that
+$ \Theta'  \vdash  \zeta \, \milnersym{(}  \theta \, \upsilon  \milnersym{)}  \equiv  \upsilon'  : * $
+and $\zeta$ is the identity on $\Theta'$.  Weakening $\theta$ gives
+$ \theta'  :  \Theta_{{\mathrm{0}}}  \milnersym{,}  \Xi  \sqsubseteq  \Theta'  \milnersym{,}   \theta   \Xi  $ and hence
+$  \zeta  \cdot  \theta'   :  \Theta_{{\mathrm{0}}}  \milnersym{,}  \Xi  \sqsubseteq  \Theta' $ is the required cofactor.
+
+For the \InferLam\ rule, suppose
+$ \theta  :  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta' $ and $\Theta'  \vdash  \lambda  \mathit{x}  \milnersym{.}  \milnernt{t}  \!:\!  \upsilon  \rightarrow  \tau'$, 
+then $\Theta'  \milnersym{,}  \mathit{x}  \!:\!  \upsilon  \vdash  \milnernt{t}  \!:\!  \tau'$ by inversion.  Now
+$ \milnersym{(}  \theta  \milnersym{,}  \upsilon  \milnersym{/}  \alpha  \milnersym{)}  :  \Theta_{{\mathrm{0}}}  \milnersym{,}  \alpha  \!:\!  \milnersym{*}  \milnersym{,}  \mathit{x}  \!:\!  \alpha  \sqsubseteq  \Theta'  \milnersym{,}  \mathit{x}  \!:\!  \upsilon $
+so induction on the first premise gives
+$ \zeta  :  \Theta_{{\mathrm{1}}}  \milnersym{,}  \mathit{x}  \!:\!  \alpha  \milnersym{,}  \Xi  \sqsubseteq  \Theta'  \milnersym{,}  \mathit{x}  \!:\!  \upsilon $ such that
+$\milnersym{(}  \theta  \milnersym{,}  \upsilon  \milnersym{/}  \alpha  \milnersym{)} \, \equiv \,  \zeta  \cdot  \iota $ and
+$ \Theta'  \vdash  \tau'  \equiv  \zeta \, \tau  : * $.  Thus
+$ \zeta  :  \Theta_{{\mathrm{1}}}  \milnersym{,}  \Xi  \sqsubseteq  \Theta' $ is the required cofactor.
+
+For the \InferApp\ rule, the Optimist's lemma does not directly apply
+because it does not apply to problems with outputs, but the same
+reasoning applies.\footnote{The lemma can be generalised to apply to
+  this rule \citep{gundry2010}, but I omit the more general
+  formulation here for simplicity of presentation.}
+Suppose $ \theta  :  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta' $ and $\Theta'  \vdash  \milnernt{s} \, \milnernt{t}  \!:\!  \tau$.  By
+inversion, $\Theta'  \vdash  \milnernt{s}  \!:\!  \tau'  \rightarrow  \tau$ and
+$\Theta'  \vdash  \milnernt{t}  \!:\!  \tau'$ for some $\tau'$.  Thus induction on the
+first premise gives $ \zeta  :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $ such that
+$\theta \, \equiv \,  \zeta  \cdot  \iota $ and $ \Theta'  \vdash  \zeta \, \upsilon  \equiv  \tau'  \rightarrow  \tau  : * $.
+Now induction on the second premise gives
+$ \zeta'  :  \Theta_{{\mathrm{2}}}  \sqsubseteq  \Theta' $ such that $\zeta \, \equiv \,  \zeta'  \cdot  \iota $ and
+$ \Theta'  \vdash  \zeta' \, \upsilon'  \equiv  \tau'  : * $.  Since there is a solution
+$ \milnersym{(}  \zeta'  \milnersym{,}  \tau  \milnersym{/}  \alpha  \milnersym{)}  :  \Theta_{{\mathrm{2}}}  \milnersym{,}  \alpha  \!:\!  \milnersym{*}  \sqsubseteq  \Theta' $ such that
+$ \Theta'  \vdash  \milnersym{(}  \zeta'  \milnersym{,}  \tau  \milnersym{/}  \alpha  \milnersym{)} \, \upsilon  \equiv  \milnersym{(}  \zeta'  \milnersym{,}  \tau  \milnersym{/}  \alpha  \milnersym{)} \, \milnersym{(}  \upsilon'  \rightarrow  \alpha  \milnersym{)}  : * $,
+Lemma~\ref{lem:milner:unify-sound}
+applied to the third premise gives $ \zeta''  :  \Theta_{{\mathrm{3}}}  \sqsubseteq  \Theta' $ with
+$\milnersym{(}  \zeta'  \milnersym{,}  \tau  \milnersym{/}  \alpha  \milnersym{)} \, \equiv \,  \zeta''  \cdot  \iota $.
+Now $\theta \, \equiv \,  \zeta''  \cdot  \iota $ so $\zeta''$ is the required cofactor.
+
+\clearpage
+
+For the \InferLet\ rule, suppose $ \theta  :  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta' $ gives
+$\Theta'  \vdash  \milnerkw{let} \, \mathit{x}  \!=\!  \milnernt{s} \, \milnerkw{in} \, \milnernt{t}  \!:\!  \tau'$, then by inversion,
+$ \Theta'  \fatsemi  \Xi'   \vdash  \milnernt{s}  \!:\!  \upsilon$ and
+$\Theta'  \milnersym{,}  \mathit{x}  \!:\!  \milnersym{(}   \forall  \Xi'  .  \upsilon   \milnersym{)}  \vdash  \milnernt{t}  \!:\!  \tau'$ for some $\upsilon$.
+Now $\Theta'  \vdash  \milnernt{s}  \!:\!  \milnersym{(}   \forall  \Xi'  .  \upsilon   \milnersym{)}$ so by induction on the first
+premise there must be some $ \zeta  :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $ such that
+$\theta \, \equiv \,  \zeta  \cdot  \iota $ and
+$\Theta'  \vdash  \zeta \, \sigma  \succ  \milnersym{(}   \forall  \Xi'  .  \upsilon   \milnersym{)}$.  Now
+$ \zeta  :  \Theta_{{\mathrm{1}}}  \milnersym{,}  \mathit{x}  \!:\!  \sigma  \sqsubseteq  \Theta'  \milnersym{,}  \mathit{x}  \!:\!  \zeta \, \sigma $ so by induction on
+the second premise there must be some
+$ \zeta'  :  \Theta_{{\mathrm{2}}}  \milnersym{,}  \mathit{x}  \!:\!  \sigma  \milnersym{,}  \Xi  \sqsubseteq  \Theta'  \milnersym{,}  \mathit{x}  \!:\!  \zeta \, \sigma $ such that
+$\zeta \, \equiv \,  \zeta'  \cdot  \iota $ and
+$ \Theta'  \milnersym{,}  \mathit{x}  \!:\!  \zeta \, \sigma  \vdash  \zeta' \, \tau  \equiv  \tau'  : * $.  Thus
+$ \zeta'  :  \Theta_{{\mathrm{2}}}  \milnersym{,}  \Xi  \sqsubseteq  \Theta' $ is the required cofactor since
+$\theta \, \equiv \,  \zeta'  \cdot  \iota $ and
+$ \Theta'  \vdash  \zeta' \, \tau  \equiv  \tau'  : * $.
+\end{proof}
+
+
+\lemMilnerInferComplete*
+\label{apx:milner:infer-complete}
+
+\begin{proof}
+Proceed by induction on the derivation of $\Theta'  \vdash  \milnernt{t}  \!:\!  \upsilon$ or
+$\Theta'  \vdash  \milnernt{t}  \!:\!  \sigma'$ in the transformed declarative system
+(Figure~\longpref{fig:milner:transformed-typing}).
+
+For the \TmTransVar\ case, $\Theta'  \ni  \mathit{x}  \!:\!  \sigma$ so
+$\Theta_{{\mathrm{0}}}  \ni  \mathit{x}  \!:\!  \sigma_{{\mathrm{0}}}$ for some $\sigma_{{\mathrm{0}}}$ by definition of
+information increase, and hence the \InferVar\ rule applies.
+
+For the \TmTransLam\ case, 
+$ \milnersym{(}  \theta  \milnersym{,}  \tau  \milnersym{/}  \alpha  \milnersym{)}  :  \Theta_{{\mathrm{0}}}  \milnersym{,}  \alpha  \!:\!  \milnersym{*}  \milnersym{,}  \mathit{x}  \!:\!  \alpha  \sqsubseteq  \Theta'  \milnersym{,}  \mathit{x}  \!:\!  \tau $
+with $\upsilon$ is a solution to the type inference problem
+for $\milnernt{t}$, so by induction,
+$ \Theta_{{\mathrm{0}}}  \milnersym{,}  \alpha  \!:\!  \milnersym{*}  \milnersym{,}  \mathit{x}  \!:\!  \alpha  \vdash  \milnernt{t}  :  \tau'  \dashv  \Theta'_{{\mathrm{1}}} $
+for some $\Theta'$ and $\tau'$.
+Moreover, $\Theta'_{{\mathrm{1}}} \, \!=\! \, \Theta_{{\mathrm{1}}}  \milnersym{,}  \mathit{x}  \!:\!  \alpha  \milnersym{,}  \Xi$
+by soundness of type inference and they
+definition of information increase, 
+so the \InferLam\ rule applies.
+
+For the \TmTransApp\ case, inversion gives $\Theta'  \vdash  \milnernt{s}  \!:\!  \tau'  \rightarrow  \tau$
+and $\Theta'  \vdash  \milnernt{t}  \!:\!  \tau'$.  Two appeals to the inductive hypothesis
+show that inference succeeds for $\milnernt{s}$ and $\milnernt{t}$, with types
+$\upsilon$ and $\upsilon'$.  Now generality of 
+type inference gives $ \zeta  :  \Theta_{{\mathrm{2}}}  \sqsubseteq  \Theta' $ such that
+$\theta \, \equiv \,  \zeta  \cdot  \iota $ and
+$\Theta'  \vdash   \zeta \, \upsilon  \equiv  \tau'  \rightarrow  \tau   ~\wedge~   \zeta \, \upsilon'  \equiv  \tau' $.
+Then $ \milnersym{(}  \zeta  \milnersym{,}  \tau  \milnersym{/}  \alpha  \milnersym{)}  :  \Theta_{{\mathrm{2}}}  \milnersym{,}  \alpha  \!:\!  \milnersym{*}  \sqsubseteq  \Theta' $
+and $ \Theta'  \vdash  \zeta \, \upsilon  \equiv  \zeta \, \upsilon'  \rightarrow  \tau  : * $
+so Lemma~\ref{lem:milner:unify-complete} shows that the \InferApp\ rule applies.
+
+For the \TmTransLet\ case, observe that
+$\Theta'  \vdash  \milnernt{s}  \!:\!   \forall  \Xi  .  \upsilon $ so by induction using part (b),
+$ \Theta_{{\mathrm{0}}}  \vdash  \milnernt{s}  :  \sigma  \dashv  \Theta_{{\mathrm{1}}} $ for some $\Theta_{{\mathrm{1}}}$ and $\sigma$.  By
+generality of type inference, there exists
+$ \zeta  :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $ such that
+$\Theta'  \vdash  \zeta \, \sigma  \succ   \forall  \Xi  .  \upsilon $.
+Note that $ \zeta  :  \Theta_{{\mathrm{1}}}  \milnersym{,}  \mathit{x}  \!:\!  \sigma  \sqsubseteq  \Theta'  \milnersym{,}  \mathit{x}  \!:\!  \zeta \, \sigma $.
+Now $\Theta'  \milnersym{,}  \mathit{x}  \!:\!   \forall  \Xi  .  \upsilon   \vdash  \milnernt{t}  \!:\!  \tau$ and hence
+$\Theta'  \milnersym{,}  \mathit{x}  \!:\!  \zeta \, \sigma  \vdash  \milnernt{t}  \!:\!  \tau$,
+so the \InferLet\ rule applies by induction.
+
+
+In part (b), suppose $ \theta  :  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta' $ is a solution to the
+scheme inference problem for $\milnernt{t}$, with output
+$ \forall  \Xi'  .  \upsilon $.  Then $ \Theta'  \fatsemi  \Xi'   \vdash  \milnernt{t}  \!:\!  \upsilon$.  Now
+$ \theta  :   \Theta_{{\mathrm{0}}}  \fatsemi  \,   \sqsubseteq   \Theta'  \fatsemi  \Xi'  $ so induction using part (a) gives
+$  \Theta_{{\mathrm{0}}}  \fatsemi  \,   \vdash  \milnernt{t}  :  \tau  \dashv   \Theta_{{\mathrm{1}}}  \fatsemi  \Xi  $ and hence the
+\InferGen\ rule applies.
+% and generality gives
+% $ \zeta  :   \Theta_{{\mathrm{1}}}  \fatsemi  \Xi   \sqsubseteq   \Theta'  \fatsemi  \Xi'  $ such that
+% $  \Theta'  \fatsemi  \Xi'   \vdash  \zeta \, \tau  \equiv  \upsilon  : * $.  Then
+% $  \zeta \rvert_{ \Theta_{{\mathrm{1}}} }   :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $ by definition of information increase,
+\end{proof}

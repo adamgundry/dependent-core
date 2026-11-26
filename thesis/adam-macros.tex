@@ -1,0 +1,665 @@
+\newcommand{\Inch}{Inch}
+
+% TODO
+\definecolor{red}{rgb}{1.0,0.0,0.0}
+\newcommand{\TODO}[1]{\NotForPublication{\textcolor{red}{TODO: #1}}}
+\newcommand{\TODOmargin}[1]{\NotForPublication{\marginpar{\textcolor{red}{\tiny #1}}}}
+\newcommand{\ToCite}{\NotForPublication{(\TODO{citation needed})}}
+\newcommand{\NotForPublication}[1]{#1}
+
+% Boxes and inference rules
+\newcommand{\mathframe}[1]{\framebox{\ensuremath{#1}}}
+\newcommand{\boxrule}[1]{\begin{center}\mathframe{#1}\end{center}}
+\newcommand{\boxrules}[2]{\begin{center}\mathframe{#1}\quad\mathframe{#2}\end{center}}
+\newcommand{\boxruless}[3]{\begin{center}\mathframe{#1}\quad\mathframe{#2}\quad\mathframe{#3}\end{center}}
+\newcommand{\name}[1]{\textsc{#1}}
+\newcommand{\namer}[1]{\ensuremath{\mathrm{\name{#1}} \;}}
+\newcommand{\side}[1]{\ensuremath{\; #1}}
+\newcommand{\br}[2]{\genfrac{}{}{0pt}{0}{#1}{#2}}
+\newcommand{\BigRule}[3]{\ensuremath{\Rule{\br{#1}{#2}}{#3}}}
+\newcommand{\bigside}[2]{\side{\br{#1}{#2}}}
+
+% Inference rules: Milner
+\newcommand{\Lookup}{\name{lookup}}
+\newcommand{\UnifyDecompose}{\name{decompose}}
+\newcommand{\UnifyInst}{\name{inst}}
+\newcommand{\UnifyIdle}{\name{idle}}
+\newcommand{\UnifyDefine}{\name{define}}
+\newcommand{\UnifySubs}{\name{subs}}
+\newcommand{\UnifySkipMTY}{\name{skip-ty}}
+\newcommand{\UnifySkipTM}{\name{skip-tm}}
+\newcommand{\UnifySkipSemi}{\name{skip-semi}}
+\newcommand{\InstDefine}{\name{inst-define}}
+\newcommand{\InstDepend}{\name{inst-depend}}
+\newcommand{\InstSkipMTY}{\name{inst-skip-ty}}
+\newcommand{\InstSkipTM}{\name{inst-skip-tm}}
+\newcommand{\InstSkipSemi}{\name{inst-skip-semi}}
+\newcommand{\TmVar}{\name{tm-var}}
+\newcommand{\TmLam}{\name{tm-lam}}
+\newcommand{\TmApp}{\name{tm-app}}
+\newcommand{\TmLet}{\name{tm-let}}
+\newcommand{\TmAllIntro}{\name{tm-all-intro}}
+\newcommand{\TmAllElim}{\name{tm-all-elim}}
+\newcommand{\TmTransVar}{\name{var}}
+\newcommand{\TmTransLam}{\name{lam}}
+\newcommand{\TmTransApp}{\name{app}}
+\newcommand{\TmTransLet}{\name{let}}
+\newcommand{\InferVar}{\name{infer-var}}
+\newcommand{\InferLam}{\name{infer-lam}}
+\newcommand{\InferApp}{\name{infer-app}}
+\newcommand{\InferLet}{\name{infer-let}}
+\newcommand{\InferGen}{\name{infer-gen}}
+
+% Inference rules: units
+\newcommand{\UnityTrivial}{\name{u-trivial}}
+\newcommand{\UnitySkipSemi}{\name{u-skip-semi}}
+\newcommand{\UnitySkipMTY}{\name{u-skip-ty}}
+\newcommand{\UnitySkipTM}{\name{u-skip-tm}}
+\newcommand{\UnitySubs}{\name{u-subs}}
+\newcommand{\UnityDefine}{\name{u-define}}
+\newcommand{\UnityReduce}{\name{u-reduce}}
+\newcommand{\UnityCollect}{\name{u-collect}}
+
+\newcommand{\UnifyUnit}{\name{unit}}
+
+
+
+% Text
+\newcommand{\define}[1]{\index{#1}\demph{#1}}
+\newcommand{\demph}[1]{\emph{#1}} % definitional emphasis
+\newcommand{\remph}[1]{\emph{#1}} % rhetorical emphasis
+\newcommand{\caseheading}[1]{\emph{#1}}
+\newcommand{\scare}[1]{`#1'}
+\newcommand{\quo}[1]{``#1''}
+\newcommand{\W}{\ensuremath{\mathcal{W}}}
+\newcommand{\AlgorithmW}{Algorithm~\W}
+\newcommand{\hindleymilner}{Hindley-Milner}
+\newcommand{\hindleymilnershort}{HM}
+\newcommand{\hackage}[1]{\texttt{#1}}
+\newcommand{\inch}{\remph{inch}}
+\newcommand{\evidence}{\remph{evidence}}
+\newcommand{\citepossessive}[1]{\citeauthor{#1}'s \citeyearpar{#1}}
+\newcommand{\progname}[1]{\texttt{#1}}
+\newcommand{\lambdaProlog}{\ensuremath{\lambda}Prolog}
+\newcommand{\lambdaPi}{\ensuremath{\lambda^{\Pi}}}
+\newcommand{\lambdaPiSigma}{\ensuremath{\lambda^{\Pi\Sigma}}}
+\newcommand{\MartinLof}{Martin-L\"{o}f}
+\newcommand{\MLTT}{\MartinLof\ Type Theory}
+\newcommand{\SystemFomega}{System $\mathrm{F}_\omega$}
+\newcommand{\SystemF}{System F}
+\newcommand{\SystemFC}{System $\mathrm{F}_\mathrm{C}$}
+\newcommand{\SystemFCX}{System $\mathrm{F}_\mathrm{C}(X)$}
+\newcommand{\SystemFCtwo}{System $\mathrm{F}_{\mathrm{C}2}$}
+\newcommand{\FC}{$\mathrm{F}_\mathrm{C}$}
+\newcommand{\FCpro}{$\mathrm{F}_\mathrm{C}^{\,\uparrow}$}
+\newcommand{\SystemFCpro}{System \FCpro}
+\newcommand{\FSharp}{F\#}
+\newcommand{\HMX}{HM(X)}
+\newcommand{\TypeNats}{TypeNats}
+
+
+% Definitions
+\newcommand{\defmap}{~\mapsto~}
+\newcommand{\centcolon}{\mathrel{\mathop:}}
+\newcommand{\defsyn}{\centcolon\centcolon=}
+\newcommand{\orsyn}{~|~}
+
+% Substitutions
+\newcommand{\eqsubst}{\equiv}
+\newcommand{\compose}{\cdot}
+\newcommand{\subst}[3]{[#1/#2]#3}
+\newcommand{\restrict}[2]{#1 |_{#2}}
+\newcommand{\invsubs}[1]{#1^{-1}}
+
+% Sets and sorts
+\newcommand{\V}{\mathcal{V}}
+\newcommand{\D}{\mathcal{D}}
+\newcommand{\Ss}{\mathcal{S}}
+\newcommand{\K}{\mathcal{K}}
+\newcommand{\TYAG}{\{\TY, \AG\}}
+
+% Context bits
+\newcommand{\entails}{\ensuremath{\vdash}}
+\newcommand{\entailsN}{\ensuremath{\Vdash}}
+\newcommand{\emptycontext}{\ensuremath{\mathcal{E}}}
+\newcommand{\letGoal}{\ensuremath{\fatsemi}}
+\newcommand{\defn}{\ensuremath{\!\centcolon=\!}}
+\newcommand{\asc}{\ensuremath{\!::\!}}
+\newcommand{\hole}[1]{\ensuremath{#1 : *}}
+\newcommand{\decl}[2]{#1 #2}
+
+% Statements
+\newcommand{\type}{\ensuremath{~\mathbf{type}}}
+\newcommand{\scheme}{\ensuremath{~\mathbf{scheme}}}
+\newcommand{\valid}{\ensuremath{\mathbf{valid}}}
+\newcommand{\Sbind}[2]{#1 \Yright #2}
+\newcommand{\hasscheme}{\ensuremath{::}}
+\newcommand{\Pinf}[2]{#1 : #2}
+\newcommand{\Psch}[2]{#1 \hasscheme #2}
+\newcommand{\Puni}[2]{#1 \equiv #2}
+
+% Types, terms and schemes
+\newcommand{\arrow}{\ensuremath{\rightarrowtriangle}}
+\newcommand{\letIn}[3]{\ensuremath{\mathrm{let}\; #1 \!\centcolon=\! #2 \;\mathrm{in}\; #3}}
+\newcommand{\letS}[3]{\ensuremath{(!#1 \!\centcolon=\! #2 ~\mathrm{in}~ #3)}}
+\newcommand{\genarrow}{\ensuremath{\Uparrow}}
+\newcommand{\gen}[2]{\ensuremath{(#1 \genarrow #2)}}
+\newcommand{\gendot}[1]{\ensuremath{.{#1}}}
+
+% Maps
+\newcommand{\tyvars}[1]{\ensuremath{\V_\TY(#1)}}
+\newcommand{\FTV}[1]{\ensuremath{\mathit{FTV}(#1)}}
+\newcommand{\sem}[1]{\ensuremath{\llbracket #1 \rrbracket}}
+\newcommand{\ok}{\ensuremath{~\mathbf{ok}}}
+\newcommand{\forget}[1]{\ensuremath{\lfloor #1 \rfloor}}
+\newcommand{\semidrop}{\downharpoonright}
+
+% Relations between contexts
+\newcommand{\lei}{\ensuremath{\preceq}}
+\newcommand{\LEI}{\ensuremath{~\hat\lei~}}
+\newcommand{\leiR}{\ensuremath{\sqsubseteq}}
+\newcommand{\LEIR}{\ensuremath{~\hat\sqsubseteq~}}
+\newcommand{\transto}{\ensuremath{\twoheadrightarrow}}
+
+\newcommand{\iRel}[4]{#1 #3 #4 \entails #2}
+\newcommand{\ioRel}[5]{#1 \circ #2 #3 #4 \bullet #5}
+
+\newcommand{\leiStmt}[3]{\iRel{#1}{#2}{\lei}{#3}}
+\newcommand{\leiRStmt}[3]{\iRel{#1}{#2}{\leiR}{#3}}
+\newcommand{\LEIStmt}[3]{\iRel{#1}{#2}{\LEI}{#3}}
+\newcommand{\LEIRStmt}[3]{\iRel{#1}{#2}{\LEIR}{#3}}
+\newcommand{\leiRParam}[4]{(#1, #2) \leiR (#3, #4)}
+\newcommand{\LEIProb}[4]{\ioRel{#1}{#2}{\LEI}{#3}{#4}}
+\newcommand{\LEIRProb}[4]{\ioRel{#1}{#2}{\LEIR}{#3}{#4}}
+\newcommand{\LEIUnify}[4]{\leiStmt{#1}{#2 \equiv #3}{#4}}
+\newcommand{\LEIRUnify}[4]{\leiRStmt{#1}{#2 \equiv #3}{#4}}
+\newcommand{\LEIInfer}[4]{\LEIProb{#1}{(#2 :)}{#4}{#3}}
+\newcommand{\LEIRInfer}[4]{\LEIRProb{#1}{(#2 :)}{#4}{#3}}
+\newcommand{\LEIInferScheme}[4]{\LEIProb{#1}{(#2 \hasscheme)}{#4}{#3}}
+\newcommand{\LEIRInferScheme}[4]{\LEIRProb{#1}{(#2 \hasscheme)}{#4}{#3}}
+
+\newcommand{\alg}[4]{\ioRel{#1}{#2}{\transto}{#3}{#4}}
+\newcommand{\ialg}[3]{\iRel{#1}{#2}{\transto}{#3}}
+\newcommand{\algUnify}[4]{\ialg{#1}{#2 \equiv #3}{#4}}
+\newcommand{\algInstantiate}[5]{\ialg{#1 ~|~ #4}{#2 \equiv #3}{#5}}
+\newcommand{\algUnifyVecDim}[4]{\ialg{#1}{#2 \equivAG #3}{#4}}
+\newcommand{\algUnifyDim}[4]{\ialg{#1, [#2]}{\equivunit{#3}}{#4}}
+\newcommand{\algInfer}[4]{\alg{#1}{(#2 :)}{#4}{#3}}
+\newcommand{\algInferScheme}[4]{\alg{#1}{(#2 \hasscheme)}{#4}{#3}}
+
+% Problem bits
+\newcommand{\iprobcond}[2]{#1\! [#2]}
+\newcommand{\iprobstmt}[3]{#1\! [#2]\, #3}
+\newcommand{\iprobsubst}[4]{(#1 (#2\! [#3]))\, #4}
+\newcommand{\probstmt}[2]{#1 #2}
+\newcommand{\probsubst}[3]{(#1 #2) #3}
+
+\newcommand{\leParam}[4]{#2 \entails #3 \subset_{#1} #4}
+\newcommand{\pconj}[3]{\Sigma #1 #3}
+\newcommand{\Qbind}[2]{#1 ~ \Yright #2}
+
+
+
+% Additive and multiplicative notation
+\newcommand{\amn}[2]{}
+\newcommand{\AdditiveNotation}{\renewcommand{\amn}[2]{##1}}
+\newcommand{\MultiplicativeNotation}{\renewcommand{\amn}[2]{##2}}
+\MultiplicativeNotation
+%\AdditiveNotation
+
+% Basic group operations
+\newcommand{\unit}{\amn{0}{1}}
+\newcommand{\unitname}{\amn{zero}{unit}}
+\newcommand{\inv}[1]{\amn{\mathop{-}\!#1}{{#1}^{-1}}}
+\newcommand{\pow}[2]{\amn{#2 #1}{{#1}^{#2}}}
+\newcommand{\powinv}[2]{\amn{#2 (- #1)}{{#1}^{-#2}}}
+\newcommand{\mulop}{\amn{+}{\cdot}}
+\newcommand{\mul}[2]{#1 \mulop #2}
+\newcommand{\mulinv}[2]{\amn{#1 - #2}{\mul{#1}{\inv{#2}}}}
+\newcommand{\mulinb}[2]{\amn{#1 - #2}{\mul{#1}{\inv{#2}}}}
+
+% Derived operations
+% \newcommand{\mulpow}[5]{\amn{\sum_{#1 = #2}^{#3} #4 #5}{\prod_{#1 = #2}^{#3} \pow{#5}{#4}}}
+\newcommand{\mulpow}[5]{\amn{\sum_{#1} #4 #5}{\prod_{#1} \pow{#5}{#4}}}
+\newcommand{\normalform}[4]{\mulpow{#1}{0}{#2}{{#3}_{#1}}{{#4}_{#1}}}
+\newcommand{\quotPowers}[2]{\mathsf{Q}_{#1}(#2)}
+\newcommand{\remPowers}[2]{\mathsf{R}_{#1}(#2)}
+
+% Number theory
+\renewcommand{\max}{\mathop{\mathsf{max}}}
+\newcommand{\quot}{\mathop{\mathsf{quot}}}
+\newcommand{\rem}{\mathop{\mathsf{rem}}}
+\newcommand{\divides}{ \mid }
+\newcommand{\notdivides} { \nmid }
+\newcommand{\abs}[1]{| #1 |}
+
+% Terms with dimensions, etc.
+\newcommand{\maxpow}[1]{\mathsf{\amn{maxc}{maxpow}(#1)}}
+\newcommand{\F}[1]{\mathbb{F} \langle #1 \rangle}
+\newcommand{\pair}[2]{(#1, #2)}
+\newcommand{\hull}[2]{#1 \langle #2 \rangle}
+\newcommand{\hullD}[2]{(\hull{#1}{#2})}
+\newcommand{\baseunit}[1]{\mathbf{#1}}
+\newcommand{\bu}{\mathit{b}}
+\newcommand{\kg}{\baseunit{kg}}
+\newcommand{\s}{\baseunit{s}}
+\newcommand{\m}{\baseunit{m}}
+\newcommand{\lbs}{\baseunit{lbs}}
+\newcommand{\equivunit}[1]{#1 ~\mathbf{id}}
+\newcommand{\UN}{\mathcal{U}}
+
+% Text substitutions
+\newcommand{\Fsharp}{F\#}
+\newcommand{\power}{\amn{coefficient}{power}}
+\newcommand{\powers}{\power{s}}
+\newcommand{\multiplicative}{\amn{additive}{multiplicative}}
+\newcommand{\naive}{na\"{\i}ve}
+\newcommand{\abelian}{abelian}
+
+
+\newcommand{\Sub}[1]{\mathrm{#1}}
+\newcommand{\SubStyle}{\scriptscriptstyle}
+\newcommand{\expSub}[2]{#2 \text{\textbf{~is~}} #1}
+\newcommand{\equivSub}[1]{\equiv_{\SubStyle #1}}
+\newcommand{\semSub}[2]{\sem{#2}_{\SubStyle #1}}
+\newcommand{\okSub}[1]{\ok_{\SubStyle #1}}
+\newcommand{\VarsSub}[1]{\V_{\SubStyle #1}}
+\newcommand{\fvSub}[1]{\mathrm{FV}_{\SubStyle #1}}
+\newcommand{\declSub}[3]{#2 \,{#3}_{\SubStyle #1}}
+\newcommand{\propSub}[2]{#2_{\SubStyle #1}}
+
+\newcommand{\AG}{\Sub{GR}}
+\newcommand{\expAG}[1]{\expSub{\AG}{#1}}
+\newcommand{\equivAG}{\equivSub{\AG}}
+\newcommand{\semAG}[1]{\semSub{\AG}{#1}}
+\newcommand{\okAG}{\okSub{\AG}}
+\newcommand{\VarsAG}{\VarsSub{\AG}}
+\newcommand{\VarsAGof}[1]{\VarsAG(#1)}
+\newcommand{\fvAG}[1]{\fvSub{\AG}(#1)}
+\newcommand{\propAG}[1]{\propSub{\AG}{#1}}
+
+\newcommand{\expT}[1]{\expSub{T}{#1}}
+\newcommand{\equivT}{\equivSub{T}}
+\newcommand{\semT}[1]{\semSub{T}{#1}}
+\newcommand{\okT}{\okSub{T}}
+\newcommand{\VarsT}{\VarsSub{T}}
+\newcommand{\VarsTof}[1]{\VarsT(#1)}
+\newcommand{\fvT}[1]{\fvSub{T}(#1)}
+\newcommand{\declT}[2]{\declSub{T}{#1}{#2}}
+\newcommand{\propT}[1]{\propSub{T}{#1}}
+
+\newcommand{\TY}{\Sub{TY}}
+\newcommand{\expTY}[1]{\expSub{\TY}{#1}}
+\newcommand{\equivTY}{\equivSub{\TY}}
+\newcommand{\semTY}[1]{\semSub{\TY}{#1}}
+\newcommand{\okTY}{\okSub{\TY}}
+\newcommand{\VarsTY}{\VarsSub{\TY}}
+\newcommand{\VarsTYof}[1]{\VarsTY(#1)}
+\newcommand{\fvTY}[1]{\fvSub{\TY}(#1)}
+\newcommand{\propTY}[1]{\propSub{\TY}{#1}}
+
+\newcommand{\TM}{\mathrm{\textsc{TM}}}
+\newcommand{\semTM}[1]{\semSub{\TM}{#1}}
+\newcommand{\okTM}{\okSub{\TM}}
+\newcommand{\VarsTM}{\VarsSub{\TM}}
+\newcommand{\propTM}[1]{\propSub{\TM}{#1}}
+
+
+\newcommand{\fv}{\defined{fv}}
+\newcommand{\fvrig}{\defined{fv^{rig}}}
+\newcommand{\fvsrig}{\defined{fv^{srig}}}
+\newcommand{\fmv}{\defined{fmv}}
+\newcommand{\fmvrig}{\defined{fmv^{rig}}}
+\newcommand{\fmvsrig}{\defined{fmv^{srig}}}
+\newcommand{\vars}{\defined{vars}}
+
+
+\newcommand{\SolvePrime}{Solve$^\prime$}
+\newcommand{\DependSPrime}{DependS$^\prime$}
+\newcommand{\DependSPrimePrime}{DependS$^{\prime\prime}$}
+
+\newcommand{\widevec}[1]{\overrightarrow{#1}}
+
+% lhs2TeX
+\newcommand{\ident}[1]{\mathsf{#1}}
+\newcommand{\typeCon}[1]{\mathsf{#1}}
+\newcommand{\classCon}[1]{\mathsf{#1}}
+\newcommand{\dataCon}[1]{\mathsf{#1}}
+\newcommand{\defined}[1]{\mathsf{#1}}
+\newcommand{\variable}[1]{\mathit{#1}}
+\renewcommand{\Conid}[1]{\dataCon{#1}}
+\renewcommand{\Varid}[1]{\defined{#1}}
+\DeclareMathAlphabet{\mathkw}{OT1}{cmss}{bx}{n}
+\newcommand{\infixCon}[1]{\,\,^\backprime\dataCon{#1}^\backprime\,}
+\newcommand{\infixIdent}[1]{\,\,^\backprime\ident{#1}^\backprime\,}
+
+
+\newcommand{\Lang}{\mathcal{L}}
+
+
+
+% Miller bits
+
+\newcommand{\Set}{\mathbf{Set}}
+\newcommand{\Type}{\mathbf{Type}}
+\newcommand{\Bool}{\mathbb{B}}
+\newcommand{\Tt}{\mathbf{t\!t}}
+\newcommand{\Ff}{\mathbf{ff}}
+\newcommand{\Pair}{\mathbf{pair}}
+\newcommand{\Nat}{\mathbb{N}}
+\newcommand{\Ze}{\mathbf{ze}}
+\newcommand{\Su}{\mathbf{su}}
+
+\newcommand{\millerhole}[2]{? #1 : #2}
+\newcommand{\eq}[4]{(#2 : #1) \equiv (#4 : #3)}
+\newcommand{\refl}{\dataCon{REFL}}
+\newcommand{\arr}{\arrow}
+\newcommand{\twins}[2]{#1 \ddag #2}
+
+\newcommand{\hd}{\text{\textsc{\scriptsize hd}}}
+\newcommand{\tl}{\text{\textsc{\scriptsize tl}}}
+
+\newcommand{\lang}[1]{#1}
+\newcommand{\Coq}{\lang{Coq}}
+\newcommand{\Epigram}{\lang{Epigram}}
+\newcommand{\Agda}{\lang{Agda}}
+\newcommand{\Kipling}{\lang{Kipling}}
+\newcommand{\Agsy}{\lang{Agsy}}
+\newcommand{\Thunk}{\lang{Thunk}}
+\newcommand{\Beluga}{\lang{Beluga}}
+\newcommand{\Gallina}{\lang{Gallina}}
+\newcommand{\DML}{\lang{DML}}
+\newcommand{\ML}{\lang{ML}}
+\newcommand{\Haskell}{Haskell}
+\newcommand{\ATSlang}{\lang{ATS}}
+\newcommand{\ATS}{$\mathcal{ATS}$}
+\newcommand{\DependentML}{\lang{Dependent ML}}
+\newcommand{\Idris}{\lang{Idris}}
+\newcommand{\Oleg}{\lang{Oleg}}
+
+\newcommand{\ifexp}[5]{\millerkw{if}_{(#2 . #3)} \,#1\; \,#4\, #5}
+
+\newcommand{\teqtag}{\refstepcounter{equation}(\theequation)}
+
+\newcommand{\mapstoX}[1]{\mapsto_{\mathrm{#1}}}
+\newcommand{\mapstoD}{\mapstoX{d}}
+
+\newcommand{\Jtrue}[1]{#1}
+\newcommand{\Jholds}[1]{#1 \;\millerkw{is}}
+
+
+% Inch bits
+
+\newcommand{\phase}{\ensuremath{\Phi}}
+\newcommand{\altphase}{\ensuremath{\Psi}}
+\newcommand{\typhase}{\ensuremath{\Upsilon}}
+\newcommand{\nontyphase}{\ensuremath{\Omega}}
+\newcommand{\exphase}{\ensuremath{\Phi^e}}
+\newcommand{\imphase}{\ensuremath{\Phi^i}}
+\newcommand{\prfphase}{\ensuremath{\boxempty}}
+\newcommand{\dynphase}{\ensuremath{\varcurlywedge}}
+\newcommand{\piphase}{\ensuremath{\Pi}}
+\newcommand{\allphase}{\ensuremath{\forall}}
+
+\newcommand{\phasebind}[3]{#2 :^{#1} #3}
+\newcommand{\phaseparambind}[4]{#2\,[#4] :^{#1} #3}
+\newcommand{\phaseparambinddefn}[5]{#2\,[#5] = #4 :^{#1} #3}
+\newcommand{\phaseparamdefn}[4]{#2\,[#4] :=^{#1} #3}
+
+\newcommand{\colonexplicit}{:_e}
+\newcommand{\colonimplicit}{:_i}
+\newcommand{\phasebindexplicit}[3]{#2 \colonexplicit^{#1} #3}
+\newcommand{\phasebindimplicit}[3]{#2 \colonimplicit^{#1} #3}
+
+\newcommand{\branch}{br}
+\newcommand{\branchtypes}{\blacktriangleright}
+
+\newcommand{\quant}[4]{(#2 \!:^{#1}\! #3) \rightarrow #4}
+\newcommand{\exquant}[4]{(#2 \colonexplicit^{#1} #3) \rightarrow #4}
+\newcommand{\imquant}[4]{(#2 \colonimplicit^{#1} #3) \rightarrow #4}
+\newcommand{\quantTel}[2]{(#1) \rightarrow #2}
+
+\newcommand{\inferme}{\_}
+
+\newcommand{\SchGam}{\boldsymbol{\Gamma}}
+\newcommand{\SchTel}{\boldsymbol{\Delta}}
+
+\newcommand{\inchQuantExplicit}[4]{#1 (#2 \!:\! #3) \rightarrow #4}
+\newcommand{\inchQuantImplicit}[4]{#1 (#2 \!:\! #3) .\, #4}
+
+% Ott hacking
+
+\newcommand{\ottgrammartabular}[1]{}
+\newcommand{\ottrulehead}[3]{}
+\newcommand{\ottfirstprodline}[6]{}
+\newcommand{\ottprodline}[6]{}
+\newcommand{\ottprodnewline}{}
+\newcommand{\ottinterrule}{}
+\newcommand{\ottafterlastrule}{}
+\newenvironment{ottaltgrammartabular}{}{}
+
+\newcommand{\ottshortgrammar}{
+\renewcommand{\ottgrammartabular}[1]{\begin{tabular}{rcl}##1\end{tabular}}
+\renewcommand{\ottrulehead}[3]{\ensuremath{##1} & \ensuremath{##2} &}
+\renewcommand{\ottfirstprodline}[6]{\ifthenelse{\isempty{##3}}{\ensuremath{~##2}}{}}
+\renewcommand{\ottprodline}[6]{\ifthenelse{\isempty{##3}}{\ensuremath{~|~ ##2}}{}}
+\renewcommand{\ottprodnewline}{}
+\renewcommand{\ottinterrule}{\\}
+\renewcommand{\ottafterlastrule}{}
+\renewenvironment{ottaltgrammartabular}{\begin{tabular}{rcllllll}}{\end{tabular}}
+}
+
+\newcommand{\ottlonggrammar}{
+\renewcommand{\ottgrammartabular}[1]{\begin{tabular}{@{}l@{}l@{\ \ }c@{\ \ }ll@{}lll@{}}##1\end{tabular}}
+\renewcommand{\ottrulehead}[3]{$##1$ & & $##2$ & & & \multicolumn{2}{l}{##3} \\}
+\renewcommand{\ottfirstprodline}[6]{\ifthenelse{\isempty{##3}}{& & $##1$ & $##2$ & $##5$ & $##6$ \\}{}}
+\renewcommand{\ottprodline}[6]{\ifthenelse{\isempty{##3}}{& & $##1$ & $##2$ & $##5$ & $##6$ \\}{}}
+\renewcommand{\ottprodnewline}{}
+\renewcommand{\ottinterrule}{\\}
+\renewcommand{\ottafterlastrule}{\vspace*{-1em}}
+\renewenvironment{ottaltgrammartabular}{\begin{tabular}{llcllllll}}{\end{tabular}}
+}
+
+\makeatletter
+\renewenvironment{ottaltgrammar}[1][8pt]{%
+  \begingroup
+  \trivlist\item
+  \def\OTTALTNEWLINE{\\[#1]}%
+  \def\nt##1{\OTTALTNEWLINE\relax\nonterm@h@lper{##1}\ignorespaces}%
+  \newcommand\ottaltintertext[2]{%
+    \multicolumn{8}{l}{%
+      \begin{minipage}{##1}%
+        ##2%
+      \end{minipage}%
+    }%
+  }%
+  \begin{ottaltgrammartabular}
+  \let\OTTALTNEWLINE\relax
+  \ignorespaces
+}
+{%
+  \@ifundefined{ottafterlastrule}{\\}{\ottafterlastrule}%
+  \end{ottaltgrammartabular}
+  \endtrivlist
+  \endgroup
+  \ignorespaces
+}
+\makeatother
+
+
+
+\newcommand{\ottsetup}[1]{
+\inputott[#1]{#1.ott}
+
+%% \expandafter\renewcommand\csname #1prodline\endcsname[6]
+%% {\ifthenelse{\isempty{##3}}{& & $##1$ & $##2$ & & $##5$ & $##6$ \\}{}}
+%% \expandafter\renewcommand\csname #1prodnewline\endcsname{}
+%% \expandafter\renewcommand\csname #1rulehead\endcsname[3]
+%% {$##1$ & & $##2$ & & & \multicolumn{2}{l}{##3} \\}
+%% \expandafter\renewcommand\csname #1afterlastrule\endcsname{\vspace*{-1em}}
+
+% Replace Ott grammar commands with my versions
+\expandafter\renewcommand\csname #1grammartabular\endcsname[1]{\ottgrammartabular{##1}}
+\expandafter\renewcommand\csname #1rulehead\endcsname[3]{\ottrulehead{##1}{##2}{##3}}
+\expandafter\renewcommand\csname #1firstprodline\endcsname[6]{\ottfirstprodline{##1}{##2}{##3}{##4}{##5}{##6}}
+\expandafter\renewcommand\csname #1prodline\endcsname[6]{\ottprodline{##1}{##2}{##3}{##4}{##5}{##6}}
+\expandafter\renewcommand\csname #1prodnewline\endcsname{\ottprodnewline}
+\expandafter\renewcommand\csname #1interrule\endcsname{\ottinterrule}
+\expandafter\renewcommand\csname #1afterlastrule\endcsname{\ottafterlastrule}
+
+%% % Replace Ott inference rule commands with ottlayout versions
+%% \expandafter\renewcommand\csname #1premise\endcsname[1]{\premiseSTY{##1}}
+%% \expandafter\renewcommand\csname #1usedrule\endcsname[1]{\usedruleSTY{##1}}
+%% \expandafter\renewcommand\csname #1drule\endcsname[4][]{\druleSTY[##1]{##2}{##3}{##4}}
+%% \renewenvironment{#1defnblock}[3][]{\defnblockSTY[##1]{##2}{##3}}{\enddefnblockSTY}
+
+\expandafter\renewcommand\csname #1funclause\endcsname[2]{$##1$ &$\quad\mapsto\quad ##2$ \\ }
+\expandafter\newcommand\csname #1funextraclause\endcsname[1]{ & $\quad\quad\quad\quad ##1$ \\ }
+\renewenvironment{#1fundefnblock}[3][]{\begin{center}\begin{tabular}{rl}}{\end{tabular}\end{center}}
+}
+
+%% % Add space above premises and increase inter-premise spacing for premiselayout=oneline
+%% \renewcommand{\druleONELINE}[1]{%
+%%   \renewcommand{\premiseSTY}{\premiseONELINE}%
+%%   \begin{tabular}{l}~\\[-0.7em]\hspace*{-0.5em}#1\hspace*{-1.5em}\end{tabular}
+%% }
+%% \renewcommand{\premiseONELINE}[1]{\premiseCOUNT{#1}\hspace*{1.5em}}
+
+%% % Add space above premises and remove excess horizontal space for premiselayout=oneperline
+%% \renewcommand{\druleONEPERLINE}[1]{%
+%%   \renewcommand{\premiseSTY}{\premiseONEPERLINE}%
+%%   \begin{tabular*}{\rulewidth}{l}~\\[-0.7em]#1\end{tabular*}
+%% }
+%% \renewcommand{\premiseONEPERLINE}[1]{\hspace{-0.5em}\premiseCOUNT{#1}\\}
+
+\newcommand{\ottstyledefaults}[1]{}
+
+\newcommand{\ottoneline}{\ottstyledefaults{premiselayout=oneline}}
+\newcommand{\ottoneperline}{\ottstyledefaults{premiselayout=oneperline}}
+\newcommand{\ottjustify}{\ottstyledefaults{premiselayout=justify}}
+\newcommand{\ottsquish}{\ottstyledefaults{showruleschema=no,rulelayout=nobreaks, premisenamelayout=none}}
+\newcommand{\ottunsquish}{\ottstyledefaults{showruleschema=yes,rulelayout=oneperline,premisenamelayout=right}}
+\newcommand{\displayrule}[1]{\vspace*{0.5em}\begin{center}\ensuremath{#1}\end{center}\vspace*{0.5em}}
+\newcommand{\displaygrammar}[1]{\begin{center}#1\end{center}}
+
+
+% \newcommand{\ottmini}[1]{\renewcommand{\ottdefnskip}{\\[1em]} \begin{spacing}{2.5}\ottstyledefaults{rulelayout=nobreaks, premiselayout=oneline} #1 \vspace*{-1.5em}\end{spacing}}
+\newcommand{\ottstuff}[2]{\ottstyledefaults{rulelayout=nobreaks, premiselayout=#1} #2}
+\newcommand{\ottlong}[2]{\ottstyledefaults{rulelayout=oneperline, premiselayout=#1} #2}
+
+\newcommand{\ottdefnskip}{}
+
+
+% ottalt: hide labels
+\newcommand{\otthidelabels}{
+\renewcommand\ottaltinferrule[4]{
+  \inferrule*[narrower=0.3,##2]
+    {##3}
+    {##4}
+}
+}
+
+\newcommand{\ottshowlabels}{
+\renewcommand\ottaltinferrule[4]{
+  \inferrule*[narrower=0.3,right=##1,##2]
+    {##3}
+    {##4}
+}
+}
+\newcommand{\labelled}[1]{{\ottshowlabels #1}}
+\otthidelabels
+
+
+\newcommand{\ottnoimplicitbreaks}{
+  \renewcommand\ottaltpremisesep{\and}
+  \renewcommand\ottaltpremisebreak{\\\\}
+}
+\newcommand{\noimplicitbreaks}[1]{{\ottnoimplicitbreaks #1}}
+
+\newcommand{\ottforcebreaks}{
+  \renewcommand\ottaltpremisesep{\\\\}
+  \renewcommand\ottaltpremisebreak{\\\\}
+}
+\newcommand{\forcebreaks}[1]{{\ottforcebreaks #1}}
+
+
+
+
+% ottalt: hide box and parens in drulesectionhead if empty
+\renewcommand{\FormatDruleSectionHead}[1]{\ifthenelse{\isempty{#1}}{}{\fbox{#1}}}
+\renewcommand{\FormatDruleSectionHeadRight}[1]{\ifthenelse{\isempty{#1}}{}{\emph{(#1)}}}
+
+% mathpartir: left align in inference rules (could be center)
+\mprset{flushleft} 
+
+\newcommand{\shortgrammar}[1]{\ottshortgrammar\displaygrammar{\nonterms[3pt]{#1}}}
+\newcommand{\longgrammar}[1]{\ottlonggrammar\displaygrammar{\nonterms[3pt]{#1}}}
+
+
+\newenvironment{steptable}{\tabularx{\textwidth}{XcXr}}{\endtabularx}
+\newcommand{\stepgroup}[1]{\multicolumn{3}{l}{#1} \\[\jot]}
+\newcommand{\stepline}[4]{#1 &$\stepmap$ &#2 #3 &\teqtag\label{#4}}
+\newcommand{\steplong}[3]{#1 &$\stepmap$ &#2 &\teqtag\label{#3}}
+\newcommand{\steplonglong}[4]{#1 &$\stepmap$ &#2 &\teqtag\label{#4} \stepextra{#3}}
+\newcommand{\steplongbothlong}[5]{#1\quad~ &$\stepmap$ &#3 &\teqtag\label{#5} \\ #2 &~&\multicolumn{2}{l}{\quad #4}}
+\newcommand{\stepextra}[1]{\\ \multicolumn{3}{r}{#1}}
+\newcommand{\interstepskip}{\\[\jot]}
+\newcommand{\poststepskip}{\\[\medskipamount]}
+\newcommand{\stepmap}{\mapsto}
+\newcommand{\displaystep}[1]{\begin{center}\begin{steptable}#1\end{steptable}\end{center}}
+
+\newenvironment{newsteptable}{\tabularx{\textwidth}{lcXr}}{\endtabularx}
+\newcommand{\newstepgroup}[1]{\multicolumn{4}{l}{#1} \\[\jot]}
+\newcommand{\newstep}[3]{#1 &$\stepmap$ &#2 &\teqtag\label{#3}}
+\newcommand{\newstepshort}[4]{#1 &$\stepmap$ &#2 #3 &\teqtag\label{#4}}
+\newcommand{\newstepsplit}[3]{#1 &$\stepmap$ &~&\teqtag\label{#3} \\ \multicolumn{3}{r}{#2}}
+\newcommand{\newstepremark}[1]{\\ \multicolumn{3}{r}{#1}}
+
+
+\newcommand{\at}{@} % for lhs2TeX-safe @ signs
+\newcommand{\nilmacro}{} % for annoying Ott syntax avoidance
+
+
+% from http://jblevins.org/notes/latex#independence
+\newcommand\independent{\protect\mathpalette{\protect\independenT}{\perp}}
+\def\independenT#1#2{\mathrel{\rlap{$#1#2$}\mkern2mu{#1#2}}}
+
+
+\newcommand{\longref}[1]{\ref{#1} (page \pageref{#1})}
+\newcommand{\longpref}[1]{\ref{#1}, page \pageref{#1}}
+
+
+\newenvironment{enumlemma}[1][]{\begin{lemma}[#1] ~\\[-2em] \begin{enumerate}[(a)]}{\end{enumerate}\end{lemma}}
+
+\newcommand{\rulecase}[2][-1em]{~\\[0.3em]\textbf{Case} \raisebox{#1}{\ensuremath{\boxed{#2}}}\vspace*{0.3em} .}
+\newcommand{\rulecases}[3][-1em]{~\\[0.3em]\textbf{Cases} \raisebox{#1}{\ensuremath{\boxed{#2}}}\vspace*{0.3em} \textbf{and} \raisebox{#1}{\ensuremath{\boxed{#3}}}\vspace*{0.3em} .}
+
+
+
+% Bibliography stuff (apacite compatibility)
+\newcommand{\bibnodate}{n.d.\hbox{}}
+\newcommand{\bibcomputersoftware}{Computer software}
+
+
+% For recycling equation numbers in Miller
+\newcounter{saveequation}
+
+
+
+% Danger, Will Robinson!
+%% \newenvironment{danger}{\medbreak\noindent\hangindent=2pc\hangafter=-2%
+%%   \clubpenalty=10000%
+%%   \hbox to0pt{\hskip-\hangindent\dbend\hfill}\ignorespaces}%
+%%   {\medbreak\par}
+
+%% % Danger! Danger!
+%% \newenvironment{ddanger}{\medbreak\noindent\hangindent=3pc\hangafter=-2%
+%%   \clubpenalty=10000%
+%%   \hbox to0pt{\hskip-\hangindent\dbend\kern2pt\dbend\hfill}\ignorespaces}%
+%%   {\medbreak\par}
+
+
+% Fix for thmtools in texlive 2012
+\makeatletter
+\newcommand{\thmt@shortoptarg}{}
+\makeatother

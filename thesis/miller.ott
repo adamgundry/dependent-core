@@ -1,0 +1,1248 @@
+metavar x, y, z, X, Y, Z ::= {{ tex \mathit{[[x]]} }} {{ com variable }} 
+
+grammar
+terminals                       :: 'terminals_' ::=
+  | |->*                        ::  :: mapstostar {{ tex \mapsto^* }}
+  | Pi                          ::  :: Pi         {{ tex \Pi }}
+  | Sigma                       ::  :: Sigma      {{ tex \Sigma }}
+  | :=>                         ::  :: infer      {{ tex :^\Rightarrow }}
+  | =b                          ::  :: eqbeta     {{ tex \!\equiv_{\beta}\! }} 
+  | =e                          ::  :: eqeta      {{ tex \!\equiv_{\eta}\! }}
+  | =bde                        ::  :: eqbde      {{ tex \equiv }}
+  | /=bde                       ::  :: neqbde     {{ tex \not\equiv }}
+  | =~                          ::  :: permutes   {{ tex \cong }}
+  | prune                       ::  :: prune      {{ tex \defined{prune} }}
+  | pruneTm                     ::  :: pruneTm    {{ tex \defined{pruneTm} }}
+  | intersect                   ::  :: intersect  {{ tex \defined{intersect} }}
+  | FAKE                        ::  :: fake       {{ tex }}
+  | |=>d                        ::  :: decompose  {{ tex \Mapsto }}
+  | :=*                         ::  :: defnstar   {{ tex :=^* }}
+
+formula                         :: 'formula_' ::=
+  | P eq P'                     ::  :: equality_P
+  | Gam eq Gam'                 ::  :: equality_Gam
+  | Del eq Del'                 ::  :: equality_Del
+  | MCx =~ MCx'                 ::  :: permutes
+  | theta == theta'             ::  :: equiv_msubst
+  | tw ~ tw'                    ::  :: twinned {{ tex [[tw]] \sim [[tw']] }}
+  | tw /~ tw'                   ::  :: not_twinned {{ tex [[tw]] \not\sim [[tw']] }}
+  | EQNS eqns                   ::  :: eqns {{ tex [[eqns]] }}
+  | MCx |-> MCx'                ::  :: step
+  | MCx |->* MCx'               ::  :: steps
+  | P |=>d Q                    ::  :: prob_decompose
+  | T atomic                    ::  :: atomic {{ tex [[T]] \,\mathrm{ atomic} }}
+  | REDEX => t                  ::  :: reduce {{ tex [[REDEX]] \Downarrow [[t]] }}
+
+
+eqns                            :: 'eqns_' ::=
+  | t                           ::  :: t 
+  | t eq eqns                   ::  :: t_eq
+  | Tel                         ::  :: Tel
+  | Tel eq eqns                 ::  :: Tel_eq
+
+J                               :: 'J_' ::=
+  | ctx                         ::  :: valid
+  | t : T                       ::  :: typing
+  | s =bde t : T                ::  :: equality
+%  | s /=bde t : T               ::  :: inequality
+  | P wf                        ::  :: prob_wf
+  | P true                      ::  :: prob_true  {{ tex \Jtrue{[[P]]} }}
+  | P holds                     ::  :: prob_holds {{ tex \Jholds{[[P]]} }}
+  | subs J                      :: M:: subst
+  | theta J                     :: M:: msubst
+  | { s / tw } J                :: M:: altsubst  {{ tex [[J]]\{[[s]]\} }}
+  | { ( s , t ) / x ^ } J       :: M:: altsubst2 {{ tex [[J]]\{([[s]], [[t]])\} }}
+
+eq                              :: 'eq_' ::=
+  | =b                          ::  :: eqbeta
+  | =e                          ::  :: eqeta
+  | =bde                        ::  :: eqbetadeltaeta
+  | /=bde                       ::  :: neqbetadeltaeta
+
+
+object                          :: 'object_' ::=
+  | FAKE P                      ::  :: P
+  | t                           ::  :: t
+  | E                           ::  :: E
+
+
+FAKEs {{ tex s}}, FAKEt {{ tex t }}, FAKES {{ tex S }}, FAKET {{ tex T }} :: 'FAKEterm_' ::= {{ com term }}
+  | FAKE _ NEU _                ::  :: Neu     {{ com head in evaluation context }}
+                                               {{ tex \underline{[[NEU]]} }}
+  | FAKE \ x . t                ::  :: Lam     {{ com lambda abstraction }}
+  | FAKE can                    ::  :: Can     {{ com canonical constructor }}
+  | FAKE Pi x : S . T           ::  :: Pi      {{ com dependent function space }} 
+                                               {{ tex \Pi [[x]] \!:\! [[S]] .\, [[T]] }}
+  | FAKE Sigma x : S . T        ::  :: Sigma   {{ com dependent pair type }}
+                                               {{ tex \Sigma [[x]] \!:\! [[S]] .\, [[T]] }}
+  | FAKE ( s , t )              ::  :: Pair    {{ com pair }} {{ tex ([[s]], [[t]]) }}
+
+
+s, t, u, v, f, g, A, B, S, T, U, V          :: 'term_' ::= {{ com term }}
+  | _ NEU _                     ::  :: Neu     {{ com head in evaluation context }}
+                                               {{ tex \underline{[[NEU]]} }}
+  | FAKE \ x . t                ::  :: Lam     {{ com lambda abstraction }}
+  | can                         ::  :: Can     {{ com canonical constructor }}
+  | FAKE Pi x : S . T           ::  :: Pi      {{ com dependent function space }} 
+                                               {{ tex \Pi [[x]] \!:\! [[S]] .\, [[T]] }}
+  | Sigma x : S . T             ::  :: Sigma   {{ com dependent pair type }}
+                                               {{ tex \Sigma [[x]] \!:\! [[S]] .\, [[T]] }}
+  | ( s , t )                   ::  :: Pair    {{ com pair }} {{ tex ([[s]], [[t]]) }}
+
+%  | Nat                         ::  :: Nat     {{ tex \mathbb{N} }}
+%  | ze                          ::  :: ze 
+%  | su t                        ::  :: su
+%  | Rec s x . T t t'            ::  :: Rec 
+
+  | ( t )                       :: S:: paren
+  | subs t                     :: M:: subst
+  | theta t                     :: M:: msubst
+  | { s / tw } t                :: M:: altsubst {{ tex [[t]]\{[[s]]\} }}
+  | { ( s , s' ) / x ^ } t      :: M:: altsubst2 {{ tex [[t]]\{[[s]], [[s']]\} }}
+  | S -> T                      :: S:: arr
+  | S * T                       :: S:: pair    {{ tex [[S]] \times [[T]] }}
+  | NEU                         :: S:: neutral
+  | ` REDEX `                   :: M:: redex   {{ tex [[REDEX]] }}
+  | \ </ argi // i /> . t       :: S:: lam
+  | Pi Gam . T                  :: S:: PiGam  {{ tex \Pi [[Gam]] .\, [[T]] }}
+  | int                         :: S:: Int
+  | s + t                       :: S:: plus
+  | if s then t else t'         :: S:: longif
+  | not t                       :: S:: not
+  | s \/ t                      :: S:: or
+  | spot                        :: S:: spot {{ tex \circ }}
+  | Id T s t                    :: S:: Id {{ tex \mathsf{Id}_{[[T]]}\, [[s]]\, [[t]] }}
+  | subs ( h )                  :: M:: subsh
+  | msubs ( h )                 :: M:: msubsh
+
+can {{ tex c }}                 :: 'can_' ::= {{ com canonical constructor }}
+  | Set                         ::  :: Set     {{ tex \Set }}  {{ com type of small types }}
+  | Type                        ::  :: Type    {{ tex \Type }} {{ com type of large types }}
+  | Bool                        ::  :: Bool    {{ tex \Bool }}
+  | tt                          ::  :: tt      {{ tex \Tt }}
+  | ff                          ::  :: ff      {{ tex \Ff }}
+
+tw {{ tex x }}                  :: 'twin_var_' ::= {{ com twin variable }}
+  | x                           ::  :: Var     {{ tex [[x]]\! }} {{ com variable }}
+  | x ^<                        ::  :: TwinL   {{ tex \acute{[[x]]}\! }} 
+  | x ^>                        ::  :: TwinR   {{ tex \grave{[[x]]}\! }}
+
+h                               :: 'head_' ::= {{ com head }}
+  | x                           ::  :: Var     {{ tex [[x]] }} {{ com variable }}
+  | x ^<                        ::  :: TwinL   {{ tex \acute{[[x]]} }} 
+  | x ^>                        ::  :: TwinR   {{ tex \grave{[[x]]} }}
+  | alpha                       ::  :: Meta    {{ tex [[alpha]] }}{{ com metavariable }}
+
+E {{ tex e }}                   :: 'E_' ::= {{ com evaluation context }}
+  | []                          ::  :: Hole {{ tex \bullet }}
+  | E t                         ::  :: app
+  | E !                         ::  :: head {{ tex [[E]] \,\hd }}
+  | E -                         ::  :: tail {{ tex [[E]] \,\tl }}
+  | if [ x . T ] E s t          ::  :: if   {{ tex \ifexp{[[E]]}{[[x]]}{[[T]]}{[[s]]}{[[t]]} }}
+  | E [ E' ]                    :: M:: comp {{ tex [[E']] \cdot [[E]] }}
+  | ( E )                       :: S:: parens
+  | subs E                      :: M:: subst
+  | { s / tw } E                :: M:: altsubst  {{ tex [[E]]\{[[s]]\} }}
+
+NEU {{ tex n }}                 :: 'NEU_' ::= {{ com neutral term }}
+  | E [ h ]                     ::  :: head_in_context {{ tex [[h]] \cdot [[E]] }}
+  | h                           :: M:: head
+  | NEU </ ti // i />           :: M:: app
+  | NEU !                       :: M:: fst {{ tex [[NEU]] \,\hd }}
+  | NEU -                       :: M:: snd {{ tex [[NEU]] \,\tl }}
+  | if [ x . T ] NEU s t        :: M:: if   {{ tex \ifexp{[[NEU]]}{[[x]]}{[[T]]}{[[s]]}{[[t]]} }}
+  | E [ NEU ]                   :: M:: neu_in_context {{ tex [[NEU]] \cdot [[E]] }}
+  | ( NEU )                     :: S:: parens
+  | NEU $$ Gam                  :: S:: AppGam {{ tex [[NEU]]\, [[Gam]] }}
+
+REDEX {{ tex r }}               :: 'REDEX_' ::= {{ com redex }}
+  | E [ t ]                     ::  :: term_in_context  {{ tex [[t]] \cdot [[E]] }}
+  | t                           :: M:: term
+  | REDEX </ ti // i />         :: M:: app
+  | REDEX !                     :: M:: fst {{ tex [[REDEX]] \,\hd }}
+  | REDEX -                     :: M:: snd {{ tex [[REDEX]] \,\tl }}
+  | if [ x . T ] REDEX s t      :: M:: if   {{ tex \ifexp{[[REDEX]]}{[[x]]}{[[T]]}{[[s]]}{[[t]]} }}
+%  | E [ REDEX ]                 :: M:: comp
+  | ( REDEX )                   :: S:: parens
+
+
+elim                            :: 'elim_' ::= {{ com elim }}
+  | !                           ::  :: Head  {{ com first projection }} {{ tex \hd }}
+  | -                           ::  :: Tail  {{ com second projection }} {{ tex \tl }}
+
+arg                             :: 'arg_' ::=
+  | x                           ::  :: Var
+  | _                           ::  :: Boring
+  | Gam                         ::  :: Gam
+
+args                            :: 'args_' ::=
+  | </ argi // i />             ::  :: Args
+
+P, Q                            :: 'problem_' ::= {{ com problem }}
+  | TT                          ::  :: Trivial  {{ tex \top }}
+  | FF                          ::  :: Absurd   {{ tex \bot }}
+  | P && Q                      ::  :: And
+  | ( s : S ) ~~ ( t : T )      ::  :: Unify
+  | FAKE all x : S . P          ::  :: All      {{ tex \forall [[x]] \!:\! [[S]] . [[P]] }}
+% Added to grammar manually
+%  | FAKE all x : S & T . P      ::  :: AllTwins {{ tex \forall \hat{[[x]]} \!:\! \twins{[[S]]}{[[T]]} . [[P]] }}
+  | all Gam . P                 :: S:: AllGam {{ tex \forall [[Gam]] .\, [[P]] }}
+  | &&& </ Pj // , // j />      :: M:: Probs
+  | s ~~ t                      :: S:: unify
+  | ( P )                       :: S:: paren
+  | theta P                     :: M:: msubst
+  | subs P                     :: M:: subst
+  | { s / tw } P                :: M:: altsubst {{ tex [[P]]\{[[s]]\} }}
+  | { ( s , s' ) / x ^ } P      :: M:: altsubst2 {{ tex [[P]]\{[[s]], [[s']]\} }}
+
+
+var                             :: 'var_' ::=
+  | x                           ::  :: TmVar
+
+ent {{ tex \text{ent} }}        :: 'ent_'    ::= {{ com metacontext entry }}
+  | alpha : T                   ::  :: Hole
+  | alpha := t : T              ::  :: Defn
+  | ? P                         ::  :: Prob      {{ tex ? \, [[P]] }}
+%  | [ XI ] ? P                  ::  :: MoveProb  {{ tex [ [[XI]] ] ?\, [[P]] }}
+  | alpha :=* t : T             :: M:: DefnSubs
+  | alpha := t                  :: M:: DefnNoType
+  | alpha :=* t                 :: M:: DefnSubsNoType
+
+MCx                             :: 'MCx_'  ::= {{ com metacontext }}
+  | FAKE MCx , alpha : T        ::  :: FakeSnocHole
+  | FAKE MCx , alpha := t : T   ::  :: FakeSnocDefn  
+  | FAKE MCx , ? P              ::  :: FakeSnocProb  {{ tex [[MCx]], ? \, [[P]] }}
+
+bnd                             :: 'bnd_' ::=
+  | x : T                       ::  :: P     {{ tex [[x]] \!:\! [[T]] }}
+  | x : S & T                   ::  :: Twins {{ tex \hat{[[x]]} \!:\! \twins{[[S]]}{[[T]]} }}
+
+Gam                             :: 'Gam_' ::=
+  | FAKE Gam , x : T            ::  :: FakeSnocP
+  | FAKE Gam , x : S & T        ::  :: FakeSnocTwins {{ tex [[Gam]], \hat{[[x]]} \!:\! \twins{[[S]]}{[[T]]} }}
+  | { s / tw } Gam              :: M:: altsubst  {{ tex [[Gam]]\{[[s]]\} }}
+
+subs                            :: 'subs_' ::=
+  | FAKE subs , t / x           ::  :: Var
+  | FAKE subs , ( s , t ) / x ^ ::  :: Twins {{ tex [[subs]], ([[s]], [[t]])/\hat{[[x]]} }}
+  | theta subs                  :: M:: msubst
+
+sub_subs                        :: 'sub_subs_' ::=
+  | t / tw                      ::  :: Con
+  | ( s , t ) / x ^             ::  :: TwinSubs {{ tex ([[s]], [[t]]) / \hat{[[x]]} }}
+
+theta                           :: 'theta_' ::=
+  | FAKE theta , t / alpha      ::  :: Meta
+  | id : MCx c= MCx'            :: M:: Id {{ tex \iota : [[MCx]] \subseteq [[MCx']] }}
+
+sub_theta                       :: 'sub_theta_' ::=
+  | t / alpha                   ::  :: Con
+
+tvec {{ tex \overline{t_i}^{\,i} }} :: 'tvec_' ::=
+  | </ ti // , // i />          ::  :: Ts
+  | nil                         :: S:: nil
+  | ( tvec )                    :: S:: paren
+
+
+parsing
+%  term_Neu right term_app  
+  Gam_append <= formula_equality_Gam
+
+subrules
+  tw <:: h
+
+defns
+MillerReduction :: '' ::=
+
+  defn
+  E [ s ] => t  :: ::reduce::'reduce_'
+    {{ com redex [[s]]$\,\cdot\,$[[E]] reduces to normal form [[t]] }}
+    {{ tex [[s]]\cdot[[E]] \Downarrow [[t]] }} by
+
+    ------------- :: hole
+    [] [t] => t
+
+    E[s] => \ x . u
+    [t/x] u => v
+    ---------------- :: app
+    (E t) [s] => v
+
+    E[s] => (t0 , t1)
+    ------------------ :: fst
+    (E !) [s] => t0
+
+    E[s] => (t0 , t1)
+    ------------------ :: snd
+    (E -) [s] => t1
+
+    E[s] => tt
+    -------------------------- :: tt
+    (if[x.T] E t0 t1) [s] => t0
+
+    E[s] => ff
+    -------------------------- :: ff
+    (if[x.T] E t0 t1) [s] => t1
+
+    E[s] => _NEU_
+    ------------------------ :: stuck
+    (E'[E]) [s] => _E'[NEU]_
+
+
+  defn
+  subs t => t'  :: ::substt::'subst_t_'
+    {{ com applying substitution [[subs]] to normal form [[t]] reduces to [[t']] }}
+    {{ tex [[subs]] \, [[t]] \Downarrow [[t']] }} by
+
+    subs(h) = s
+    subs E => E'
+    E'[s] => t
+    ------------------ :: neu
+    subs (_E[h]_) => t
+
+    --------------- :: can
+    subs can => can
+
+    subs t => t'
+    -------------------------- :: lam
+    subs (\ y . t) => \ y . t'
+
+    subs S => S'
+    subs T => T'
+    ------------------------------------- :: pi
+    subs (Pi y : S . T) => Pi y : S' . T'
+
+    subs S => S'
+    subs T => T'
+    ------------------------------------------- :: sigma
+    subs (Sigma y : S . T) => Sigma y : S' . T'
+
+    subs t => t'
+    subs u => u'
+    ----------------------- :: pair
+    subs (t, u) => (t', u')
+
+
+  defn
+  subs E => E'  :: ::substE::'subst_E_'
+    {{ com applying substitution [[subs]] to evaluation context [[E]] reduces to [[E']] }}
+    {{ tex [[subs]] \, [[E]] \Downarrow [[E']] }} by
+
+    ------------- :: hole
+    subs [] => []
+
+    subs E => E'
+    subs t => t'
+    ------------------- :: app
+    subs (E t) => E' t'
+
+    subs E => E'
+    ------------------ :: fst
+    subs (E !) => E' !
+
+    subs E => E'
+    ------------------ :: snd
+    subs (E -) => E' -
+
+    subs E => E'
+    subs T => T'
+    subs t => t'
+    subs u => u'
+    ----------------------------------------- :: if
+    subs (if[y.T] E t u) => if[y.T'] E' t' u'
+
+
+
+defns
+MillerTyping :: '' ::=
+
+  defn
+  MCx |- mctx :: ::mctx::'mctx_'
+    {{ com [[MCx]] is a valid metacontext }} by
+
+    ----------- :: nil
+    nil |- mctx
+
+    MCx | nil |- P wf
+    ---------------------- :: prob
+    MCx, ? P |- mctx
+
+    alpha # MCx
+    MCx | nil |- T : Type
+    ---------------------- :: hole
+    MCx, alpha : T |- mctx
+
+    alpha # MCx
+    MCx | nil |- t : T
+    --------------------------- :: def
+    MCx, alpha := t : T |- mctx
+
+
+  defn
+  MCx | Gam |- ctx :: ::ctx::'ctx_'
+%    {{ tex [[Gam]] \vdash \millerkw{ctx} }}
+    {{ com [[Gam]] is a valid context in metacontext [[MCx]] }} by
+
+    MCx |- mctx
+    ---------------- :: nil
+    MCx | nil |- ctx
+
+    x # Gam
+    MCx | Gam |- T : Type
+    ----------------------- :: var
+    MCx | Gam, x : T |- ctx
+
+    x # Gam
+    MCx | Gam |- (S : Type) ~~ (T : Type) true
+    ------------------------------------------ :: twins
+    MCx | Gam, x : S & T |- ctx
+
+
+  defn
+  MCx | Gam |- t : T :: ::typing::'in_'
+    {{ tex [[MCx]] \,\vert\, [[Gam]] \vdash [[T]] \ni [[t]] }} 
+    {{ com term [[t]] is accepted at type [[T]] }} by
+
+    MCx | Gam |- t =[u]= t : T
+    -------------------------- :: con
+    MCx | Gam |- t : T
+
+
+  defn
+  MCx | Gam |- h . E :=> T :: ::typeout::'out_'
+    {{ tex [[MCx]] \,\vert\, [[Gam]] \vdash [[h]]\cdot[[E]] \in [[T]] }} 
+    {{ com term [[h]]$\cdot$[[E]] has inferred type [[T]] }} by
+
+    MCx | Gam |- h.E ==[h'.E'] h.E :=> T
+    ------------------------------------ :: con
+    MCx | Gam |- h. E :=> T
+
+
+  defn
+  MCx | Gam |- s =bde t : T    :: ::eq_old::'eq_old_'
+    {{ tex [[MCx]] \,\vert\, [[Gam]] \vdash [[T]] \ni [[s]] \equiv [[t]] }} 
+    {{ com [[s]] and [[t]] are definitionally equal at type [[T]] }} by
+   
+    MCx | Gam |- s =[u]= t : T
+    -------------------------- :: con
+    MCx | Gam |- s =bde t : T
+
+
+  defn
+  MCx | Gam |- s =[ u ]= t : T    :: ::eq::'eq_'
+    {{ tex [[MCx]] \,\vert\, [[Gam]] \vdash [[T]] \ni [[s]] \equiv\joinrel\mathrel{[} [[u]] \mathrel{]}\joinrel\equiv [[t]] }} 
+    {{ com type [[T]] accepts [[s]] equal to [[t]] with standard form [[u]] }} by
+
+    MCx | Gam |- ctx
+    ----------------------------------- :: set
+    MCx | Gam |- Set =[Set]= Set : Type
+
+    MCx | Gam |- S =[U]= T : Set
+    ----------------------------- :: el
+    MCx | Gam |- S =[U]= T : Type
+
+    MCx | Gam |- S0 =[U]= S1 : Set    ++    MCx | Gam, x : U |- T0 =[V]= T1 : Set
+    ----------------------------------------------------------------- :: pi
+    MCx | Gam |- Pi x : S0 . T0 =[Pi x : U . V]= Pi x : S1 . T1 : Set
+
+    s x => s'  ++  t x => t'    ++    MCx | Gam, x : U |- s' =[u]= t' : V
+    ------------------------------------------- :: lambda
+    MCx | Gam |- s =[\ x . u]= t : Pi x : U . V
+
+    MCx | Gam |- S0 =[U]= S1 : Set    ++    MCx | Gam, x : U |- T0 =[V]= T1 : Set
+    ---------------------------------------------------------------------- :: sigma
+    MCx | Gam |- Sigma x : S0 . T0 =[Sigma x : U . V]= Sigma x : S1 . T1 : Set
+
+    s ! => s0  ++  s - => s1
+    t ! => t0  ++  t - => t1
+    MCx | Gam |- s0 =[u0]= t0 : U
+    MCx | Gam |- s1 =[u1]= t1 : `{u0/x} V`
+    ----------------------------------------------- :: pair
+    MCx | Gam |- s =[(u0, u1)]= t : Sigma x : U . V
+
+    MCx | Gam |- ctx
+    ------------------------------------- :: bool
+    MCx | Gam |- Bool =[Bool]= Bool : Set
+
+    MCx | Gam |- ctx
+    -------------------------------- :: tt
+    MCx | Gam |- tt =[tt]= tt : Bool
+
+    MCx | Gam |- ctx
+    -------------------------------- :: ff
+    MCx | Gam |- ff =[ff]= ff : Bool
+
+    S atomic
+    MCx | Gam |- h . E ==[h'' . E''] h' . E' :=> T    ++    MCx | Gam |- S =[U]= T : Type
+    ----------------------------------------------- :: neu
+    MCx | Gam |- _E[h]_ =[_E''[h'']_]= _E'[h']_ : S
+
+
+% N.B. We need two heads for a proof-irrelevant empty type
+  defn
+  MCx | Gam |- h . E ==[ h'' . E'' ] h' . E' :=> T :: ::eq_neu::'eq_neu_'
+    {{ tex [[MCx]] \,\vert\, [[Gam]] \vdash [[h]] \cdot [[E]] \equiv\joinrel\mathrel{[} [[h'']] \cdot [[E'']] \mathrel{]}\joinrel\equiv [[h']] \cdot [[E']] \in [[T]] }}
+    {{ com [[h]] $\!\cdot\!$ [[E]] equals [[h']] $\!\cdot\!$ [[E']] with inferred type [[T]] }}
+    by
+
+    MCx :>: alpha : T    ++    MCx | Gam |- ctx
+    ------------------------------------------------------- :: meta
+    MCx | Gam |- alpha . [] ==[alpha . []] alpha . [] :=> T
+
+    Gam :>: x : T    ++    MCx | Gam |- ctx
+    ------------------------------------------- :: var
+    MCx | Gam |- x . [] ==[x . []] x . [] :=> T
+
+    Gam :>: x : S & T    ++    MCx | Gam |- ctx
+    ------------------------------------------------- :: twin_left
+    MCx | Gam |- x^< . [] ==[x^< . []] x^< . [] :=> S
+
+    Gam :>: x : S & T    ++    MCx | Gam |- ctx
+    ------------------------------------------------- :: twin_right
+    MCx | Gam |- x^> . [] ==[x^> . []] x^> . [] :=> T
+
+    MCx | Gam |- h . E ==[h'' . E''] h' . E' :=> Pi x : U . V    ++    MCx | Gam |- u =[u'']= u' : U
+    -------------------------------------------------- :: app
+    MCx | Gam |- h . E u ==[h'' . E'' u''] h' . E' u' :=> `{u'' / x} V`
+
+    MCx | Gam |- h . E ==[h'' . E''] h' . E' :=> Sigma x : U . V
+    ------------------------------------------------- :: fst
+    MCx | Gam |- h . E ! ==[h . E'' !] h . E' ! :=> U
+
+    MCx | Gam |- h . E ==[h'' . E''] h' . E' :=> Sigma x : U . V
+    ------------------------------------------------------------ :: snd
+    MCx | Gam |- h . E - ==[h'' . E'' -] h' . E' - :=> `{E'' ![h'']/x} V`
+
+    MCx | Gam |- h . E ==[h'' . E''] h' . E' :=> Bool    ++     MCx | Gam, x : Bool |- S =[U]= T : Type
+    MCx | Gam |- u =[u'']= u' : `{tt/x} U`    ++    MCx | Gam |- v =[v'']= v' : `{ff/x} U`
+    ------------------------------------------------------------ :: if
+    MCx | Gam |- h . if[x.S] E u v  ==[h'' . if[x.U] E u'' v'']  h' . if[x.T] E' u' v'  :=> `{E''[h'']/x} U`
+
+
+
+
+  defn
+  MCx | Gam |- P wf  :: ::prob_wf::'prob_wf_'
+    {{ tex [[MCx]] \,\vert\, [[Gam]] \vdash [[P]] \:\millerkw{wf} }}
+    {{ com [[P]] is a well-formed problem in [[MCx]] and [[Gam]] }} by
+
+    MCx | Gam |- ctx
+    ------------------ :: trivial
+    MCx | Gam |- TT wf
+
+    MCx | Gam |- ctx
+    ------------------ :: absurd
+    MCx | Gam |- FF wf
+
+    MCx | Gam |- P  wf
+    MCx, ? all Gam . P | Gam |- Q  wf
+    --------------------------------- :: conj
+    MCx | Gam |- P && Q  wf
+
+    MCx | Gam |- ctx
+    -------------------------------------------- :: set_in_type
+    MCx | Gam |- (Set : Type) ~~ (Set : Type) wf
+
+    MCx | Gam |- s : S    ++    MCx | Gam |- t : T
+    MCx | Gam |- (S : Type) ~~ (T : Type) true
+    ------------------------------------------ :: eq
+    MCx | Gam |- (s : S) ~~ (t : T)  wf
+
+    MCx | Gam, x : S |- P  wf
+    -------------------------------- :: all
+    MCx | Gam |- all x : S . P  wf
+
+    MCx | Gam, x : S & T |- P  wf
+    ------------------------------------ :: all_twins
+    MCx | Gam |- all x : S & T . P  wf
+
+    
+  defn 
+  MCx | Gam |- P true   :: ::prob_true::'prob_true_'
+    {{ tex [[MCx]] \,\vert\, [[Gam]] \vdash \Jtrue{[[P]]} }}
+    {{ com [[P]] is true in the unification logic }}  by
+
+    MCx | Gam |- ctx
+    -------------------- :: trivial
+    MCx | Gam |- TT true
+
+    MCx | Gam |- FF true    ++    MCx | Gam |- P wf
+    -------------------- :: false_elim
+    MCx | Gam |- P true
+
+    MCx | Gam, x : S |- P  true
+    -------------------------------- :: lam
+    MCx | Gam |- all x : S . P  true
+
+    MCx | Gam |- (S : Type) ~~ (T : Type) true
+    MCx | Gam, x : S & T |- P  true
+    ------------------------------------------ :: lam_twins
+    MCx | Gam |- all x : S & T . P  true
+
+    MCx | Gam |- S =[U]= T : Type
+    MCx | Gam, x : U |- {(x, x) / x^} P  true
+    ----------------------------------------- :: lam_twins_eq
+    MCx | Gam |- all x : S & T . P  true
+
+    MCx | Gam |- all x : S . P  true
+    MCx | Gam |- s : S
+    -------------------------------- :: app
+    MCx | Gam |- {s/x} P  true
+
+% TODO: is the following rule enough?
+    % MCx | Gam |- all x : S & T . P  true
+    % MCx | Gam |- (s : S) ~~ (t : T)  true
+    % ------------------------------------- :: app_twins
+    % MCx | Gam |- {(s,t)/x^} P  true
+
+    MCx | Gam |- all x : S & T . P  true
+    MCx | Gam |- S =[U]= T : Type
+    MCx | Gam |- u : U
+    ------------------------------------ :: app_twins
+    MCx | Gam |- {(u,u)/x^} P  true
+
+
+    MCx :>: ? P
+    MCx | Gam |- ctx
+    ------------------- :: hyp
+    MCx | Gam |- P true
+
+    MCx | Gam |- P true    ++    MCx | Gam |- Q true
+    ------------------------- :: conj
+    MCx | Gam |- P && Q  true
+
+    MCx | Gam |- P && Q  true
+    ------------------------- :: fst
+    MCx | Gam |- P true
+
+    MCx | Gam |- P && Q  true
+    ------------------------- :: snd
+    MCx | Gam |- Q true
+
+    MCx | Gam |- Pi x : A . B ~~ Pi x : S . T  true
+    ------------------------------------------------------------ :: pi_inj
+    MCx | Gam |- A ~~ S && all x : A & S . {x^</x} B ~~ {x^>/x} T  true
+
+    MCx | Gam |- Sigma x : A . B ~~ Sigma x : S . T  true
+    ------------------------------------------------------------ :: sigma_inj
+    MCx | Gam |- A ~~ S && all x : A & S . {x^</x} B ~~ {x^>/x} T  true
+
+    MCx | Gam |- S =[U]= T : Type
+    MCx | Gam |- s =bde t : U
+    ------------------------------------- :: eq
+    MCx | Gam |- (s : S) ~~ (t : T)  true
+
+    MCx | Gam |- ctx
+    ---------------------------------------------- :: set_in_type
+    MCx | Gam |- (Set : Type) ~~ (Set : Type) true
+
+    MCx | Gam |- (t : T) ~~ (s : S)  true
+    ------------------------------------- :: sym
+    MCx | Gam |- (s : S) ~~ (t : T)  true
+
+    MCx | Gam |- (t0 : T0) ~~ (t1 : T1)  true
+    MCx | Gam |- (t1 : T1) ~~ (t2 : T2)  true
+    ----------------------------------------- :: trans
+    MCx | Gam |- (t0 : T0) ~~ (t2 : T2)  true
+
+    Gam :>: x : S & T    ++    MCx | Gam |- ctx
+    ----------------------------------------- :: var
+    MCx | Gam |- (x^< : S) ~~ (x^> : T)  true
+
+
+
+  defn 
+  FAKE MCx | Gam |- P true   :: ::prob_true_cong::'prob_true_cong_'
+    {{ tex [[MCx]] \,\vert\, [[Gam]] \vdash \Jtrue{P} }} by
+
+    MCx | Gam |- (S : Set) ~~ (U : Set)  true
+    MCx | Gam, x : S & U |- ({x^< / x} T : Set) ~~ ({x^> / x} V : Set)  true
+    ------------------------------------------------------------------------ :: cong_pi
+    MCx | Gam |- (Pi x : S . T : Set) ~~ (Pi x : U . V : Set)  true
+
+    MCx | Gam |- (S : Set) ~~ (U : Set)  true
+    MCx | Gam, x : S & U |- ({x^< / x} T : Set) ~~ ({x^> / x} V : Set)  true
+    ------------------------------------------------------------------------ :: cong_sigma
+    MCx | Gam |- (Sigma x : S . T : Set) ~~ (Sigma x : U . V : Set)  true
+
+    MCx | Gam, x : S & U |- (`s x^<` : {x^< / x} T) ~~ (`t x^>` : {x^> / x} V)  true
+    -------------------------------------------------------------------------------- :: lam
+    MCx | Gam |- (s : Pi x : S . T) ~~ (t : Pi x : U . V)  true
+
+    MCx | Gam |- (`s !` : S) ~~ (`t !` : U)  true
+    MCx | Gam |- (`s -` : {`s !`/x} T) ~~ (`t -` : {`t !` / x} V)  true
+    ------------------------------------------------------------------- :: pair
+    MCx | Gam |- (s : Sigma x : S . T) ~~ (t : Sigma x : U . V)  true
+
+    MCx | Gam |- (_NEU_ : Pi x : S . T) ~~ (_NEU'_ : Pi x : U . V)  true
+    MCx | Gam |- (s : S) ~~ (t : U)  true
+    -------------------------------------------------------------------- :: app
+    MCx | Gam |- (_NEU s_ : {s/x} T) ~~ (_NEU' t_ : {t/x} V)  true
+
+    MCx | Gam |- (_NEU_ : Sigma x : S . T) ~~ (_NEU'_ : Sigma x : U . V)  true
+    -------------------------------------------------------------------------- :: fst
+    MCx | Gam |- (_NEU !_ : S) ~~ (_NEU' !_ : U)  true
+
+    MCx | Gam |- (_NEU_ : Sigma x : S . T) ~~ (_NEU'_ : Sigma x : U . V)  true
+    ------------------------------------------------------------------------------- :: snd
+    MCx | Gam |- (_NEU -_ : {_NEU !_ / x} T) ~~ (_NEU' -_ : {_NEU' !_ / x} V)  true
+
+    MCx | Gam, x : Bool |- (T : Type) ~~ (T' : Type)  true
+    MCx | Gam |- (_NEU_ : Bool) ~~ (_NEU'_ : Bool)  true       \\\\
+    MCx | Gam |- (t0 : {tt/x} T) ~~ (t0' : {tt/x} T')  true
+    MCx | Gam |- (t1 : {ff/x} T) ~~ (t1' : {ff/x} T')  true
+    ------------------------------------------------------------------------------------------- :: if
+    MCx | Gam |- (_if[x.T] NEU t0 t1_ : {s/x} T) ~~ (_if[x.T'] NEU' t0' t1'_ : {s'/x} T')  true
+
+
+  defn
+  MCx | Gam |- P holds  :: ::prob_holds::'prob_holds_'
+    {{ tex [[MCx]] \,\vert\, [[Gam]] \vdash \Jholds{[[P]]} }}
+    {{ com [[P]] is solved in [[MCx]] and [[Gam]] }} by
+
+    MCx | Gam |- ctx
+    --------------------- :: trivial
+    MCx | Gam |- TT holds
+
+    MCx | Gam, x : S |- P  holds
+    ------------------------------------ :: all
+    MCx | Gam |- all x : S . P  holds
+
+    MCx | Gam |- S =[U]= T : Type
+    MCx | Gam, x : U |- {(x, x) / x^} P  holds
+    ------------------------------------------ :: all_twins_eq
+    MCx | Gam |- all x : S & T . P  holds
+
+    % > MCx | Gam |- S /=bde T : Type
+    % MCx | Gam, x : S & T |- P  holds
+    % ------------------------------------- :: all_twins_neq
+    % MCx | Gam |- all x : S & T . P  holds
+
+    MCx | Gam |- S =[U]= T : Type
+    MCx | Gam |- s =bde t : U
+    ------------------------------------- :: eq
+    MCx | Gam |- (s : S) ~~ (t : T) holds
+
+    MCx | Gam |- ctx
+    ----------------------------------------------- :: set_in_type
+    MCx | Gam |- (Set : Type) ~~ (Set : Type) holds
+
+    MCx | Gam |- P holds    ++    MCx | Gam |- Q holds
+    -------------------------------------------------- :: conj
+    MCx | Gam |- P && Q  holds
+
+
+
+  defn
+  MCx | Gam |- subs : Tel    :: ::subs::'subs_'
+    {{ com [[subs]] is a substitution from [[Tel]] to [[Gam]] }} by
+
+    MCx | Gam |- ctx
+    ---------------------- :: nil
+    MCx | Gam |- nil : nil
+
+    MCx | Gam |- subs : Tel
+    MCx | Gam |- t : subs T
+    ----------------------------------------- :: cons
+    MCx | Gam |- (subs, t / x) : Tel, x : T
+
+    MCx | Gam |- subs : Tel
+    MCx | Gam |- (s : subs S) ~~ (t : subs T)  true
+    --------------------------------------------------- :: twin
+    MCx | Gam |- (subs, (s, t) / x^) : Tel, x : S & T
+
+
+
+  defn
+  s _||_ t  :: ::indep::'indep_'
+    {{ tex [[s]] \independent [[t]] }}
+    {{ com [[s]] and [[t]] are rigidly incompatible }} by
+
+    --------------------------------- :: pi_sigma
+    Pi x : S . T _||_ Sigma y : U . V
+
+    --------------------- :: pi_can
+    Pi x : S . T _||_ can
+
+    ------------------------ :: sigma_can
+    Sigma x : S . T _||_ can
+
+    can /= can'
+    ------------- :: can_can
+    can _||_ can'
+
+    ----------------------- :: neu_pi
+    E[tw] _||_ Pi y : S . T
+
+    -------------------------- :: neu_sigma
+    E[tw] _||_ Sigma y : S . T
+
+    -------------- :: neu_can
+    E[tw] _||_ can
+
+    tw /~ tw' 
+    ------------------- :: var_var
+    [][tw] _||_ [][tw']
+
+    --------------------- :: var_app
+    [][tw]  _||_ E[tw'] s
+
+    -------------------- :: var_fst
+    [][tw] _||_ E[tw'] !
+
+    -------------------- :: var_snd
+    [][tw] _||_ E[tw'] -
+
+    ------------------------------- :: var_if
+    [][tw]  _||_ if[y.T] E[tw'] s t
+
+    --------------------- :: app_fst
+    E[tw] s _||_ E[tw'] !
+
+    --------------------- :: app_snd
+    E[tw] s _||_ E[tw'] -
+
+    ------------------------------- :: app_if
+    E[tw] s _||_ if[y.T] E[tw'] s t
+
+    --------------------- :: fst_snd
+    E[tw] ! _||_ E[tw'] -
+
+    ------------------------------- :: fst_if
+    E[tw] ! _||_ if[y.T] E[tw'] s t
+
+    ------------------------------- :: snd_if
+    E[tw] - _||_ if[y.T] E[tw'] s t
+
+    E0[tw] _||_ E0'[tw']
+    ----------------------------- :: deep
+    E1[E0][tw] _||_ E1'[E0'][tw']
+
+    s _||_ t
+    -------- :: sym
+    t _||_ s
+
+
+defns
+Unification :: '' ::=
+
+  defn
+  theta : MCx [= MCx'   :: ::inc::'inc_'
+    {{ com [[theta]] is a metasubstitution from [[MCx]] to [[MCx']] }} by
+
+    MCx' |- mctx
+    ---------------- :: nil
+    nil : nil [= MCx'
+
+    theta : MCx [= MCx'    
+    MCx' | nil |- t =bde theta s : theta T
+    -------------------------------------------------- :: def
+    (theta, t/alpha) : MCx, alpha := s : T [= MCx'
+
+    theta : MCx [= MCx'
+    MCx' | nil |- t : theta T
+    ----------------------------------------- :: hole
+    (theta, t/alpha) : MCx, alpha : T [= MCx'
+
+    theta : MCx [= MCx'
+    MCx' | nil |- theta P  true
+    --------------------------- :: prob
+    theta : MCx, ? P [= MCx'
+
+
+  defn
+  theta == theta' : MCx [= MCx'   :: ::msubsequiv::'msubs_equiv_'
+    {{ com [[theta]] and [[theta']] are equivalent metasubstitutions from [[MCx]] to [[MCx']] }} by
+
+    MCx' |- mctx
+    ------------------------ :: nil
+    nil == nil : nil [= MCx'
+
+    theta == theta' : MCx [= MCx'    
+    MCx' | nil |- t =bde t' : theta T    ++    MCx' | nil |- t' =bde theta s : theta T
+    -------------------------------------------------- :: def
+    (theta, t/alpha) == (theta', t'/alpha) : MCx, alpha := s : T [= MCx'
+
+    theta == theta' : MCx [= MCx'
+    MCx' | nil |- t =bde t' : theta T
+    ----------------------------------------- :: hole
+    (theta, t/alpha) == (theta', t'/alpha) : MCx, alpha : T [= MCx'
+
+    theta == theta' : MCx [= MCx'
+    MCx' | nil |- theta P  true
+    --------------------------- :: prob
+    theta == theta' : MCx, ? P [= MCx'
+
+
+  defn
+  prune Vars Tel tvec |-> Tel'  :: ::prune::'prune_'
+    {{ com pruning arguments [[tvec]] in [[Tel]] to [[Vars]] gives telescope [[Tel']] }}  by
+
+    -------------------------- :: nil
+    prune Vars nil nil |-> nil
+
+    prune Vars Tel </ ti // i /> |-> Tel'
+    y :<: Vars
+    FV(S) c= vars(Tel')
+    ---------------------------------------------------------- :: keep
+    prune Vars (Tel, x : S) (</ ti // i />, y) |-> Tel', x : S
+
+    prune Vars Tel </ ti // i /> |-> Tel'
+    FVrig(s) c/= Vars
+    --------------------------------------------------- :: drop
+    prune Vars (Tel, x : S) (</ ti // i />, s) |-> Tel'
+
+    %% TODO: is this justified?
+    % prune Vars Tel </ ti // i /> |-> Tel'
+    % FVrig(S) c/= vars(Tel')
+    % --------------------------------------------------- :: drop_dodgy
+    % prune Vars (Tel, x : S) (</ ti // i />, s) |-> Tel'
+
+
+  defn
+  pruneTm Vars t |-> beta Tel   :: ::prunetm::'prune_tm_'
+    {{ tex \defined{pruneTm}\, [[Vars]]\, [[t]] \,\mapsto\, ([[beta]], [[Tel]]) }}
+    {{ com pruning [[t]] to [[Vars]] requires [[beta]] to have telescope [[Tel]] }} by
+
+    MCx :>: beta : Pi Tel . T    ++    prune Vars Tel </ ti // i /> |-> Tel'
+    fv(T) c= vars(Tel')    ++    Tel /= Tel'
+    ------------------------------------------------- :: prune
+    pruneTm Vars (_beta </ ti // i />_) |-> beta Tel'
+
+    pruneTm Vars S |-> beta Tel
+    ---------------------------------------- :: pi_dom
+    pruneTm Vars (Pi x : S . T) |-> beta Tel
+
+    pruneTm (Vars \/ {x}) T |-> beta Tel
+    ---------------------------------------- :: pi_cod
+    pruneTm Vars (Pi x : S . T) |-> beta Tel
+
+    pruneTm Vars S |-> beta Tel
+    ---------------------------------------- :: sig_dom
+    pruneTm Vars (Sigma x : S . T) |-> beta Tel
+
+    pruneTm (Vars \/ {x}) T |-> beta Tel
+    ---------------------------------------- :: sig_cod
+    pruneTm Vars (Sigma x : S . T) |-> beta Tel
+
+    pruneTm Vars s |-> beta Tel
+    -------------------------------- :: head
+    pruneTm Vars (s, t) |-> beta Tel
+
+    pruneTm Vars t |-> beta Tel
+    -------------------------------- :: tail
+    pruneTm Vars (s, t) |-> beta Tel
+
+    pruneTm (Vars \/ {x}) t |-> beta Tel
+    ------------------------------------ :: lam
+    pruneTm Vars (\ x . t) |-> beta Tel
+
+    pruneTm Vars s |-> beta Tel
+    ---------------------------------------- :: arg
+    pruneTm Vars ((E'[E s])[x]) |-> beta Tel
+
+    pruneTm (Vars \/ {y}) T |-> beta Tel
+    -------------------------------------------------- :: if_type
+    pruneTm Vars ((E'[if[y.T] E s t])[x]) |-> beta Tel
+
+    pruneTm Vars s |-> beta Tel
+    -------------------------------------------------- :: if_true
+    pruneTm Vars ((E'[if[y.T] E s t])[x]) |-> beta Tel
+
+    pruneTm Vars t |-> beta Tel
+    -------------------------------------------------- :: if_false
+    pruneTm Vars ((E'[if[y.T] E s t])[x]) |-> beta Tel
+
+  defn
+  MCx |- good  :: ::mcx_good::'mcx_good_' by
+
+    ----------- :: nil
+    nil |- good
+
+    MCx |- good
+    MCx | nil |- (good P) true
+    -------------------------- :: prob
+    MCx, ? P |- good
+
+    MCx |- good
+    ---------------------- :: hole
+    MCx, alpha : T |- good
+
+    MCx |- good
+    --------------------------- :: def
+    MCx, alpha := t : T |- good
+
+
+  defn
+  MCx | Gam |- P good  :: ::prob_good::'prob_good_' by
+
+    MCx | Gam |- (S : Type) ~~ (T : Type) true
+    ------------------------------------------ :: eq
+    MCx | Gam |- (s : S) ~~ (t : T) good
+
+    MCx | Gam, x : S |- P good
+    ------------------------------- :: all
+    MCx | Gam |- all x : S . P good
+
+    MCx | Gam |- (S : Type) ~~ (T : Type) true
+    MCx | Gam, x : S & T |- P good
+    ------------------------------------------ :: all_twins
+    MCx | Gam |- all x : S & T . P good
+
+    MCx | Gam |- P good
+    MCx, ? all Gam . P | Gam |- Q good
+    ---------------------------------- :: conj
+    MCx | Gam |- P && Q good
+
+
+  defn
+  t pat  :: ::pat::'pat_'
+    {{ tex [[t]] \;\millerkw{pat} }}by
+
+    ------- :: head
+    _h_ pat
+
+    ------- :: can
+    can pat
+
+    S pat
+    T pat
+    ---------------- :: pi
+    Pi x : S . T pat
+
+    S pat
+    T pat
+    ------------------- :: sigma
+    Sigma x : S . T pat
+
+    t pat
+    ----------- :: lam
+    \ x . t pat
+
+    s pat
+    t pat
+    ----------- :: pair
+    (s , t) pat
+
+    _E[alpha]_ pat
+    x :/<: FV(E)
+    ---------------- :: flex_app
+    _E[alpha] x_ pat
+
+% This is needed to make pat respect the definitional equality:
+%    E[alpha] pat
+%    t =bde x
+%    x :/<: FV(E)
+%    -------------- :: flex_app
+%    E[alpha] t pat
+
+    _E[x]_ pat
+    t pat
+    ------------ :: rigid_app
+    _E[x] t_ pat    
+   
+    _NEU_ pat
+    ----------- :: fst
+    _NEU !_ pat
+
+    _NEU_ pat
+    ----------- :: snd
+    _NEU -_ pat
+
+% TODO: what is the right condition on T?
+    FMV(T) = empty
+    _E[x]_ pat
+    s pat
+    t pat
+    ---------------------- :: rigid_if
+    _if[y.T] E[x] s t_ pat
+
+
+  defn
+  E prj   :: ::prj::'prj_' by
+
+    ------ :: hole
+    [] prj
+
+    E prj
+    ------- :: fst
+    E ! prj
+
+    E prj
+    ------- :: snd
+    E - prj
+
+
+  defn
+  P pat  :: ::prob_pat::'prob_pat_' by
+
+%    S pat
+%    T pat
+    s pat
+    t pat
+    ---------------------- :: eq
+    (s : S) ~~ (t : T) pat
+
+%    S pat
+    P pat
+    ------------------ :: all
+    all x : S . P  pat
+
+%    S pat
+%    T pat
+    P pat
+    ---------------------- :: all_twins
+    all x : S & T . P  pat
+
+    P pat
+    Q pat
+    ----------- :: conj
+    P && Q  pat
+
+
+  defn
+  MCx pat  :: ::mcx_pat::'mcx_pat_' by
+
+    ------- :: nil
+    nil pat
+
+    MCx pat
+    T pat
+    ------------------- :: hole
+    MCx, alpha : T  pat
+
+    MCx pat
+    t pat
+    T pat
+    ----------------------- :: def
+    MCx, alpha := t : T pat
+
+    MCx pat
+    P pat
+    ------------- :: prob
+    MCx, ? P  pat
+
+
+funs
+  Funs ::= 
+
+fun
+  fv ( s ) :: Vars :: fv
+  {{ tex \fv([[s]]) }}
+by
+  fv(_E[alpha]_)        === FV(E)
+  fv(_E[x]_)            === { x } \/ FV(E)
+
+fun
+  fv^rig ( s ) :: Vars :: fvrig
+  {{ tex \fvrig([[s]]) }}
+by
+  fv^rig(_E[alpha]_)        === empty
+  fv^rig(_E[x]_)            === { x } \/ FVrig(E)
+
+fun
+  fv^srig ( s ) :: Vars :: fvsrig
+  {{ tex \fvsrig([[s]]) }}
+by
+  fv^srig(_E[alpha]_)        === empty
+  fv^srig(_E[x]_)            === { x }
+
+fun
+  fmv ( s ) :: Vars :: fmv
+  {{ tex \fmv([[s]]) }}
+by
+  fmv(_E[alpha]_)        === { alpha } \/ FMV(E)
+  fmv(_E[x]_)            === FMV(E)
+
+  % fmv(\ x . t)           === fmv(t)
+  % fmv(can)               === empty
+  % fmv(Pi x : S . T)      === fmv(S) /\ fmv(T)
+  % fmv(Sigma x : S . T)   === fmv(S) /\ fmv(T)
+  % fmv((s, t))            === fmv(s) \/ fmv(t)
+
+fun
+  fmv^rig ( s ) :: Vars :: fmvrig
+  {{ tex \fmvrig([[s]]) }}
+by
+  fmv^rig(_E[alpha]_)        === { alpha }
+  fmv^rig(_E[x]_)            === FMVrig(E)
+
+  % fmv^rig(\ x . t)           === fmv^rig(t)
+  % fmv^rig(can)               === empty
+  % fmv^rig(Pi x : S . T)      === fmv^rig(S) /\ fmv^rig(T)
+  % fmv^rig(Sigma x : S . T)   === fmv^rig(S) /\ fmv^rig(T)
+  % fmv^rig((s, t))            === fmv^rig(s) \/ fmv^rig(t)
+
+fun
+  fmv^srig ( s ) :: Vars :: fmvsrig
+  {{ tex \fmvsrig([[s]]) }}
+by
+  fmv^srig(_E[alpha]_)        === { alpha }
+  fmv^srig(_E[x]_)            === empty
+
+  % fmv^srig(\ x . t)           === fmv^srig(t)
+  % fmv^srig(can)               === empty
+  % fmv^srig(Pi x : S . T)      === fmv^srig(S) /\ fmv^srig(T)
+  % fmv^srig(Sigma x : S . T)   === fmv^srig(S) /\ fmv^srig(T)
+  % fmv^srig((s, t))            === fmv^srig(s) \/ fmv^srig(t)
+
+
+% fun
+%   rigid ( s ) :: t :: rigid
+% by
+%   rigid(x)                 === x
+%   rigid(x^<)               === x
+%   rigid(x^>)               === x
+%   rigid(E[tw] t)           === `rigid(E[tw]) spot`
+%   rigid(E[tw] !)           === `rigid(E[tw]) !`
+%   rigid(E[tw] -)           === `rigid(E[tw]) -`
+%   rigid(if[x.T] E[tw] s t) === `if[x.spot] rigid(E[tw]) spot spot`
+%   rigid(can)               === can
+%   rigid(Pi x : S . T)      === Pi x : spot . spot
+%   rigid(Sigma x : S . T)   === Sigma x : spot . spot
+
+
+fun
+  good P :: Q :: probgood
+by
+  good (Set ~~ Set)          === Set ~~ Set
+  good ((s : S) ~~ (t : T))  === (S : Type) ~~ (T : Type)
+  good (all x : S . P)       === all x : S . (good P)
+  good (all x : S & T . P)   === (S : Type) ~~ (T : Type)  &&  all x : S & T . (good P)
+  good (P && Q)              === good P && good Q
+
+fun
+  spiny tw E tw' E'  :: P :: spiny
+  {{ tex [[tw]] \cdot [[E]] \bowtie [[tw']] \cdot [[E']] }}
+by
+  spiny x [] x []     === TT
+  spiny x^< [] x^> [] === TT
+  spiny x^> [] x^< [] === TT
+  spiny tw (E s) tw' (E' t) === spiny tw E tw' E' && s ~~ t
+  spiny tw (E !) tw' (E' !) === spiny tw E tw' E'
+  spiny tw (E -) tw' (E' -) === spiny tw E tw' E'
+  spiny tw (if[y.T] E s t) tw' (if[y.T'] E' s' t') === spiny tw E tw' E' && (all y : Bool . T ~~ T') && s ~~ s' && t ~~ t'
+
+fun 
+  prune Vars Tel tvec  :: Gam :: prune
+by
+  prune Vars Tel tvec === Gam
+
+fun
+  intersect Tel varvec varvec' :: Gam :: intersect
+by
+  intersect Tel varvec varvec' === Gam
+
+fun
+  <| MCx |> :: theta :: MCxToMSubs
+  {{ tex \langle [[MCx]] \rangle }}
+by
+  <|nil|>                 === nil
+  <|MCx, alpha : T|>      === <|MCx|>, alpha/alpha
+  <|MCx, alpha := t : T|> === <|MCx|>, t/alpha
+  <|MCx, ? P|>            === <|MCx|>
+
+fun
+  theta' comp theta :: msubs :: compmsubs
+by
+  theta' comp nil               === nil
+  theta' comp (theta, t/alpha)  === (theta' comp theta), theta' t / alpha

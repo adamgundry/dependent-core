@@ -1,0 +1,526 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+\section{Correctness of abelian group unification}
+
+\lemUnitsGroupUnifySound*
+\label{apx:units:group-unify-sound}
+
+\begin{proof}
+Proceed by induction on derivations.  For soundness, it
+is easy to verify that $ \theta  :  \Theta_{{\mathrm{0}}}  \unitssym{,}  \varUpsilon  \sqsubseteq  \Theta_{{\mathrm{1}}} $ and
+$\Theta_{{\mathrm{1}}}  \vdash  \theta \, \nu  \equiv   1   \!:\!  \UN$.  Now consider generality for
+each rule in Figure~\longref{fig:units:group-unify}.  In each case,
+suppose $ \theta  :  \Theta_{{\mathrm{0}}}  \unitssym{,}  \varUpsilon  \sqsubseteq  \Theta' $ is such that
+$\Theta'  \vdash  \nu  \equiv   1   \!:\!  \UN$, and exhibit a cofactor
+$ \zeta  :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $.
+
+For \UnityTrivial, the result is obvious.
+
+For \UnitySkipSemi, if $\varUpsilon$ is empty then the result is
+straightforward. Otherwise, $\varUpsilon$ contains a single unknown
+variable $\beta  \!:\! \, \UN$; let $\nu  \equiv   { \beta }^{ \unitsmv{k} }   \unitssym{*}  \nu'$. Moreover, suppose
+$ \theta  :   \Theta_{{\mathrm{0}}}  \fatsemi  \beta  \!:\! \, \UN   \sqsubseteq   \Theta'  \fatsemi  \Xi  $ is such that
+$ \Theta'  \fatsemi  \Xi   \vdash  \theta \, \unitssym{(}   { \beta }^{ \unitsmv{k} }   \unitssym{*}  \nu'  \unitssym{)}  \equiv   1 $.  Rearranging gives
+$ \Theta'  \fatsemi  \Xi   \vdash   { \unitssym{(}  \theta \, \beta  \unitssym{)} }^{ \unitsmv{k} }   \equiv   { \unitssym{(}  \theta \, \nu'  \unitssym{)} }^{ \unitssym{-}  1 } $ but
+$\theta \, \nu'$ is defined over $\Theta'$ so $\theta \, \beta$ must
+be defined over $\Theta'$. Thus
+$ \theta  :  \Theta_{{\mathrm{0}}}  \unitssym{,}  \beta  \!:\! \, \UN  \sqsubseteq  \Theta' $ and the result follows by the
+inductive hypothesis.
+
+For \UnitySkipMTY, \UnitySkipTM and \UnitySubs, it is straightforward
+to check that the inductive hypothesis gives the required cofactor.
+
+For \UnityDefine, suppose $ \theta  :  \Theta_{{\mathrm{0}}}  \unitssym{,}  \alpha  \!:\! \, \UN  \unitssym{,}  \varUpsilon  \sqsubseteq  \Theta' $
+is such that $\Theta'  \vdash  \theta \, \unitssym{(}   {  { \alpha }^{ \unitsmv{k} }   \unitssym{*}  \nu }^{ \unitsmv{k} }   \unitssym{)}  \equiv   1 $.  Then
+$\Theta'  \vdash   { \unitssym{(}  \theta \, \unitssym{(}  \alpha  \unitssym{*}  \nu  \unitssym{)}  \unitssym{)} }^{ \unitsmv{k} }   \equiv   1 $ and hence
+$\Theta'  \vdash  \theta \, \unitssym{(}  \alpha  \unitssym{*}  \nu  \unitssym{)}  \equiv   1 $ for 
+the \remph{free} \abelian\ group. Thus
+$\Theta'  \vdash  \theta \, \alpha  \equiv  \theta \, \unitssym{(}   { \nu }^{ \unitssym{-}  1 }   \unitssym{)}$ and so
+$\theta  \equiv   \theta  \cdot  \unitssym{[}   { \nu }^{ \unitssym{-}  1 }   \unitssym{/}  \alpha  \unitssym{]}   \!:\!  \Theta_{{\mathrm{0}}}  \unitssym{,}  \varUpsilon  \sqsubseteq  \Theta'$.
+
+For \UnityReduce, apply the isomorphism lemma
+(Lemma~\longpref{lem:milner:isomorphism}).  The inductive hypothesis
+gives that $\Theta_{{\mathrm{0}}}  \unitssym{,}  \varUpsilon  \unitssym{,}  \beta  \!:\! \, \UN  \sqsubseteq  \Theta_{{\mathrm{1}}}$ is a minimal solution of
+$ { \beta }^{ \unitsmv{k} }   \unitssym{*}   \remPowers{ \unitsmv{k} }{ \nu }   \equiv   1 $.  Moreover
+$ \unitssym{[}   { \alpha  \unitssym{*}   \quotPowers{ \unitsmv{k} }{ \nu }  }^{ \unitssym{-}  1 }   \unitssym{/}  \beta  \unitssym{]}  :  \Theta_{{\mathrm{0}}}  \unitssym{,}  \varUpsilon  \unitssym{,}  \beta  \!:\! \, \UN  \sqsubseteq  \Theta_{{\mathrm{0}}}  \unitssym{,}  \alpha  \!:\! \, \UN  \unitssym{,}  \varUpsilon $
+is an isomorphism with inverse
+$ \unitssym{[}  \beta  \unitssym{*}   \quotPowers{ \unitsmv{k} }{ \nu }   \unitssym{/}  \alpha  \unitssym{]}  :  \Theta_{{\mathrm{0}}}  \unitssym{,}  \alpha  \!:\! \, \UN  \unitssym{,}  \varUpsilon  \sqsubseteq  \Theta_{{\mathrm{0}}}  \unitssym{,}  \varUpsilon  \unitssym{,}  \beta  \!:\! \, \UN $,
+so the isomorphism lemma gives that
+$\Theta_{{\mathrm{0}}}  \unitssym{,}  \alpha  \!:\! \, \UN  \unitssym{,}  \varUpsilon  \sqsubseteq  \Theta_{{\mathrm{1}}}  \unitssym{,}   \alpha  \defn  \beta  \unitssym{*}   \quotPowers{ \unitsmv{k} }{ \nu }   :  \UN $
+is a minimal solution of $ { \alpha }^{ \unitsmv{k} }   \unitssym{*}  \nu  \equiv   1 $.
+
+For \UnityCollect, appeal directly to the inductive hypothesis.
+\end{proof}
+
+
+
+\lemUnitsGroupUnifyComplete*
+\label{apx:units:group-unify-complete}
+
+\begin{proof}
+First, establish termination of the rules when viewed as an algorithm,
+where hypotheses correspond to recursive calls.  Termination is by the
+lexicographic order on the total length of the context (including
+$\varUpsilon$), the maximum power of a variable in the expression being
+unified, and the length of the first part of the context (excluding
+$\varUpsilon$).  Only the \UnityReduce\ and \UnityCollect\ rules do not
+decrease the total length on recursive calls; moreover,
+\UnityReduce\ decreases the maximum power of a variable and
+\UnityCollect\ decreases the length of the first part of the
+context. Note that the final result may be longer than the original
+context, due to \UnityReduce.
+
+The algorithm terminates, so proceeding by induction on the call graph
+allows reasoning about completeness.  By inspection of the rules,
+observe that only two possible cases are not covered: either
+$\nu$ is a constant that is not equal to $ 1 $, or $\nu$
+contains exactly one variable $\alpha$, and the power of
+$\alpha$ does not divide the powers of the constants.  In either
+case, there are no possible solutions of the unification problem
+$\nu  \equiv   1   \!:\!  \UN$.
+
+Finally, note that each rule preserves solutions: that is, if the
+initial problem (conclusion of the rule) has a solution then the
+rewritten problem (hypothesis of the rule) must also have a
+solution. Hence failure of the algorithm indicates that the original
+problem had no solutions.
+\end{proof}
+
+
+\lemUnitsTypeUnifySound*
+\label{apx:units:type-unify-sound}
+
+\begin{proof}
+Proceed by induction on the structure of derivations, as in
+Lemma~\longref{lem:milner:unify-sound}.  The majority of the cases are
+similar to the previous proof, but the \UnifyUnit\ rule is new, the
+\UnifyInst\ rule has been modified.  The \InstSkipSemi\ rule requires
+a more subtle generality proof, in order to verify that instantiation
+moves only genuine dependencies.  The input conditions ensure that
+units always occur in the form $ \mathbb{F}\langle \alpha \rangle $, so it is obvious that
+$\alpha$ is a dependency.
+
+For the \UnifyUnit\ rule, the result follows from the soundness and
+generality of abelian group unification
+(Lemma~\ref{lem:units:group-unify-sound}).
+
+For the \UnifyInst\ rule, use the Optimist's lemma
+(Lemma~\longpref{lem:milner:optimist}), which states that the minimal
+solution to a conjunction of problems is found by
+\scare{optimistically} solving the first problem in the original
+context, then solving the second problem in the resulting
+context. This rule fits the pattern as solutions to
+$\alpha  \equiv  \tau  \unitssym{\{} \, \unitscomp{\nu_{\unitsmv{i}}}{\unitsmv{i}} \, \unitssym{\}}  \!:\!  \unitssym{*}$ are the same as solutions to
+$\unitssym{(}  \alpha  \equiv  \tau  \unitssym{\{} \, \unitscomp{\beta_{\unitsmv{i}}}{\unitsmv{i}} \, \unitssym{\}}  \!:\!  \unitssym{*}  \unitssym{)}  ~\wedge~ \, \unitscomp{\beta_{\unitsmv{i}}  \equiv  \nu_{\unitsmv{i}}  \!:\!  \UN}{\unitsmv{i}}$
+up to the equational theory.
+
+Recall the \InstSkipSemi\ rule
+\displayrule{\unitsdruleinstXXskipXXsemi{},}
+and suppose $ \theta  :   \Theta_{{\mathrm{0}}}  \fatsemi  \Xi   \sqsubseteq   \Theta'  \fatsemi  \Xi'  $ is such that
+$ \Theta'  \fatsemi  \Xi'   \vdash  \theta \, \alpha  \equiv  \theta \, \tau  \!:\!  \unitssym{*}$.   Now
+$\alpha  \!:\!  \unitssym{*}  \in  \Theta_{{\mathrm{0}}}$ by the conditions for the algorithmic
+judgment, so $\theta \, \alpha$ is a $\Theta'$-type and
+$\theta \, \tau$ is equal to it.  In the previous proof, I argued that
+$\theta \, \tau$ could not depend on $\Xi'$, but this does not hold
+for the equational theory of abelian groups, because equivalent
+expressions can have different sets of free variables.  However,
+if $\beta  \!:\!  \UN  \in  \Xi$ then $ \mathbb{F}\langle \beta \rangle $ is a subterm of $\tau$,
+so $ \mathbb{F}\langle \theta \, \beta \rangle $ is a subterm of $\theta \, \tau$ and hence 
+there is some of $\Theta'$-unit $\nu$ with
+$\theta \, \beta  \equiv  \nu$. 
+Similarly, if $\gamma  \!:\!  \unitssym{*}  \in  \Xi$ then $\gamma \, \in \,  \fmv   \unitssym{(}  \tau  \unitssym{)}$ so
+$\theta \, \gamma$ is defined over $\Theta'$.  Hence
+there is some $ \theta'  :   \Theta_{{\mathrm{0}}}  \fatsemi  \Xi   \sqsubseteq   \Theta'  \fatsemi  \,  $ with
+$\theta \, \equiv \, \theta'$, so $ \theta'  :  \Theta_{{\mathrm{0}}}  \unitssym{,}  \Xi  \sqsubseteq  \Theta' $ and
+by induction there exists $ \zeta  :  \Theta_{{\mathrm{1}}}  \sqsubseteq  \Theta' $ as required.
+\end{proof}
+
+
+\lemUnitsTypeUnifyComplete*
+\label{apx:units:type-unify-complete}
+
+\begin{proof}
+First establish that the system terminates, if viewed as an algorithm
+with inputs $\Theta_{{\mathrm{0}}}$ (and $\Xi$), $\upsilon$ (or $\alpha$)
+and $\tau$, giving outputs $\Theta_{{\mathrm{1}}}$ and $\theta$. The
+\scare{unify} judgments terminate because each recursive call removes
+a type metavariable from the context, decomposes the types or removes
+a unit metavariable. The \scare{instantiate} judgments either shorten
+the whole context or the part of the context before the bar. Note that
+the \UnifyInst\ rule may add unit metavariables, but a type
+variable will be removed from the context by instantiation. Only the
+\UnifyDecompose\ rule makes more than one recursive call to type
+unification, and it decomposes types so it does not matter that the
+intermediate context may have more unit metavariables.
+
+Now proceed by structural induction on the call graph, observing that
+each rule in turn preserves solutions, and that all (potentially
+solvable) cases are covered. The only cases not covered are
+rigid-rigid mismatches (e.g. unifying $\upsilon  \rightarrow  \tau$ with
+$ \mathbb{F}\langle \nu \rangle $) and the flex-rigid problem $\alpha  \equiv  \tau$ in
+context $\Theta_{{\mathrm{0}}}  \unitssym{,}  \alpha  \!:\!  \unitssym{*}  \unitssym{,}  \Xi$ where
+$\alpha \, \in \,  \fmv   \unitssym{(}  \tau  \unitssym{)}$. The latter has no solutions because the
+occurs check fails (if $\alpha$ is in $\Xi$ then the conditions
+of the lemma ensure $\tau$ depends on it), as in
+Lemma~\ref{lem:milner:unify-complete}. The algorithm may also fail in
+\abelian\ group unification, for which completeness is by
+Lemma~\ref{lem:units:group-unify-complete}.
+\end{proof}

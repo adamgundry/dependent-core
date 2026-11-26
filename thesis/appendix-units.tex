@@ -1,0 +1,1243 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+\chapter{Reference implementation of units of measure}
+\label{apx:units}
+
+This appendix extends the implementation of unification in
+Appendix~\ref{apx:milner} to support the units of measure of
+Chapter~\ref{chap:units}.  Section~\ref{sec:units:apx:group}
+introduces the data types representing units of measure in normal
+form, using the \hackage{signed-multiset} library of
+\citet{holdermans:signed-multiset}.  Section~\ref{sec:units:apx:type}
+extends the representation of types and contexts from
+Section~\ref{sec:milner:apx:type} to support the syntax of units.  The
+implementation of unification for units of measure is given in
+Section~\ref{sec:units:apx:groupunify}, and this is used to implement
+type unification in Section~\ref{sec:units:apx:unify}.  There is no
+change to the implementation of type inference from
+Section~\ref{sec:milner:apx:infer}, other than using the new
+unification algorithm.
+
+\section{Representation of units of measure}
+\label{sec:units:apx:group}
+
+I begin by introducting the semantic representation of units of
+measure, along with operations on them, as described in
+Section~\longref{sec:units:group-unification}.  A unit of measure is
+represented as a \ensuremath{\mathsf{Unit}} value with signed multisets of metavariables
+and constants.  For simplicity, the type of base units is fixed.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Unit}\mathrel{=}\mathsf{Unit}\;(\mathsf{SignedMultiset}\;(\mathsf{Name}\;\mathsf{Type}))\;(\mathsf{SignedMultiset}\;\mathsf{BaseUnit}){}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{BaseUnit}{}\<[18]%
+\>[18]{}\mathrel{=}\mathsf{METRE}\mid \mathsf{SEC}\mid \mathsf{KG}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+The \ensuremath{\Varid{mkUnit}} function creates a unit from lists of powers of
+metavariables and base units.  As a special case, \ensuremath{\Varid{metaUnit}} creates a
+unit from a single metavariable.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{mkUnit}\mathbin{::}[\mskip1.5mu (\mathsf{Name}\;\mathsf{Type},\mathsf{Int})\mskip1.5mu]\to [\mskip1.5mu (\mathsf{BaseUnit},\mathsf{Int})\mskip1.5mu]\to \mathsf{Unit}{}\<[E]%
+\\
+\>[3]{}\Varid{mkUnit}\;\variable{vs}\;\variable{bs}\mathrel{=}\mathsf{Unit}\;(\Varid{fromList}\;\variable{vs})\;(\Varid{fromList}\;\variable{bs}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{metaUnit}\mathbin{::}\mathsf{Name}\;\mathsf{Type}\to \mathsf{Unit}{}\<[E]%
+\\
+\>[3]{}\Varid{metaUnit}\;\variable{a}\mathrel{=}\Varid{mkUnit}\;[\mskip1.5mu (\variable{a},\mathrm{1})\mskip1.5mu]\;[\mskip1.5mu \mskip1.5mu]{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+Utility functions determine if a unit is the identity or constant, the
+number of variables it contains, and the power of a metavariable in
+it.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{isIdentity}\mathbin{::}\mathsf{Unit}\to \mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{isIdentity}\;(\mathsf{Unit}\;\variable{vs}\;\variable{bs}){}\<[28]%
+\>[28]{}\mathrel{=}\Varid{null}\;\variable{vs}\mathrel{\wedge}\Varid{null}\;\variable{bs}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{isConstant}\mathbin{::}\mathsf{Unit}\to \mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{isConstant}\;(\mathsf{Unit}\;\variable{vs}\;\variable{bs}){}\<[28]%
+\>[28]{}\mathrel{=}\Varid{null}\;\variable{vs}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{numVariables}\mathbin{::}\mathsf{Unit}\to \mathsf{Int}{}\<[E]%
+\\
+\>[3]{}\Varid{numVariables}\;(\mathsf{Unit}\;\variable{vs}\;\anonymous )\mathrel{=}\Varid{size}\;\variable{vs}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{powerIn}\mathbin{::}\mathsf{Name}\;\mathsf{Type}\to \mathsf{Unit}\to \mathsf{Int}{}\<[E]%
+\\
+\>[3]{}\variable{\alpha}\infixIdent{powerIn}\mathsf{Unit}\;\variable{vs}\;\anonymous \mathrel{=}\Varid{multiplicity}\;\variable{\alpha}\;\variable{vs}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The \ensuremath{\Varid{dividesPowers}} function determines if an integer divides all the
+powers of metavariables and base units.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{dividesPowers}\mathbin{::}\mathsf{Int}\to \mathsf{Unit}\to \mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\variable{n}\infixIdent{dividesPowers}(\mathsf{Unit}\;\variable{vs}\;\variable{bs})\mathrel{=}\Varid{dividesAll}\;\variable{vs}\mathrel{\wedge}\Varid{dividesAll}\;\variable{bs}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{dividesAll}\mathbin{::}\mathsf{SignedMultiset}\;\variable{a}\to \mathsf{Bool}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{dividesAll}\mathrel{=}\Varid{all}\;((\mathrm{0}\equiv )\,.\, (\mathbin{\Varid{`mod`}}\variable{n})\,.\, \ident{snd})\,.\, \Varid{toList}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The \ensuremath{\Varid{notMax}} function determines if the power of a variable is
+less than the power of at least one other variable.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{notMax}\mathbin{::}(\mathsf{Name}\;\mathsf{Type},\mathsf{Int})\to \mathsf{Unit}\to \mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{notMax}\;(\variable{\alpha},\variable{n})\;(\mathsf{Unit}\;\variable{vs}\;\anonymous )\mathrel{=}\ident{any}\;\Varid{bigger}\;(\Varid{toList}\;\variable{vs}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} \;\Varid{bigger}\;(\variable{\beta},\variable{m})\mathrel{=}\variable{\alpha}\not\equiv \variable{\beta}\mathrel{\wedge}\Varid{abs}\;\variable{n}\leq \Varid{abs}\;\variable{m}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The \ensuremath{(\varoast)}, \ensuremath{(\varoslash)} and \ensuremath{(\varowedge)} operators respectively multiply and
+divide units, and raise a unit to a constant power.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}(\varoast)\mathbin{::}\mathsf{Unit}\to \mathsf{Unit}\to \mathsf{Unit}{}\<[E]%
+\\
+\>[3]{}\mathsf{Unit}\;\variable{vs}\;\variable{bs}\varoast\mathsf{Unit}\;\variable{vs}'\;\variable{bs}'\mathrel{=}\mathsf{Unit}\;(\Varid{additiveUnion}\;\variable{vs}\;\variable{vs}')\;(\Varid{additiveUnion}\;\variable{bs}\;\variable{bs}'){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}(\varoslash)\mathbin{::}\mathsf{Unit}\to \mathsf{Unit}\to \mathsf{Unit}{}\<[E]%
+\\
+\>[3]{}\variable{d}\varoslash\variable{e}\mathrel{=}\variable{d}\varoast\Varid{invert}\;\variable{e}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}(\varowedge)\mathbin{::}\mathsf{Unit}\to \mathsf{Int}\to \mathsf{Unit}{}\<[E]%
+\\
+\>[3]{}\mathsf{Unit}\;\variable{vs}\;\variable{bs}\varowedge\variable{k}\mathrel{=}\mathsf{Unit}\;(\Varid{multiply}\;\variable{k}\;\variable{vs})\;(\Varid{multiply}\;\variable{k}\;\variable{bs}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{invert}\mathbin{::}\mathsf{Unit}\to \mathsf{Unit}{}\<[E]%
+\\
+\>[3]{}\Varid{invert}\;(\mathsf{Unit}\;\variable{vs}\;\variable{bs})\mathrel{=}\mathsf{Unit}\;(\Varid{shadow}\;\variable{vs})\;(\Varid{shadow}\;\variable{bs}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The \ensuremath{\Varid{pivot}} function removes the given metavariable from the unit,
+inverts it and takes the quotient of its powers by the power of the
+removed variable.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{39}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{pivot}\mathbin{::}\mathsf{Name}\;\mathsf{Type}\to \mathsf{Unit}\to \mathsf{Unit}{}\<[E]%
+\\
+\>[3]{}\Varid{pivot}\;\variable{\alpha}\;\variable{e}\mathrel{=}\Varid{invert}\mathbin{\$}\Varid{quotient}\mathbin{\$}\variable{e}\varoslash(\Varid{metaUnit}\;\variable{\alpha}\varowedge\variable{n}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\variable{n}\mathrel{=}\variable{\alpha}\infixIdent{powerIn}\variable{e}{}\<[E]%
+\\[\blanklineskip]%
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{quotient}\;(\mathsf{Unit}\;\variable{vs}\;\variable{bs})\mathrel{=}\Varid{mkUnit}\;{}\<[39]%
+\>[39]{}(\Varid{map}\;(\Varid{second}\;(\infixIdent{quot}\variable{n}))\;(\Varid{toList}\;\variable{vs}))\;{}\<[E]%
+\\
+\>[39]{}(\Varid{map}\;(\Varid{second}\;(\infixIdent{quot}\variable{n}))\;(\Varid{toList}\;\variable{bs})){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The \ensuremath{\Varid{substUnit}} function substitutes a unit for a metavariable in
+another unit.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{substUnit}\mathbin{::}\mathsf{Name}\;\mathsf{Type}\to \mathsf{Unit}\to \mathsf{Unit}\to \mathsf{Unit}{}\<[E]%
+\\
+\>[3]{}\Varid{substUnit}\;\variable{\alpha}\;\variable{d}\;\variable{e}\mathrel{=}((\variable{d}\varoslash\Varid{metaUnit}\;\variable{\alpha})\varowedge(\variable{\alpha}\infixIdent{powerIn}\variable{e}))\varoast\variable{e}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+\section{Representation of types}
+\label{sec:units:apx:type}
+
+Now I extend the representation of types and contexts from
+Section~\ref{sec:milner:apx:type} to include units of measure, as
+described in Subsection~\longref{subsec:units:framework}.
+The datatype of types retains metavariables, variables and functions,
+and gains syntax for units (types of kind \ensuremath{\UN }): the identity,
+multiplication, constant expontentiation and base units.  The \ensuremath{\mathsf{Float}}
+constructor is an example of a type parameterised by a unit.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{37}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{58}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Kind}{}\<[14]%
+\>[14]{}\mathrel{=}\star\mid \UN {}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{Type}{}\<[14]%
+\>[14]{}\mathrel{=}{}\<[17]%
+\>[17]{}\mathsf{M}\;(\mathsf{Name}\;\mathsf{Type})\mid \mathsf{V}\;(\mathsf{Name}\;\mathsf{Type})\mid \mathsf{Type}\arr\mathsf{Type}{}\<[E]%
+\\
+\>[14]{}\mid {}\<[17]%
+\>[17]{}\mathsf{Float}\;\mathsf{Type}\mid \mathsf{One}\mid {}\<[37]%
+\>[37]{}\mathsf{Type}:\!*\, \mathsf{Type}\mid {}\<[58]%
+\>[58]{}\mathsf{Type}:\!\wedge\, \mathsf{Int}\mid \mathsf{Base}\;\mathsf{BaseUnit}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+The set of free metavariables is computed in the obvious way.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{29}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\fmv \mathbin{::}\mathsf{Type}\to \mathsf{Set}\;(\mathsf{Name}\;\mathsf{Type}){}\<[E]%
+\\
+\>[3]{}\fmv \;(\mathsf{M}\;\variable{\alpha}){}\<[29]%
+\>[29]{}\mathrel{=}\{\variable{\alpha}\}{}\<[E]%
+\\
+\>[3]{}\fmv \;(\mathsf{V}\;\variable{a}){}\<[29]%
+\>[29]{}\mathrel{=}\emptyset{}\<[E]%
+\\
+\>[3]{}\fmv \;(\variable{\tau}\arr\variable{\upsilon}){}\<[29]%
+\>[29]{}\mathrel{=}\fmv \;\variable{\tau}\cup\fmv \;\variable{\upsilon}{}\<[E]%
+\\
+\>[3]{}\fmv \;(\mathsf{Float}\;\variable{\nu}){}\<[29]%
+\>[29]{}\mathrel{=}\fmv \;\variable{\nu}{}\<[E]%
+\\
+\>[3]{}\fmv \;\mathsf{One}{}\<[29]%
+\>[29]{}\mathrel{=}\emptyset{}\<[E]%
+\\
+\>[3]{}\fmv \;(\variable{\nu}:\!*\, \variable{\nu}'){}\<[29]%
+\>[29]{}\mathrel{=}\fmv \;\variable{\nu}\cup\fmv \;\variable{\nu}'{}\<[E]%
+\\
+\>[3]{}\fmv \;(\variable{\nu}:\!\wedge\, \anonymous ){}\<[29]%
+\>[29]{}\mathrel{=}\fmv \;\variable{\nu}{}\<[E]%
+\\
+\>[3]{}\fmv \;(\mathsf{Base}\;\anonymous ){}\<[29]%
+\>[29]{}\mathrel{=}\emptyset{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+It is easy to convert a semantic \ensuremath{\mathsf{Unit}} to a syntactic expression
+\ensuremath{\mathsf{Type}}, while the other direction may fail if the type is not
+well-kinded.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{28E}{@{}l@{}}%
+\column{32}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{37}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{unitToType}\mathbin{::}\mathsf{Unit}\to \mathsf{Type}{}\<[E]%
+\\
+\>[3]{}\Varid{unitToType}\;(\mathsf{Unit}\;\variable{xs}\;\variable{ys}){}\<[28]%
+\>[28]{}\mathrel{=}{}\<[28E]%
+\>[37]{}\Varid{foldr}\;(\backslash\, \variable{\alpha}\;\variable{k}\;\variable{\tau}\to (\mathsf{M}\;\variable{\alpha}:\!\wedge\, \variable{k}):\!*\, \variable{\tau})\;\mathsf{One}\;\variable{xs}{}\<[E]%
+\\
+\>[28]{}:\!*\, {}\<[28E]%
+\>[37]{}\Varid{foldr}\;(\backslash\, \variable{u}\;\variable{k}\;\variable{\tau}\to (\mathsf{Base}\;\variable{u}:\!\wedge\, \variable{k}):\!*\, \variable{\tau})\;\mathsf{One}\;\variable{ys}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{typeToUnit}\mathbin{::}\mathsf{Type}\to \mathsf{Unit}{}\<[E]%
+\\
+\>[3]{}\Varid{typeToUnit}\;(\mathsf{M}\;\variable{\alpha}){}\<[32]%
+\>[32]{}\mathrel{=}\Varid{metaUnit}\;\variable{\alpha}{}\<[E]%
+\\
+\>[3]{}\Varid{typeToUnit}\;\mathsf{One}{}\<[32]%
+\>[32]{}\mathrel{=}\Varid{mkUnit}\;[\mskip1.5mu \mskip1.5mu]\;[\mskip1.5mu \mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\Varid{typeToUnit}\;(\variable{\nu}:\!*\, \variable{\nu}'){}\<[32]%
+\>[32]{}\mathrel{=}\Varid{typeToUnit}\;\variable{\nu}\varoast\Varid{typeToUnit}\;\variable{\nu}'{}\<[E]%
+\\
+\>[3]{}\Varid{typeToUnit}\;(\variable{\nu}:\!\wedge\, \variable{k}){}\<[32]%
+\>[32]{}\mathrel{=}\Varid{typeToUnit}\;\variable{\nu}\varowedge\variable{k}{}\<[E]%
+\\
+\>[3]{}\Varid{typeToUnit}\;(\mathsf{Base}\;\variable{b}){}\<[32]%
+\>[32]{}\mathrel{=}\Varid{mkUnit}\;[\mskip1.5mu \mskip1.5mu]\;[\mskip1.5mu (\variable{b},\mathrm{1})\mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\Varid{typeToUnit}\;\anonymous {}\<[32]%
+\>[32]{}\mathrel{=}\ident{error}\;\text{\tt \char34 typeToUnit:~kind~error\char34}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+Type schemes are defined as in Appendix~\ref{apx:milner}, except that
+each $\forall$ quantifier carries a kind.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{16E}{@{}l@{}}%
+\column{19}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Scheme}{}\<[16]%
+\>[16]{}\mathrel{=}{}\<[16E]%
+\>[19]{}\mathsf{T}\;\mathsf{Type}\mid \mathsf{All}\;\mathsf{Kind}\;(\mathsf{Bind}\;(\mathsf{Name}\;\mathsf{Type})\;\mathsf{Scheme}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+Similarly, contexts are generalised to record the kinds of metavariables:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathsf{Context}{}\<[17]%
+\>[17]{}\mathrel{=}\mathsf{Bwd}\;\mathsf{Entry}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{Suffix}{}\<[17]%
+\>[17]{}\mathrel{=}[\mskip1.5mu (\mathsf{Name}\;\mathsf{Type},\mathsf{Kind},\mathsf{Decl}\;\mathsf{Type})\mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{Entry}{}\<[17]%
+\>[17]{}\mathrel{=}{}\<[20]%
+\>[20]{}\dataCon{E}\;(\mathsf{Name}\;\mathsf{Type})\;\mathsf{Kind}\;(\mathsf{Decl}\;\mathsf{Type}){}\<[E]%
+\\
+\>[17]{}\mid {}\<[20]%
+\>[20]{}\mathsf{Z}\;(\mathsf{Name}\;\mathsf{Tm})\;\mathsf{Scheme}{}\<[E]%
+\\
+\>[17]{}\mid {}\<[20]%
+\>[20]{}\letGoal {}\<[E]%
+\\
+\>[3]{}\mathkw{data}\;\mathsf{Decl}\;\variable{v}{}\<[17]%
+\>[17]{}\mathrel{=}{}\<[20]%
+\>[20]{}\mathsf{HOLE}\mid {}\<[28]%
+\>[28]{}\mathsf{DEFN}\;\variable{v}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+The type \ensuremath{\mathsf{Tm}} of terms is unchanged from Appendix~\ref{apx:milner}.
+Likewise, the \ensuremath{\mathsf{Contextual}} monad and \ensuremath{\Varid{popL}}, \ensuremath{\ident{find}} and \ensuremath{\Varid{inScope}}
+operations use the new definition of \ensuremath{\mathsf{Context}} but are otherwise
+identical.  The \ensuremath{\Varid{freshMeta}} operation is parameterised over the kind
+of the metavariable to create:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{freshMeta}{}\<[15]%
+\>[15]{}\mathbin{::}\mathsf{String}\to \mathsf{Kind}\to \mathsf{Contextual}\;(\mathsf{Name}\;\mathsf{Type}){}\<[E]%
+\\
+\>[3]{}\Varid{freshMeta}\;\variable{a}\;\variable{\kappa}\mathrel{=}\mathkw{do}\;\;{}\<[27]%
+\>[27]{}\variable{\alpha}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\variable{a}){}\<[E]%
+\\
+\>[27]{}\Varid{modify}\;(\mathbin{:<}\dataCon{E}\;\variable{\alpha}\;\variable{\kappa}\;\mathsf{HOLE}){}\<[E]%
+\\
+\>[27]{}\ident{return}\;\variable{\alpha}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\clearpage
+
+The unification algorithm must searching the context for metavariable
+declarations (perhaps of a particular kind), make some changes and
+either choose to \ensuremath{\ident{restore}} the existing declaration or \ensuremath{\ident{replace}} it
+with a new one.  As before, the \ensuremath{\ident{onTop}} function captures this
+pattern, and it is used to implement \ensuremath{\defined{onTop}^\ensuremath{\star}} and \ensuremath{\defined{onTop}^\ensuremath{\UN}} that look
+for a metavariable of the corresponding kind.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{32}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{36}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{49}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Extension}\mathrel{=}\mathsf{Restore}\mid \mathsf{Replace}\;\mathsf{Suffix}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\ident{restore}\mathbin{::}\mathsf{Contextual}\;\mathsf{Extension}{}\<[E]%
+\\
+\>[3]{}\ident{restore}\mathrel{=}\ident{return}\;\mathsf{Restore}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\ident{replace}\mathbin{::}\mathsf{Suffix}\to \mathsf{Contextual}\;\mathsf{Extension}{}\<[E]%
+\\
+\>[3]{}\ident{replace}\mathrel{=}\ident{return}\circ\mathsf{Replace}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\ident{onTop}\mathbin{::}{}\<[13]%
+\>[13]{}(\mathsf{Name}\;\mathsf{Type}\to \mathsf{Kind}\to \mathsf{Decl}\;\mathsf{Type}\to \mathsf{Contextual}\;\mathsf{Extension})\to {}\<[E]%
+\\
+\>[13]{}\hsindent{4}{}\<[17]%
+\>[17]{}\mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\ident{onTop}\;\variable{f}\mathrel{=}\Varid{popL}\bind \backslash\, \variable{e}\to \mathkw{case}\;\variable{e}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{8}{}\<[11]%
+\>[11]{}\dataCon{E}\;\variable{\alpha}\;\variable{\kappa}\;\variable{d}{}\<[28]%
+\>[28]{}\to {}\<[32]%
+\>[32]{}\variable{f}\;\variable{\alpha}\;\variable{\kappa}\;\variable{d}\bind \backslash\, \variable{m}\to \mathkw{case}\;\variable{m}\;\mathkw{of}{}\<[E]%
+\\
+\>[32]{}\hsindent{4}{}\<[36]%
+\>[36]{}\mathsf{Replace}\;\variable{\Xi}{}\<[49]%
+\>[49]{}\to \Varid{modify}\;(<\!>\!< \variable{\Xi}){}\<[E]%
+\\
+\>[32]{}\hsindent{4}{}\<[36]%
+\>[36]{}\mathsf{Restore}{}\<[49]%
+\>[49]{}\to \Varid{modify}\;(\mathbin{:<}\variable{e}){}\<[E]%
+\\
+\>[3]{}\hsindent{8}{}\<[11]%
+\>[11]{}\anonymous {}\<[28]%
+\>[28]{}\to \ident{onTop}\;\variable{f}\sequ \Varid{modify}\;(\mathbin{:<}\variable{e}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{19}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\defined{onTop}^\ensuremath{\star}\mathbin{::}{}\<[15]%
+\>[15]{}(\mathsf{Name}\;\mathsf{Type}\to \mathsf{Decl}\;\mathsf{Type}\to \mathsf{Contextual}\;\mathsf{Extension})\to {}\<[E]%
+\\
+\>[15]{}\hsindent{4}{}\<[19]%
+\>[19]{}\mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\defined{onTop}^\ensuremath{\star}\;\variable{f}\mathrel{=}\ident{onTop}\mathbin{\$}\backslash\, \variable{\alpha}\;\variable{\kappa}\;\variable{d}\to \mathkw{case}\;\variable{\kappa}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{8}{}\<[11]%
+\>[11]{}\star{}\<[17]%
+\>[17]{}\to \variable{f}\;\variable{\alpha}\;\variable{d}{}\<[E]%
+\\
+\>[3]{}\hsindent{8}{}\<[11]%
+\>[11]{}\UN {}\<[17]%
+\>[17]{}\to \defined{onTop}^\ensuremath{\star}\;\variable{f}\sequ \ident{restore}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\defined{onTop}^\ensuremath{\UN}\mathbin{::}{}\<[15]%
+\>[15]{}(\mathsf{Name}\;\mathsf{Type}\to \mathsf{Decl}\;\mathsf{Type}\to \mathsf{Contextual}\;\mathsf{Extension})\to {}\<[E]%
+\\
+\>[15]{}\hsindent{4}{}\<[19]%
+\>[19]{}\mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\defined{onTop}^\ensuremath{\UN}\;\variable{f}\mathrel{=}\ident{onTop}\mathbin{\$}\backslash\, \variable{\alpha}\;\variable{\kappa}\;\variable{d}\to \mathkw{case}\;\variable{\kappa}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{8}{}\<[11]%
+\>[11]{}\UN {}\<[17]%
+\>[17]{}\to \variable{f}\;\variable{\alpha}\;\variable{d}{}\<[E]%
+\\
+\>[3]{}\hsindent{8}{}\<[11]%
+\>[11]{}\star{}\<[17]%
+\>[17]{}\to \defined{onTop}^\ensuremath{\UN}\;\variable{f}\sequ \ident{restore}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+
+\section{Unification of unit expressions}
+\label{sec:units:apx:groupunify}
+
+I now implement the abelian group unification algorithm given in
+Section~\longref{sec:units:group-unification}.  This is based around
+an algorithm for unifying single expressions with the group identity.
+A pair of expressions can then be unified thus:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{unifyUnit}\mathbin{::}\mathsf{Type}\to \mathsf{Type}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{unifyUnit}\;\variable{d}\;\variable{e}\mathrel{=}\Varid{unifyId}\;\mathsf{Nothing}\mathbin{\$}\Varid{typeToUnit}\;\variable{d}\varoslash\Varid{typeToUnit}\;\variable{e}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+To unify a unit expression \ensuremath{\variable{e}} with the identity, first check if it is
+already the identity (and win) or is another constant (and lose).
+Otherwise, search the context for group variables that occur in \ensuremath{\variable{e}}.
+When one is found, either substitute it into the expression (if it has
+a definition) or examine the coefficients to determine how to proceed.
+If its coefficient \ensuremath{\variable{n}} divides all the others, it can be defined to
+solve the equation.  Otherwise, either reduce the coefficients modulo
+\ensuremath{\variable{n}} or just collect the variable and move it back in the context.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{9}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{41}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{48}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{74}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{unifyId}\mathbin{::}\mathsf{Maybe}\;(\mathsf{Name}\;\mathsf{Type})\to \mathsf{Unit}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{unifyId}\;\variable{\Psi}\;\variable{e}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mid \Varid{isIdentity}\;\variable{e}{}\<[21]%
+\>[21]{}\mathrel{=}\ident{return}\;(){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mid \Varid{isConstant}\;\variable{e}{}\<[21]%
+\>[21]{}\mathrel{=}\Varid{throwError}\;\text{\tt \char34 Unit~mismatch!\char34}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mid \ident{otherwise}{}\<[21]%
+\>[21]{}\mathrel{=}\defined{onTop}^\ensuremath{\UN}\mathbin{\$}\backslash\, \variable{\alpha}\;\variable{d}\to {}\<[E]%
+\\
+\>[5]{}\hsindent{4}{}\<[9]%
+\>[9]{}\mathkw{let}\;\variable{n}\mathrel{=}\variable{\alpha}\infixIdent{powerIn}\variable{e}\;\mathkw{in}{}\<[E]%
+\\
+\>[5]{}\hsindent{4}{}\<[9]%
+\>[9]{}\mathkw{case}\;\variable{d}\;\mathkw{of}{}\<[E]%
+\\
+\>[9]{}\hsindent{6}{}\<[15]%
+\>[15]{}\anonymous \mid \variable{n}\equiv \mathrm{0}{}\<[41]%
+\>[41]{}\to \mathkw{do}\;\;{}\<[48]%
+\>[48]{}\Varid{unifyId}\;\variable{\Psi}\;\variable{e}{}\<[E]%
+\\
+\>[48]{}\ident{restore}{}\<[E]%
+\\
+\>[9]{}\hsindent{6}{}\<[15]%
+\>[15]{}\mathsf{DEFN}\;\variable{x}{}\<[41]%
+\>[41]{}\to \mathkw{do}\;\;{}\<[48]%
+\>[48]{}\Varid{modify}\;(\Varid{ins}\;\variable{\Psi}){}\<[E]%
+\\
+\>[48]{}\mathkw{let}\;\variable{e}'\mathrel{=}\Varid{substUnit}\;\variable{\alpha}\;{}\<[74]%
+\>[74]{}(\Varid{typeToUnit}\;\variable{x})\;\variable{e}{}\<[E]%
+\\
+\>[48]{}\Varid{unifyId}\;\mathsf{Nothing}\;\variable{e}'{}\<[E]%
+\\
+\>[48]{}\ident{restore}{}\<[E]%
+\\
+\>[9]{}\hsindent{6}{}\<[15]%
+\>[15]{}\mathsf{HOLE}{}\<[E]%
+\\
+\>[15]{}\hsindent{1}{}\<[16]%
+\>[16]{}\mid \variable{n}\infixIdent{dividesPowers}\variable{e}{}\<[41]%
+\>[41]{}\to \mathkw{do}\;\;{}\<[48]%
+\>[48]{}\Varid{modify}\;(\Varid{ins}\;\variable{\Psi}){}\<[E]%
+\\
+\>[48]{}\mathkw{let}\;\variable{p}\mathrel{=}\Varid{pivot}\;\variable{\alpha}\;\variable{e}{}\<[E]%
+\\
+\>[48]{}\ident{replace}\;[\mskip1.5mu (\variable{\alpha},\UN ,\mathsf{DEFN}\;(\Varid{unitToType}\;\variable{p}))\mskip1.5mu]{}\<[E]%
+\\
+\>[15]{}\hsindent{1}{}\<[16]%
+\>[16]{}\mid (\variable{\alpha},\variable{n})\infixIdent{notMax}\variable{e}{}\<[41]%
+\>[41]{}\to \mathkw{do}\;\;{}\<[48]%
+\>[48]{}\Varid{modify}\;(\Varid{ins}\;\variable{\Psi}){}\<[E]%
+\\
+\>[48]{}\variable{\beta}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 beta\char34}){}\<[E]%
+\\
+\>[48]{}\mathkw{let}\;\variable{p}\mathrel{=}\Varid{pivot}\;\variable{\alpha}\;\variable{e}\varoast\Varid{metaUnit}\;\variable{\beta}{}\<[E]%
+\\
+\>[48]{}\Varid{unifyId}\;(\mathsf{Just}\;\variable{\beta})\mathbin{\$}\Varid{substUnit}\;\variable{\alpha}\;\variable{p}\;\variable{e}{}\<[E]%
+\\
+\>[48]{}\ident{replace}\;[\mskip1.5mu (\variable{\alpha},\UN ,\mathsf{DEFN}\;(\Varid{unitToType}\;\variable{p}))\mskip1.5mu]{}\<[E]%
+\\
+\>[15]{}\hsindent{1}{}\<[16]%
+\>[16]{}\mid \Varid{numVariables}\;\variable{e}\mathbin{>}\mathrm{1}{}\<[41]%
+\>[41]{}\to \mathkw{do}\;\;{}\<[48]%
+\>[48]{}\Varid{unifyId}\;(\mathsf{Just}\;\variable{\alpha})\;\variable{e}{}\<[E]%
+\\
+\>[48]{}\ident{replace}\;[\mskip1.5mu \mskip1.5mu]{}\<[E]%
+\\
+\>[15]{}\hsindent{1}{}\<[16]%
+\>[16]{}\mid \ident{otherwise}{}\<[41]%
+\>[41]{}\to \Varid{throwError}\;\text{\tt \char34 No~way!\char34}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{ins}\mathbin{::}\mathsf{Maybe}\;(\mathsf{Name}\;\mathsf{Type})\to \mathsf{Context}\to \mathsf{Context}{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;\mathsf{Nothing}\;{}\<[21]%
+\>[21]{}\variable{\Theta}\mathrel{=}\variable{\Theta}{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Just}\;\variable{\alpha})\;{}\<[21]%
+\>[21]{}\variable{\Theta}\mathrel{=}\variable{\Theta}\mathbin{:<}\dataCon{E}\;\variable{\alpha}\;\UN \;\mathsf{HOLE}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\section{Unification of types}
+\label{sec:units:apx:unify}
+
+Here I implement the type unification algorithm given in
+Section~\longref{sec:units:type-unification}.  The implementation of
+\ensuremath{\ident{unify}} for types with units of measure is very similar to the version
+in Section~\ref{sec:milner:apx:unify}, except that it calls
+\ensuremath{\Varid{unifyUnit}} to unify the unit annotations of \ensuremath{\mathsf{Float}} types, and uses
+\ensuremath{\Varid{startSolve}} in place of \ensuremath{\ident{solve}} as discussed below.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{31}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{47}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{50}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{55}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{57}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{57E}{@{}l@{}}%
+\column{60}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{60E}{@{}l@{}}%
+\column{64}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{81}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{91}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{unify}\mathbin{::}\mathsf{Type}\to \mathsf{Type}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\ident{unify}\;(\variable{\tau}_{0}\arr\variable{\tau}_{1})\;{}\<[28]%
+\>[28]{}(\variable{\upsilon}_{0}\arr\variable{\upsilon}_{1}){}\<[55]%
+\>[55]{}\mathrel{=}\ident{unify}\;\variable{\tau}_{0}\;\variable{\upsilon}_{0}\sequ \ident{unify}\;\variable{\tau}_{1}\;\variable{\upsilon}_{1}{}\<[E]%
+\\
+\>[3]{}\ident{unify}\;(\mathsf{Float}\;\variable{d})\;{}\<[28]%
+\>[28]{}(\mathsf{Float}\;\variable{e}){}\<[55]%
+\>[55]{}\mathrel{=}\Varid{unifyUnit}\;\variable{d}\;\variable{e}{}\<[E]%
+\\
+\>[3]{}\ident{unify}\;(\mathsf{M}\;\variable{\alpha})\;{}\<[28]%
+\>[28]{}(\mathsf{M}\;\variable{\beta}){}\<[55]%
+\>[55]{}\mathrel{=}\defined{onTop}^\ensuremath{\star}\mathbin{\$}\backslash\, \variable{\gamma}\;\variable{d}\to \mathkw{case}{}\<[E]%
+\\
+\>[3]{}\hsindent{10}{}\<[13]%
+\>[13]{}(\variable{\gamma}\equiv \variable{\alpha},{}\<[31]%
+\>[31]{}\variable{\gamma}\equiv \variable{\beta},{}\<[47]%
+\>[47]{}\variable{d}{}\<[50]%
+\>[50]{})\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{10}{}\<[13]%
+\>[13]{}(\mathsf{True},{}\<[31]%
+\>[31]{}\mathsf{True},{}\<[47]%
+\>[47]{}\anonymous {}\<[57]%
+\>[57]{}){}\<[57E]%
+\>[60]{}\to {}\<[60E]%
+\>[64]{}\ident{restore}{}\<[E]%
+\\
+\>[3]{}\hsindent{10}{}\<[13]%
+\>[13]{}(\mathsf{True},{}\<[31]%
+\>[31]{}\mathsf{False},{}\<[47]%
+\>[47]{}\mathsf{HOLE}{}\<[57]%
+\>[57]{}){}\<[57E]%
+\>[60]{}\to {}\<[60E]%
+\>[64]{}\ident{replace}\;[\mskip1.5mu (\variable{\alpha},\star,\mathsf{DEFN}\;(\mathsf{M}\;\variable{\beta}))\mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\hsindent{10}{}\<[13]%
+\>[13]{}(\mathsf{False},{}\<[31]%
+\>[31]{}\mathsf{True},{}\<[47]%
+\>[47]{}\mathsf{HOLE}{}\<[57]%
+\>[57]{}){}\<[57E]%
+\>[60]{}\to {}\<[60E]%
+\>[64]{}\ident{replace}\;[\mskip1.5mu (\variable{\beta},\star,\mathsf{DEFN}\;(\mathsf{M}\;\variable{\alpha}))\mskip1.5mu]{}\<[E]%
+\\
+\>[3]{}\hsindent{10}{}\<[13]%
+\>[13]{}(\mathsf{True},{}\<[31]%
+\>[31]{}\mathsf{False},{}\<[47]%
+\>[47]{}\mathsf{DEFN}\;\variable{\tau}{}\<[57]%
+\>[57]{}){}\<[57E]%
+\>[60]{}\to {}\<[60E]%
+\>[64]{}\ident{unify}\;(\mathsf{M}\;\variable{\beta})\;{}\<[81]%
+\>[81]{}\variable{\tau}{}\<[91]%
+\>[91]{}\sequ \ident{restore}{}\<[E]%
+\\
+\>[3]{}\hsindent{10}{}\<[13]%
+\>[13]{}(\mathsf{False},{}\<[31]%
+\>[31]{}\mathsf{True},{}\<[47]%
+\>[47]{}\mathsf{DEFN}\;\variable{\tau}{}\<[57]%
+\>[57]{}){}\<[57E]%
+\>[60]{}\to {}\<[60E]%
+\>[64]{}\ident{unify}\;(\mathsf{M}\;\variable{\alpha})\;{}\<[81]%
+\>[81]{}\variable{\tau}{}\<[91]%
+\>[91]{}\sequ \ident{restore}{}\<[E]%
+\\
+\>[3]{}\hsindent{10}{}\<[13]%
+\>[13]{}(\mathsf{False},{}\<[31]%
+\>[31]{}\mathsf{False},{}\<[47]%
+\>[47]{}\anonymous {}\<[57]%
+\>[57]{}){}\<[57E]%
+\>[60]{}\to {}\<[60E]%
+\>[64]{}\ident{unify}\;(\mathsf{M}\;\variable{\alpha})\;{}\<[81]%
+\>[81]{}(\mathsf{M}\;\variable{\beta}){}\<[91]%
+\>[91]{}\sequ \ident{restore}{}\<[E]%
+\\
+\>[3]{}\ident{unify}\;(\mathsf{M}\;\variable{\alpha})\;{}\<[26]%
+\>[26]{}\variable{\tau}{}\<[60]%
+\>[60]{}\mathrel{=}{}\<[60E]%
+\>[64]{}\Varid{startSolve}\;\variable{\alpha}\;\variable{\tau}{}\<[E]%
+\\
+\>[3]{}\ident{unify}\;\variable{\tau}\;{}\<[26]%
+\>[26]{}(\mathsf{M}\;\variable{\alpha}){}\<[60]%
+\>[60]{}\mathrel{=}{}\<[60E]%
+\>[64]{}\Varid{startSolve}\;\variable{\alpha}\;\variable{\tau}{}\<[E]%
+\\
+\>[3]{}\ident{unify}\;\anonymous \;{}\<[26]%
+\>[26]{}\anonymous {}\<[60]%
+\>[60]{}\mathrel{=}{}\<[60E]%
+\>[64]{}\Varid{throwError}\;\text{\tt \char34 Rigid-rigid~mismatch\char34}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+When starting to solve a flex-rigid constraint, one has to be careful
+not to accidentally lose polymorphism, as explained in
+Subsection~\longref{subsec:units:recover-generality}.  The syntactic
+occurs check performed by \ensuremath{\ident{solve}} is not quite right, because the
+richer equational theory of abelian groups may exhibit apparent
+dependency when there is in fact none.  Thus \ensuremath{\Varid{startSolve}} replaces
+units in the rigid type with fresh variables, solves the flex-rigid
+constraint first, then unifies the units.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{30}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{startSolve}\mathbin{::}\mathsf{Name}\;\mathsf{Type}\to \mathsf{Type}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{startSolve}\;\variable{\alpha}\;\variable{\tau}\mathrel{=}\mathkw{do}\;\;{}\<[30]%
+\>[30]{}(\variable{\rho},\variable{xs})\leftarrow \Varid{rigidHull}\;\variable{\tau}{}\<[E]%
+\\
+\>[30]{}\ident{solve}\;\variable{\alpha}\;(\Varid{constraintsToSuffix}\;\variable{xs})\;\variable{\rho}{}\<[E]%
+\\
+\>[30]{}\Varid{solveConstraints}\;\variable{xs}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\Varid{rigidHull}} operation computes the \scare{hull} of a type of kind
+\ensuremath{\star}, replacing unit subexpressions with fresh variables.  Along
+with the hull, it returns the constraints between the fresh variables
+and the units they replaced.
+
+\clearpage
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{34}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{40}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{52}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{56}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{56E}{@{}l@{}}%
+\column{59}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{rigidHull}\mathbin{::}\mathsf{Type}\to \mathsf{Contextual}\;(\mathsf{Type},[\mskip1.5mu (\mathsf{Name}\;\mathsf{Type},\mathsf{Type})\mskip1.5mu]){}\<[E]%
+\\
+\>[3]{}\Varid{rigidHull}\;(\mathsf{M}\;\variable{a}){}\<[34]%
+\>[34]{}\mathrel{=}\ident{return}\;(\mathsf{M}\;\variable{a},[\mskip1.5mu \mskip1.5mu]){}\<[E]%
+\\
+\>[3]{}\Varid{rigidHull}\;(\mathsf{V}\;\variable{a}){}\<[34]%
+\>[34]{}\mathrel{=}\ident{return}\;(\mathsf{V}\;\variable{a},[\mskip1.5mu \mskip1.5mu]){}\<[E]%
+\\
+\>[3]{}\Varid{rigidHull}\;(\variable{\tau}\arr\variable{\upsilon}){}\<[34]%
+\>[34]{}\mathrel{=}\mathkw{do}\;\;{}\<[40]%
+\>[40]{}(\variable{\tau}',{}\<[52]%
+\>[52]{}\variable{xs}{}\<[56]%
+\>[56]{}){}\<[56E]%
+\>[59]{}\leftarrow \Varid{rigidHull}\;\variable{\tau}{}\<[E]%
+\\
+\>[40]{}(\variable{\upsilon}',{}\<[52]%
+\>[52]{}\variable{ys}{}\<[56]%
+\>[56]{}){}\<[56E]%
+\>[59]{}\leftarrow \Varid{rigidHull}\;\variable{\upsilon}{}\<[E]%
+\\
+\>[40]{}\ident{return}\;(\variable{\tau}'\arr\variable{\upsilon}',\variable{xs}\varodot\variable{ys}){}\<[E]%
+\\
+\>[3]{}\Varid{rigidHull}\;(\mathsf{Float}\;\variable{d}){}\<[34]%
+\>[34]{}\mathrel{=}\mathkw{do}\;\;{}\<[40]%
+\>[40]{}\variable{\beta}\leftarrow \ident{fresh}\;(\Varid{s2n}\;\text{\tt \char34 beta\char34}){}\<[E]%
+\\
+\>[40]{}\ident{return}\;(\mathsf{Float}\;(\mathsf{M}\;\variable{\beta}),[\mskip1.5mu (\variable{\beta},\variable{d})\mskip1.5mu]){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+A list of constraints can be turned into the appropriate context
+suffix by discarding the types and adding unit declarations for the
+metavariables:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{constraintsToSuffix}\mathbin{::}[\mskip1.5mu (\mathsf{Name}\;\mathsf{Type},\mathsf{Type})\mskip1.5mu]\to \mathsf{Suffix}{}\<[E]%
+\\
+\>[3]{}\Varid{constraintsToSuffix}\mathrel{=}\Varid{map}\;(\backslash\, (\variable{\alpha},\anonymous )\to (\variable{\alpha},\UN ,\mathsf{HOLE})){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Or they can be solved by repeatedly invoking \ensuremath{\Varid{unifyUnit}}:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{solveConstraints}\mathbin{::}[\mskip1.5mu (\mathsf{Name}\;\mathsf{Type},\mathsf{Type})\mskip1.5mu]\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\Varid{solveConstraints}\mathrel{=}\Varid{mapM\char95 }\;(\Varid{uncurry}\mathbin{\$}\Varid{unifyUnit}\circ\mathsf{M}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The implementation of \ensuremath{\ident{solve}} is almost identical to the version in
+Appendix~\ref{apx:milner}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{33}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{64}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{78}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{81}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{81E}{@{}l@{}}%
+\column{85}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{solve}\mathbin{::}\mathsf{Name}\;\mathsf{Type}\to \mathsf{Suffix}\to \mathsf{Type}\to \mathsf{Contextual}\;(){}\<[E]%
+\\
+\>[3]{}\ident{solve}\;\variable{\alpha}\;\variable{\Xi}\;\variable{\tau}\mathrel{=}\defined{onTop}^\ensuremath{\star}\mathbin{\$}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\backslash\, \variable{\gamma}\;\variable{d}\to \mathkw{case}{}\<[E]%
+\\
+\>[5]{}\hsindent{10}{}\<[15]%
+\>[15]{}(\variable{\gamma}\equiv \variable{\alpha},{}\<[33]%
+\>[33]{}\variable{\gamma}\in \fmv \;\variable{\tau},{}\<[64]%
+\>[64]{}\variable{d}{}\<[78]%
+\>[78]{})\;\mathkw{of}{}\<[E]%
+\\
+\>[5]{}\hsindent{10}{}\<[15]%
+\>[15]{}(\anonymous ,{}\<[33]%
+\>[33]{}\anonymous ,{}\<[64]%
+\>[64]{}\mathsf{DEFN}\;\variable{\upsilon}{}\<[78]%
+\>[78]{}){}\<[81]%
+\>[81]{}\to {}\<[81E]%
+\>[85]{}\Varid{modify}\;(<\!>\!< \variable{\Xi}){}\<[E]%
+\\
+\>[81]{}\sequ {}\<[81E]%
+\>[85]{}\ident{unify}\;(\Varid{subst}\;\variable{\gamma}\;\variable{\upsilon}\;(\mathsf{M}\;\variable{\alpha}))\;(\Varid{subst}\;\variable{\gamma}\;\variable{\upsilon}\;\variable{\tau}){}\<[E]%
+\\
+\>[81]{}\sequ {}\<[81E]%
+\>[85]{}\ident{restore}{}\<[E]%
+\\
+\>[5]{}\hsindent{10}{}\<[15]%
+\>[15]{}(\mathsf{True},{}\<[33]%
+\>[33]{}\mathsf{True},{}\<[64]%
+\>[64]{}\mathsf{HOLE}{}\<[78]%
+\>[78]{}){}\<[81]%
+\>[81]{}\to {}\<[81E]%
+\>[85]{}\Varid{throwError}\;\text{\tt \char34 Occurrence~detected!\char34}{}\<[E]%
+\\
+\>[5]{}\hsindent{10}{}\<[15]%
+\>[15]{}(\mathsf{True},{}\<[33]%
+\>[33]{}\mathsf{False},{}\<[64]%
+\>[64]{}\mathsf{HOLE}{}\<[78]%
+\>[78]{}){}\<[81]%
+\>[81]{}\to {}\<[81E]%
+\>[85]{}\ident{replace}\mathbin{\$}\variable{\Xi}\varodot[\mskip1.5mu (\variable{\alpha},\star,\mathsf{DEFN}\;\variable{\tau})\mskip1.5mu]{}\<[E]%
+\\
+\>[5]{}\hsindent{10}{}\<[15]%
+\>[15]{}(\mathsf{False},{}\<[33]%
+\>[33]{}\mathsf{True},{}\<[64]%
+\>[64]{}\mathsf{HOLE}{}\<[78]%
+\>[78]{}){}\<[81]%
+\>[81]{}\to {}\<[81E]%
+\>[85]{}\ident{solve}\;\variable{\alpha}\;((\variable{\gamma},\star,\mathsf{HOLE})\mathbin{:}\variable{\Xi})\;\variable{\tau}{}\<[E]%
+\\
+\>[81]{}\sequ {}\<[81E]%
+\>[85]{}\ident{replace}\;[\mskip1.5mu \mskip1.5mu]{}\<[E]%
+\\
+\>[5]{}\hsindent{10}{}\<[15]%
+\>[15]{}(\mathsf{False},{}\<[33]%
+\>[33]{}\mathsf{False},{}\<[64]%
+\>[64]{}\mathsf{HOLE}{}\<[78]%
+\>[78]{}){}\<[81]%
+\>[81]{}\to {}\<[81E]%
+\>[85]{}\ident{solve}\;\variable{\alpha}\;\variable{\Xi}\;\variable{\tau}{}\<[E]%
+\\
+\>[81]{}\sequ {}\<[81E]%
+\>[85]{}\ident{restore}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks

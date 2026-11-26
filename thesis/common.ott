@@ -1,0 +1,252 @@
+metavar alpha {{ tex \alpha }}, beta {{ tex \beta }}, mvar {{ tex \gamma }}, zeta {{ tex \zeta }} ::= {{ com type metavariable }}
+metavar k, l, int ::= {{ com integer }} {{ lex numeral }}
+indexvar i, j, n ::= {{ com index }}
+
+
+grammar
+terminals                       :: 'terminals_' ::=
+  | \                           ::  :: lambda     {{ tex \lambda }}
+  | /\                          ::  :: bigLambda  {{ tex \Lambda }}
+  | |>                          ::  :: cast       {{ tex \triangleright }}
+  | ->                          ::  :: arr        {{ tex \rightarrow }}
+  | -->                         ::  :: arrr       {{ tex \rightarrow }}
+  | --->                        ::  :: longarr    {{ tex \,\longrightarrow\, }}
+  | ---*>                       ::  :: longarrstar {{ tex \,\longrightarrow^*\, }}
+  | |->                         ::  :: mapsto     {{ tex \mapsto }}
+  | =>                          ::  :: dblarr     {{ tex \Rightarrow }}
+  | ->>                         ::  :: transto    {{ tex \transto }}
+  | -*>>                        ::  :: transtostar {{ tex \transto^* }}
+  | |-                          ::  :: turnstile  {{ tex \vdash }}
+  | |=                          ::  :: models     {{ tex \models }}
+  | -|                          ::  :: dashv      {{ tex \dashv }}
+  | ~                           ::  :: twiddle    {{ tex \sim }}
+  | ~~                          ::  :: approx     {{ tex \approx }}
+  | ~~v                         ::  :: approxdown {{ tex \approx^\downarrow }}
+  | ~<                          ::  :: lesssim    {{ tex \lesssim }}
+  | ~~<                         ::  :: lessapprox {{ tex \lessapprox }}
+  | [=                          ::  :: sqsubseteq {{ tex \sqsubseteq }}
+  | :^                          ::  :: typeinfer  {{ tex :\uparrow }}
+  | :v                          ::  :: typecheck  {{ tex :\downarrow }}
+  | <<                          ::  :: prec       {{ tex \prec }}
+  | >>                          ::  :: succ       {{ tex \succ }}
+  | ==                          ::  :: equiv      {{ tex \equiv }}
+  | /=                          ::  :: neq        {{ tex \neq }}
+  | <=                          ::  :: lessEq     {{ tex \le }}
+  | >=                          ::  :: greaterEq  {{ tex \ge }}
+  | ~>                          ::  :: reduce     {{ tex \leadsto }}
+  | all                         ::  :: all        {{ tex \forall }}
+  | :>:                         ::  :: ni         {{ tex \ni }}
+  | :<:                         ::  :: in         {{ tex \in }}
+  | :/<:                        ::  :: notin      {{ tex \notin }}
+  | :>/:                        ::  :: notni      {{ tex \not\ni }}
+  | __                          ::  :: hole       {{ tex [\cdot] }}
+  | id                          ::  :: id         {{ tex \iota }}
+  | gen                         ::  :: gen        {{ tex \Uparrow }}
+  | spec                        ::  :: spec       {{ tex \Downarrow }}
+  | :                           ::  :: copula     {{ tex \!:\! }}
+  | &                           ::  :: and        {{ tex ~\wedge~ }}
+  | prod                        ::  :: prod       {{ tex \prod }}
+  | |                           ::  :: vert       {{ tex \,\vert\, }}
+  | \/                          ::  :: or         {{ tex \vee }}
+  | nil                         ::  :: nil        {{ tex \cdot }}
+  | c=                          ::  :: subset     {{ tex \subset }}
+  | c/=                         ::  :: notsubset  {{ tex \not\subset }}
+  | =                           ::  :: eq         {{ tex \!=\! }}
+  | _                           ::  :: underscore {{ tex \,\_\, }}
+  | FAKE                        ::  :: FAKE       {{ tex \! }}
+  | @                           ::  :: at         {{ tex \at }}
+  | &&                          ::  :: conj       {{ tex \wedge }}
+  | fresh                       ::  :: fresh      {{ tex \,\text{fresh} }}
+
+formula                         :: 'formula_' ::=          
+  | judgement                   ::  :: judgement
+  | formula1 .. formulan        ::  :: dots
+  | formula \\\\                ::  :: lbh {{ tex [[formula]] \ottlinebreakhack }}
+
+  | formula ++ formula'         ::  :: multiform  {{ tex [[formula]] \and [[formula']] }}
+  | name # MCx                  ::  :: fresh_name_MCx
+  | var # Gam                   ::  :: fresh_var_Gam
+  | kappa eq kappa'             ::  :: eq_kappa
+  | t term_eq t'                ::  :: eq_t
+  | tau eq tau'                 ::  :: eq_tau
+  | theta eq theta'             ::  :: eq_theta
+  | subs eq subs'               ::  :: eq_subs
+  | MCx eq MCx'                 ::  :: eq_MCx
+  | Gam eq Gam'                 ::  :: eq_Gam
+  | Vars eq Vars'               ::  :: eq_Vars
+  | MCx :>: ent                 ::  :: MCx_contains_ent
+  | MCx :>/: ent                ::  :: MCx_not_contains_ent
+  | Gam :>: bnd                 ::  :: Gam_contains_bnd
+  | bnd :<: Gam                 ::  :: bnd_in_Gam
+  | ent :<: MCx                 ::  :: ent_in_MCx
+  | name setop Vars             ::  :: setop
+  | Vars c= Vars'               ::  :: subset
+  | Vars c/= Vars'              ::  :: notsubset
+  | sub_subs :<: subs           ::  :: subs_in
+  | sub_theta :<: theta         ::  :: theta_in
+  | tau rigid                   ::  :: rigid   {{ tex [[tau]]~\text{non-variable} }}
+  | beta fresh                  ::  :: fresh
+  | </ betai // i /> fresh      ::  :: fresh_vec
+
+
+eq                              :: 'eq_' ::=
+  | =                           ::  :: eq
+  | /=                          ::  :: not_eq
+  | ==                          ::  :: equiv
+
+setop                           :: 'setop_' ::=
+  | :<:                         ::  :: elem
+  | :/<:                        ::  :: notElem
+
+
+term_eq                         :: 'term_eq_' ::=
+  | eq                          ::  :: eq
+
+meta {{ tex \mathrm{meta} }}    ::'meta_' ::= 
+  | alpha                       ::  :: MTyVar
+
+var {{ tex \mathrm{var} }} :: 'var_' ::=
+
+varvec {{ tex \overline{x_i}^i }} :: 'varvec_' ::=
+  | nil                         ::  :: nil
+  | </ varveci // , // i />     :: M:: Vars
+  | var                         :: M:: var
+  | ( varvec )                  :: S:: paren
+
+name                            :: 'name_' ::= 
+  | var                         ::  :: Var
+  | meta                        ::  :: Meta
+
+free                            :: 'free_' ::=
+  | FMV                         ::  :: FMV    {{ tex \fmv }}
+  | FMVrig                      ::  :: FMVrig {{ tex \fmvrig }}
+  | FMVsrig                     ::  :: FVsrig {{ tex \fmvsrig }}
+  | FV                          ::  :: FV     {{ tex \fv }}
+  | FVrig                       ::  :: FVrig  {{ tex \fvrig }}
+  | vars                        ::  :: vars   {{ tex \vars }}
+
+Vars {{ tex \mathcal{V} }}      :: 'Vars_' ::= {{ com variable set }}
+  | free ( </ objecti // , // i /> ) ::  :: free
+  | ( Vars )                    :: S:: parens
+  | Vars \ Vars'                ::  :: setminus     {{ tex [[Vars]] \setminus [[Vars']] }}
+  | Vars /\ Vars'               ::  :: intersection {{ tex [[Vars]] \cap [[Vars']] }}
+  | Vars \/ Vars'               ::  :: union        {{ tex [[Vars]] \cup [[Vars']] }}
+  | empty                       ::  :: empty        {{ tex \emptyset }}
+  | { </ alphai // , // i /> }  ::  :: metas
+  | { </ xi // , // i /> }      ::  :: vars
+
+
+object                          :: 'object_' ::=
+  | MCx                         ::  :: MCx
+  | Gam                         ::  :: Gam
+  | theta                       ::  :: theta
+  | subs                        ::  :: subs
+  | k                           ::  :: k
+
+
+
+% We need to arrange things like this so the context subrules work
+
+tybnd {{ tex \mathrm{tybnd} }}  :: 'tybnd_'  ::= {{ com type variable declaration }}
+
+bnd {{ tex \mathrm{bnd} }}      :: 'bnd_'    ::= {{ com variable declaration }}
+
+tymbnd {{ tex \mathrm{tymbnd} }} :: 'tymbnd_' ::= {{ com type metavariable declaration }}
+
+mbnd {{ tex \mathrm{mbnd} }}    :: 'mbnd_'   ::= {{ com metavariable declaration }}
+
+ent {{ tex \mathrm{ent} }}      :: 'ent_'    ::= {{ com metacontext entry }}
+
+
+MCx {{ tex \Theta }} :: 'MCx_'  ::= {{ com metacontext }}
+  | nil                         ::  :: Nil  {{ com empty }}
+  | </ MCxj // , // j />        :: S:: append
+  | ent                         :: S:: ent
+  | ( MCx )                     :: S:: paren    
+  | subs MCx                    :: M:: subst  
+  | theta @ MCx                 :: M:: msubst   {{ tex [[theta]] [[MCx]] }}
+
+Gam {{ tex \Gamma }}, Tel {{ tex \Delta }}  :: 'Gam_' ::= {{ com context (telescope) }}
+  | nil                         ::  :: Nil  {{ com empty }}
+  | </ Gamj // , // j />        :: S:: append
+  | bnd                         :: S:: bnd
+  | ( Gam )                     :: S:: paren
+  | subs Gam                    :: M:: subst  
+  | theta @ Gam                 :: M:: msubst   {{ tex [[theta]] [[Gam]] }}
+
+XI {{ tex \Xi }}                :: 'XI_' ::= {{ com list of metavariable declarations }}
+  | nil                         ::  :: Nil  {{ com empty }}
+  | </ XIj // , // j />         :: S:: append
+  | mbnd                        :: S:: mbnd
+  | ( XI )                      :: S:: paren
+  | subs XI                     :: M:: subst  
+  | theta @ XI                  :: M:: msubst   {{ tex [[theta]] [[XI]] }}
+
+MCxGam {{ tex \Gamma }}, MCxSchGam {{ tex \SchGam }} :: 'MCxGam_' ::=
+  | MCx                         ::  :: MCx
+  | Gam                         ::  :: Gam
+  | SchGam                      ::  :: SchGam
+
+
+ren {{ tex \rho }}               :: 'ren_' ::= {{ com variable substitution }}
+  | [ </ sub_renj // , // j /> ] ::  :: Subs
+  | ren , sub_ren                :: M:: snoc
+  | sub_ren , ren                :: M:: cons
+  | id                           :: M:: id 
+  | ren . ren'                   :: M:: comp  {{ tex [[ren]] \cdot [[ren']] }}
+  | ( ren )                      :: M:: paren 
+
+sub_ren {{ tex {\mathrm{sub}^\rho} }} :: 'sub_ren_' ::=
+
+subs {{ tex \delta }} :: 'subs_' ::= {{ com substitution }}
+  | nil                           ::  :: Nil
+  | [ </ sub_subsj // , // j /> ] :: M:: Subs
+  | subs , sub_subs               :: M:: snoc
+  | subs , subs'                  :: M:: append
+  | sub_subs , subs               :: M:: cons
+  | id                            :: M:: id
+  | subs . subs'                  :: M:: comp  {{ tex [[subs]] \cdot [[subs']] }}
+  | ( subs )                      :: M:: paren 
+
+sub_subs {{ tex {\mathrm{sub}^\delta} }} :: 'sub_subs_' ::=
+
+tysubs {{ tex \psi }}             :: 'tysubs_' ::= {{ com type substitution }}
+  | nil                           ::  :: Nil
+  | [ </ sub_tysubsj // , // j /> ] :: M:: Subs
+  | tysubs , sub_tysubs           :: M:: snoc
+  | tysubs , tysubs'              :: M:: append
+  | sub_tysubs , tysubs           :: M:: cons
+  | id                            :: M:: id
+  | tysubs . tysubs'              :: M:: comp  {{ tex [[tysubs]] \cdot [[tysubs']] }}
+  | ( tysubs )                    :: M:: paren 
+
+sub_tysubs {{ tex {\mathrm{sub}^\psi} }} :: 'sub_tysubs_' ::=
+
+theta {{ tex \theta }}, msubs {{ tex \zeta }} :: 'theta_' ::= {{ com metasubstitution }}
+  | nil                           ::  :: Nil
+  | [ </ sub_thetaj // , // j /> ] :: M:: Subs
+  | theta , theta'                 :: M:: append
+  | theta , sub_theta              :: M:: snoc 
+  | sub_theta , theta              :: M:: cons
+  | id                             :: M:: id 
+  | id _ MCx                       :: M:: id_MCx {{ tex {[[id]]}_{[[MCx]]} }}
+  | theta . theta'                 :: M:: comp   {{ tex [[theta]] \cdot [[theta']] }}
+  | ( theta )                      :: M:: paren  
+  | theta | MCx                    :: M:: restrict {{ tex [[theta]]\rvert_{[[MCx]]} }}
+  | theta -1                       :: M:: inverse {{ tex {[[theta]]}^{-1} }}
+
+sub_theta {{ tex {\mathrm{sub}^\theta} }} :: 'sub_theta_' ::=
+
+
+subrules
+  tybnd   <:: bnd
+  tymbnd  <:: mbnd
+
+  mbnd    <:: ent
+  XI      <:: MCx
+
+  sub_ren <:: sub_subs
+  ren     <:: subs
+
+  sub_tysubs <:: sub_subs
+  tysubs <:: subs

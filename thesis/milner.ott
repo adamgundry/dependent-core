@@ -1,0 +1,540 @@
+metavar f, g, m, u, v, x, y, z ::= {{ tex \mathit{[[f]]} }} {{ com term variable }} 
+metavar a, b, c, A, B, U, X, Y, Z  ::= {{ tex \mathit{[[a]]} }} {{ com type variable }}
+
+grammar
+t, s                            :: 't_' ::= {{ com term }}
+  | x                           ::  :: Var     {{ com variable }}
+  | \ x . t                     ::  :: Lam     (+ bind x in t +) {{ com lambda abstraction }} 
+  | s t                         ::  :: App     {{ com application }}
+  | let x = s in t              ::  :: Let     (+ bind x in t +) {{ com let binding }}
+  | ( t )                       :: S:: paren
+
+alphavec                        :: 'alphavec_' ::=
+  | </ alphaj // j />           ::  :: Con
+
+sch {{ tex \sigma }}            :: 'sch_' ::=
+  | tau                         ::  :: Tau
+  | FAKE all alpha . sch        ::  :: All {{ tex \forall [[alpha]] .\, [[sch]] }}
+  | all alphavec . sch          :: S:: AllLots {{ tex \forall [[alphavec]] .\, [[sch]] }}
+  | theta sch                   :: M:: subst
+  | ( sch )                     :: S:: paren
+
+tau {{ tex \tau }}, upsilon {{ tex \upsilon }} :: 'tau_' ::=  {{ com type }}
+  | alpha                       ::  :: Var
+  | tau -> upsilon              ::  :: Arr
+  | theta tau                   :: M:: subst
+  | ( tau )                     :: S:: paren
+
+
+var                             :: 'var_' ::=
+  | a                           ::  :: TyVar
+  | x                           ::  :: TmVar
+
+
+mbnd                            :: 'mbnd_' ::=
+  | alpha : *                   ::  :: MTyVar
+  | alpha : * := tau            ::  :: MTyDefn {{ tex [[alpha]] \defn [[tau]] : * }}
+
+tymbnd                          :: 'tymbnd_' ::=
+  | alpha : *                   ::  :: MTyVar
+  | alpha : * := tau            ::  :: MTyDefn {{ tex [[alpha]] \defn [[tau]] : * }}
+
+ent                             :: 'ent_' ::=
+  | alpha : *                   ::  :: MTyVar
+  | alpha : * := tau            ::  :: MTyDefn {{ tex [[alpha]] \defn [[tau]] : * }}
+  | alpha : * def?              :: M:: MaybeDefn {{ tex [[alpha]] (\cdots) : [[*]] }}
+  | FAKE stmt                   :: M:: Stmt
+  | x : sch                     ::  :: TmVar
+  | layer                       :: M:: Layer
+
+MCx                             :: 'MCx_' ::=
+  | FAKE MCx , alpha : *        ::  :: MTyVar
+  | FAKE MCx , alpha : * := tau ::  :: MTyDefn  {{ tex [[MCx]], [[alpha]] \defn [[tau]] : * }}
+  | FAKE MCx , x : sch          ::  :: TmVar
+  | FAKE MCx ;                  ::  :: FakeSemi {{ tex [[MCx]] \fatsemi }}
+                                                {{ com separator }}
+  | MCx ; MCx'                  :: M:: Semi     {{ tex [[MCx]] \fatsemi [[MCx']] }}
+  | </ alphai : * // i />       :: M:: Vec
+
+XI                              :: 'XI_' ::=
+  | FAKE XI , alpha : *         ::  :: MTyVar
+  | FAKE XI , alpha : * := tau  ::  :: MTyDefn {{ tex [[XI]], [[alpha]] \defn [[tau]] : * }}
+  | </ alphai : * // i />       :: M:: Vec
+
+sub_subs                        :: 'sub_subs_' ::=
+  | tau / alpha                 ::  :: TyVar
+
+sub_theta                       :: 'sub_theta_' ::=
+  | tau / alpha                 ::  :: TyVar
+
+
+stmt {{ tex J }}                :: 'stmt_' ::=
+  | ctx                         ::  :: Valid  {{ com context validity }}
+  | sch : *                     ::  :: Scheme {{ com well-formed type scheme }}
+  | tau == upsilon : *          ::  :: TypeEq {{ com equivalent types }}
+  | t : sch                     ::  :: Term   {{ com well-typed term }}
+  | sch >> sch'                 ::  :: GenIns {{ com generic instantiation of type schemes }}
+  | stmt & stmt'                ::  :: And    {{ com conjunction of statements }}
+  | tau == upsilon              :: S:: eq {{ tex [[tau]] \equiv [[upsilon]] }}
+  | ( stmt )                    :: S:: parens
+  | theta stmt                  :: M:: msubs
+
+object                          :: 'object_' ::=
+    | t                         ::  :: t
+    | sch                       ::  :: sch
+
+
+
+MCxZip {{ tex \Theta }}         :: 'MCxZip_' ::= {{ com extended context }}
+  | nil                         ::  :: Nil       {{ com empty }}
+  | MCxZip , alpha : *          ::  :: MTyVar    {{ com type metavariable }}
+  | MCxZip , alpha : * := tau   ::  :: MTyDefn   {{ com definition }}
+  | MCxZip , layer              ::  :: Layer     {{ com layer }}
+
+layer {{ tex \ell }}            :: 'layer_' ::= {{ com layer }}
+  | [] t                        ::  :: AppL      {{ com application }}
+  | ( e : tau ) []              ::  :: AppR
+  | \ x : tau . []              ::  :: Lam
+  | let x = [] in t             ::  :: LetDef
+  | let x : sch = e in []       ::  :: LetBody
+
+e                               :: 'e_' ::= {{ com System F term }}
+  | x                           ::  :: Var     {{ com variable }}
+  | \ x : sch . e               ::  :: Lam     {{ com lambda abstraction }} 
+  | FAKE /\ alpha : * . e       ::  :: BigLam  {{ com big lambda }}
+  | /\ XI . e                   :: S:: BigLamVec
+  | e e'                        ::  :: App     {{ com application }}
+  | FAKE e tau                  ::  :: BigApp  {{ com big application }}
+  | e </ taui // i />           :: S:: BigAppVec
+  | ( e )                       :: S:: paren
+
+inc                             :: 'inc_' ::=
+  | MCx0 [= MCx1                ::  :: IdInc
+  | theta : MCx0 [= MCx1        ::  :: Inc {{ tex [[theta]] : [[MCx0]] \sqsubseteq [[MCx1]] }} 
+
+prob                            :: 'prob_' ::= {{ com problem }}
+  | ( MCx , stmt )              ::  :: prob
+  | ( inc , sch )               :: :: infer_sol
+
+As {{ tex A }}                  :: 'As_' ::=
+  | { x : sch }                 ::  :: singleton
+  | As \/ As'                   ::  :: union {{ tex [[As]] \cup [[As']] }}
+  | As _ x                      ::  :: forget {{ tex {[[As]]}_{[[x]]} }}
+  | empty                       ::  :: empty {{ tex \emptyset }}
+
+formula                         :: 'formula_' ::=
+  | x : sch :<: As              ::  :: elem_As
+  | sch >>= tau                 ::  :: geninst {{ tex [[sch]] \succeq [[tau]] }}
+  | sch eq sch'                 ::  :: eq_sch
+
+
+defns
+MiniML :: '' ::=
+
+  defn
+  As |- t : sch  :: ::milnertyping::'m_'
+    {{ com term [[t]] has type scheme [[sch]] under assumptions [[As]] }} by
+
+    x : sch :<: As
+    sch >>= tau
+    -------------- :: taut
+    As |- x : tau
+
+    As |- t : tau' -> tau
+    As |- t' : tau'
+    ---------------------- :: app
+    As |- t t' : tau
+
+    As_x \/ {x : tau'} |- t : tau
+    ----------------------------- :: abs
+    As |- \ x . t : tau' -> tau
+
+    As |- t' : tau' 
+    sch = gen(As, tau')
+    As_x \/ {x : sch} |- t : tau
+    ---------------------------- :: let
+    As |- let x = t' in t : tau
+    
+
+
+defns
+Typing :: '' ::=
+
+  defn
+  MCx |- ctx :: ::ctx::'ctx_'
+    {{ com [[MCx]] is a valid context }} by
+
+    ------------ :: empty
+    nil |- ctx
+
+    alpha # MCx
+    MCx |- ctx
+    --------------------- :: mty
+    MCx, alpha : * |- ctx
+
+    alpha # MCx
+    MCx |- tau : *
+    ---------------------------- :: def
+    MCx, alpha : * := tau |- ctx
+
+    x # MCx
+    MCx |- sch : *
+    ------------------- :: tm
+    MCx, x : sch |- ctx
+
+    MCx |- ctx
+    ------------ :: semi
+    MCx ; |- ctx
+
+
+  defn
+  MCx |- sch : *  :: ::type::'ty_'
+    {{ com [[sch]] is a well-formed type scheme in [[MCx]] }} by
+
+    MCx :>: alpha : *
+    MCx |- ctx
+    ----------------- :: var
+    MCx |- alpha : * 
+
+    MCx |- tau : *
+    MCx |- upsilon : *
+    ------------------------ :: arr
+    MCx |- tau -> upsilon : *
+
+    MCx, alpha : * |- sch : *
+    -------------------------- :: all
+    MCx |- all alpha . sch : *
+
+
+  defn
+  MCx |- t : sch  :: ::term::'tm_'
+    {{ com term [[t]] has type scheme [[sch]] in [[MCx]] }} by
+
+    MCx :>: x : sch
+    MCx |- ctx
+    --------------- :: var
+    MCx |- x : sch
+
+    MCx, x : tau |- t : upsilon
+    ------------------------------- :: lam
+    MCx |- \ x . t : tau -> upsilon
+
+    MCx |- t : tau -> upsilon
+    MCx |- s : tau
+    ------------------------- :: app
+    MCx |- t s : upsilon
+
+    MCx |- s : sch
+    MCx, x : sch |- t : sch'
+    ---------------------------- :: let
+    MCx |- let x = s in t : sch'
+
+%%    alpha # MCx
+    MCx, alpha : * |- t : sch
+    -------------------------- :: all_intro
+    MCx |- t : all alpha . sch
+
+    MCx |- t : all alpha . sch
+    MCx |- tau : *
+    ---------------------------- :: all_elim
+    MCx |- t : [tau / alpha] sch
+
+    MCx |- t : tau
+    MCx |- tau == upsilon
+    --------------------- :: conv
+    MCx |- t : upsilon
+
+
+  defn
+  MCx |- t : tau  :: ::termtrans::'' by
+
+    MCx :>: x : sch
+    MCx |- sch >> tau
+    ----------------- :: var
+    MCx |- x : tau
+
+    MCx, x : tau |- t : upsilon
+    ------------------------------- :: lam
+    MCx |- \ x . t : tau -> upsilon
+
+    MCx |- s : tau' -> tau
+    MCx |- t : tau'
+    ---------------------- :: app
+    MCx |- s t : tau
+
+    MCx ; XI |- s : upsilon
+    MCx, x : (XI gen upsilon) |- t : tau
+    ------------------------------------ :: let
+    MCx |- let x = s in t : tau
+
+
+  defn
+  MCx |- sch >> sch'  :: ::sub::'sub_'
+    {{ com [[sch]] is more general than [[sch']] in [[MCx]] }} by
+
+    MCx |- tau == upsilon
+    --------------------- :: ty
+    MCx |- tau >> upsilon
+
+    alpha :/<: FMV(sch)
+    MCx, alpha : * |- sch >> sch'
+    ------------------------------ :: more
+    MCx |- sch >> all alpha . sch'
+
+    MCx |- tau : *
+    MCx |- [tau / alpha] sch >> upsilon
+    ----------------------------------- :: less
+    MCx |- all alpha . sch >> upsilon
+
+
+  defn
+  MCx |- tau == upsilon  :: ::eq::'eq_'
+    {{ tex [[MCx]] \vdash [[tau]] \equiv [[upsilon]] : * }}
+    {{ com [[tau]] and [[upsilon]] are equal types in [[MCx]] }} by
+
+    MCx |- tau : *
+    ----------------- :: refl
+    MCx |- tau == tau
+
+    MCx |- tau == upsilon
+    --------------------- :: sym
+    MCx |- upsilon == tau
+
+    MCx |- tau0 == tau1
+    MCx |- tau1 == tau2
+    ------------------- :: trans
+    MCx |- tau0 == tau2
+
+    MCx |- ctx
+    MCx :>: alpha : * := tau
+    ------------------------ :: def
+    MCx |- alpha == tau
+
+    MCx |- tau == tau'
+    MCx |- upsilon == upsilon'
+    ----------------------------------------- :: cong_arr
+    MCx |- tau -> tau' == upsilon -> upsilon'
+
+
+  defn
+  theta : MCx0 [= MCx1  :: ::msubs::'msubs_' 
+    {{ tex [[theta]] : [[MCx0]] \sqsubseteq [[MCx1]] }}
+    {{ com [[theta]] is a metasubstitution from [[MCx0]] to [[MCx1]] }} by
+
+    -------------- :: nil
+    [] : nil [= XI
+
+    theta : MCx0 [= MCx1
+    MCx1 |- tau : *
+    ---------------------------------------------- :: mty
+    (theta, tau / alpha) : MCx0, alpha : * [= MCx1
+
+    theta : MCx0 [= MCx1
+    MCx1 |- tau == theta upsilon
+    --------------------------------------------------------- :: def
+    (theta, tau / alpha) : MCx0, alpha : * := upsilon [= MCx1
+ 
+    theta : MCx0 [= MCx1
+    ------------------------------------------------ :: tm
+    theta : MCx0, x : sch [= MCx1, x : theta sch, XI
+
+    theta : MCx0 [= MCx1
+    --------------------------- :: semi
+    theta : MCx0 ; [= MCx1 ; XI
+
+
+  defn
+  theta == theta' : MCx0 [= MCx1  :: ::msubsequiv::'msubs_equiv_'
+    {{ com [[theta]] and [[theta']] are equivalent metasubstitutions from [[MCx0]] to [[MCx1]] }} by
+
+    ------------------------ :: nil
+    nil == nil : nil [= MCx1
+
+    theta == theta' : MCx0 [= MCx1
+    MCx1 |- tau == tau' : *
+    -------------------------------------------------------- :: mty
+    (theta, tau / alpha) == (theta', tau' / alpha) : MCx0, alpha : * [= MCx1
+
+    theta == theta' : MCx0 [= MCx1
+    MCx1 |- tau == theta upsilon : *
+    MCx1 |- tau == tau' : *
+    --------------------------------------------------------- :: def
+    (theta, tau / alpha) == (theta', tau' / alpha) : MCx0, alpha : * := upsilon [= MCx1
+ 
+    theta == theta' : MCx0 [= MCx1
+    ---------------------------------------------------------- :: tm
+    theta == theta' : MCx0, x : sch [= MCx1, x : theta sch, XI
+
+    theta == theta' : MCx0 [= MCx1
+    ------------------------------------- :: semi
+    theta == theta' : MCx0 ; [= MCx1 ; XI
+
+
+  defn
+  MCx |- stmt  :: ::stmt::'' by
+
+    MCx :>: FAKE stmt
+    ----------------- :: lookup
+    MCx |- stmt
+
+    MCx :>: alpha : *
+    ----------------- :: lookup_mty
+    MCx |- alpha : *
+
+    MCx :>: alpha : * := tau
+    ------------------------ :: lookup_def
+    MCx |- alpha == tau : *
+
+    MCx :>: x : sch
+    --------------- :: lookup_var
+    MCx |- x : sch
+
+    MCx |- stmt
+    MCx |- stmt'
+    ------------- :: and_intro
+    MCx |- stmt & stmt'
+
+    MCx |- stmt & stmt'
+    ------------------- :: and_elim_left
+    MCx |- stmt
+
+    MCx |- stmt & stmt'
+    ------------------- :: and_elim_right
+    MCx |- stmt'
+
+funs
+  Funs ::=
+
+fun
+  XI gen tau :: sch :: gen {{ tex \forall [[XI]] . [[tau]] }}
+by
+  nil gen tau === tau
+  (alpha : *, XI) gen tau === all alpha . (XI gen tau)
+  (alpha : * := upsilon, XI) gen tau === [upsilon/alpha] (XI gen tau)
+
+fun
+  San stmt' :: stmt :: sanity
+by
+  San ctx              === ctx
+  San (sch : *)        === ctx
+  San (tau == upsilon) === tau : *  &  upsilon : *
+  San (t : sch)        === sch : *
+  San (sch >> sch')    === sch : *  &  sch' : *
+  San (stmt & stmt')   === San stmt & San stmt'
+
+fun
+  gen ( As , tau )  :: sch :: milnergen
+  {{ tex \mathrm{gen}([[As]], [[tau]]) }}
+by
+
+
+defns
+Unification :: '' ::=
+
+  defn
+  MCx0 ->> MCx1 |- tau == upsilon  :: ::unify::''
+    {{ tex [[MCx0]] \vdash [[tau]] \equiv [[upsilon]] : * \dashv [[MCx1]] }}
+    {{ com unifying [[tau]] with [[upsilon]] in [[MCx0]] results in [[MCx1]] }} by
+
+    MCx0 ->> MCx1 |- tau0 == upsilon0
+    MCx1 ->> MCx2 |- tau1 == upsilon1
+    --------------------------------------------------------- :: decompose
+    MCx0 ->> MCx2 |- (tau0 -> tau1) == (upsilon0 -> upsilon1)
+
+    tau rigid
+    MCx0 | nil ->> MCx1 |- alpha == tau
+    ----------------------------------- :: inst
+    MCx0 ->> MCx1 |- alpha == tau
+
+    --------------------------------------------------- :: idle
+    MCx, alpha : * ->> MCx, alpha : * |- alpha == alpha
+
+    alpha /= beta
+    ---------------------------------------------------------- :: define
+    MCx, alpha : * ->> MCx, alpha : * := beta |- alpha == beta
+
+    MCx0 ->> MCx1 |- [tau/mvar] alpha == [tau/mvar] beta 
+    ------------------------------------------------------------ :: subs
+    MCx0, mvar : * := tau ->> MCx1, mvar : * := tau |- alpha == beta
+
+    MCx0 ->> MCx1 |- alpha == beta
+    alpha /= mvar    ++    beta /= mvar
+    ---------------------------------------------------- :: skip_ty
+    MCx0, mvar : * ->> MCx1, mvar : * |- alpha == beta
+
+    MCx0 ->> MCx1 |- alpha == beta
+    ------------------------------------------------ :: skip_tm
+    MCx0, x : sch ->> MCx1, x : sch |- alpha == beta
+
+    MCx0 ->> MCx1 |- alpha == beta
+    ---------------------------------- :: skip_semi
+    MCx0 ; ->> MCx1 ; |- alpha == beta
+
+
+  defn
+  MCx0 | XI ->> MCx1 |- alpha == tau  :: ::inst::'inst_'
+    {{ tex [[MCx0]] \,\vert\, [[XI]] \vdash [[alpha]] \equiv [[tau]] : * \dashv [[MCx1]] }}
+    {{ com instantiating [[alpha]] with [[tau]] in [[MCx0]], [[XI]] results in [[MCx1]] }} by
+
+    alpha :/<: FMV(tau)
+    ------------------------------------------------------------ :: define
+    MCx0, alpha : * | XI ->> MCx0, XI, alpha : * := tau |- alpha == tau
+
+    MCx0, XI ->> MCx1 |- [upsilon/beta] alpha == [upsilon/beta] tau
+    ------------------------------------------------------------ :: subs
+    MCx0, beta : * := upsilon | XI ->> MCx1, beta : * := upsilon |- alpha == tau
+
+    MCx0 | beta : *, XI ->> MCx1 |- alpha == tau
+    alpha /= beta    ++    beta :<: FMV(tau)
+    -------------------------------------------- :: depend
+    MCx0, beta : * | XI ->> MCx1 |- alpha == tau
+
+    MCx0 | XI ->> MCx1 |- alpha == tau
+    alpha /= beta    ++    beta :/<: FMV(tau)
+    ------------------------------------------------------ :: skip_ty
+    MCx0, beta : * | XI ->> MCx1, beta : * |- alpha == tau
+
+    MCx0 | XI ->> MCx1 |- alpha == tau
+    ---------------------------------------------------- :: skip_tm
+    MCx0, x : sch | XI ->> MCx1, x : sch |- alpha == tau
+
+    MCx0 | XI ->> MCx1 |- alpha == tau
+    -------------------------------------- :: skip_semi
+    MCx0 ; | XI ->> MCx1 ; |- alpha == tau
+
+
+defns
+TypeInference :: '' ::=
+
+  defn
+  MCx0 ->> MCx1 |- t : tau  ::  ::infer::'infer_'
+    {{ tex [[MCx0]] \vdash [[t]] : [[tau]] \dashv [[MCx1]] }}
+    {{ com term [[t]] in context [[MCx0]] has inferred type [[tau]] in context [[MCx1]] }} by
+
+    x : (all </ alphai // i /> . upsilon) :<: MCx0
+    --------------------------------------------------- :: var
+    MCx0 ->> MCx0, </ alphai : * // i /> |- x : upsilon
+
+    MCx0, alpha : *, x : alpha ->> MCx1, x : alpha, XI |- t : tau
+    ------------------------------------------------------------- :: lam
+    MCx0 ->> MCx1, XI |- \ x . t : alpha -> tau
+
+    MCx0 ->> MCx1 |- s : upsilon
+    MCx1 ->> MCx2 |- t : upsilon'
+    MCx2, alpha : * ->> MCx3 |- upsilon == upsilon' -> alpha
+    -------------------------------------------------------- :: app
+    MCx0 ->> MCx3 |- s t : alpha
+
+    MCx0 ->> MCx1 |- s : sch
+    MCx1, x : sch ->> MCx2, x : sch, XI |- t : tau
+    ---------------------------------------------- :: let
+    MCx0 ->> MCx2, XI |- let x = s in t : tau
+
+  defn
+  MCx0 ->> MCx1 |- t : sch  :: ::infersch::'infer_'
+    {{ tex [[MCx0]] \vdash [[t]] : [[sch]] \dashv [[MCx1]] }}
+    {{ com term [[t]] in context [[MCx0]] has inferred scheme [[sch]] in context [[MCx1]] }} by
+
+    MCx0 ; ->> MCx1 ; XI |- t : tau
+    --------------------------------- :: gen
+    MCx0 ->> MCx1 |- t : (XI gen tau)

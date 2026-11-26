@@ -1,0 +1,1001 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+\section{Correctness of Miller pattern unification}
+
+\subsection{Consistency of the unification logic}
+
+To prove consistency of the unification logic, as described in
+Section~\longref{sec:miller:correctness}, it is enough to show that
+every derivation has a normal form.
+
+\lemMillerTrueImpliesHappy*
+\label{apx:proofs:true-implies-happy}
+
+\begin{proof}
+By induction on the derivation of $ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{P} } $.
+
+\rulecase{\millerdruleprobXXtrueXXtrivial{}}
+Trivial.
+
+\rulecase{\millerdruleprobXXtrueXXfalseXXelim{}}
+By induction, $ \Theta  \,\vert\,  \Delta  \vdash \Jholds{  \bot  } $, which is
+impossible.
+
+\rulecase{\millerdruleprobXXtrueXXlam{}}
+$ \Theta  \,\vert\,  \Delta  \millersym{,}   \mathit{x}  \!:\!  \delta \, \millernt{S}   \vdash \Jholds{ \delta \, \millernt{P} } $ follows from the inductive
+hypothesis, and hence $ \Theta  \,\vert\,  \Delta  \vdash \Jholds{  \forall   \mathit{x}  \!:\!  \delta \, \millernt{S}   .\,  \delta \, \millernt{P}  } $.
+
+\rulecase{\millerdruleprobXXtrueXXlamXXtwins{}}
+Similarly to the previous case, induction gives
+$ \Theta  \,\vert\,  \Delta  \vdash   \Type   \ni  \delta \, \millernt{S}  \equiv\joinrel\mathrel{[}  \millernt{U}  \mathrel{]}\joinrel\equiv  \delta \, \millernt{T} $ and
+$ \Theta  \,\vert\,  \Delta  \millersym{,}   \mathit{x}  \!:\!  \millernt{U}   \vdash \Jholds{  \delta \, \millernt{P} \{  \mathit{x}  ,   \mathit{x}  \}  } $,
+and hence
+$ \Theta  \,\vert\,  \Delta  \vdash \Jholds{  \forall   \hat{ \mathit{x} } \!:\! \twins{ \delta \, \millernt{S} }{ \delta \, \millernt{T} }   .\,  \delta \, \millernt{P}  } $.
+
+\rulecase{\millerdruleprobXXtrueXXlamXXtwinsXXeq{}}
+Similar to the previous case.
+
+\rulecase{\millerdruleprobXXtrueXXapp{}}
+By induction, $ \Theta  \,\vert\,  \Delta  \vdash \Jholds{  \forall   \mathit{x}  \!:\!  \delta \, \millernt{S}   .\,  \delta \, \millernt{P}  } $, so
+inversion gives
+$ \Theta  \,\vert\,  \Delta  \millersym{,}   \mathit{x}  \!:\!  \delta \, \millernt{S}   \vdash \Jholds{ \delta \, \millernt{P} } $.  Then
+$ \Theta  \,\vert\,  \Delta  \vdash \Jholds{  \delta \, \millernt{P} \{ \millernt{s} \}  } $ by the substitution lemma.
+
+\rulecase{\millerdruleprobXXtrueXXappXXtwins{}}
+By induction, $ \Theta  \,\vert\,  \Delta  \vdash \Jholds{  \forall   \hat{ \mathit{x} } \!:\! \twins{ \delta \, \millernt{S} }{ \delta \, \millernt{T} }   .\,  \delta \, \millernt{P}  } $,
+so $ \Theta  \,\vert\,  \Delta  \vdash   \Type   \ni  \delta \, \millernt{S}  \equiv\joinrel\mathrel{[}  \millernt{U}  \mathrel{]}\joinrel\equiv  \delta \, \millernt{T} $ and
+$ \Theta  \,\vert\,  \Delta  \millersym{,}   \mathit{x}  \!:\!  \millernt{U}   \vdash \Jholds{  \delta \, \millernt{P} \{  \mathit{x}  ,   \mathit{x}  \}  } $ by inversion.  Then
+$ \Theta  \,\vert\,  \Delta  \vdash  \millernt{U}  \ni  \delta \, \millernt{u} $ so substitution gives
+$ \Theta  \,\vert\,  \Delta  \vdash \Jholds{  \delta \, \millernt{P} \{ \delta \, \millernt{u} ,  \delta \, \millernt{u} \}  } $.
+
+\rulecase{\noimplicitbreaks{\millerdruleprobXXtrueXXhyp{}}}
+$\millernt{P}$ is solved, so use
+Lemma~\longref{lem:miller:subs-holds}.
+
+\paragraph{Conjunction introduction and elimination.}
+Straightforward appeal to the inductive hypotheses.
+
+\rulecase{\millerdruleprobXXtrueXXpiXXinj{}}
+The inductive hypothesis gives
+$ \Theta  \,\vert\,  \Delta  \vdash \Jholds{  \Pi   \mathit{x}  \!:\!  \delta \, \millernt{A}   .\,  \delta \, \millernt{B}   \approx   \Pi   \mathit{x}  \!:\!  \delta \, \millernt{S}   .\,  \delta \, \millernt{T}  } $ so
+inversion using the definition of $\mathkw{is}$ gives
+$ \Theta  \,\vert\,  \Delta  \vdash   \Set   \ni   \Pi   \mathit{x}  \!:\!  \delta \, \millernt{A}   .\,  \delta \, \millernt{B}   \equiv   \Pi   \mathit{x}  \!:\!  \delta \, \millernt{S}   .\,  \delta \, \millernt{T}  $.
+Then inversion on the definitional equality gives
+$ \Theta  \,\vert\,  \Delta  \vdash   \Set   \ni  \delta \, \millernt{A}  \equiv\joinrel\mathrel{[}  \millernt{U}  \mathrel{]}\joinrel\equiv  \delta \, \millernt{B} $ and
+$ \Theta  \,\vert\,  \Delta  \millersym{,}   \mathit{x}  \!:\!  \millernt{U}   \vdash   \Set   \ni  \delta \, \millernt{B}  \equiv  \delta \, \millernt{T} $. Thus
+$ \Theta  \,\vert\,  \Delta  \vdash \Jholds{ \delta \, \millernt{A}  \approx  \delta \, \millernt{B}  \wedge   \forall   \hat{ \mathit{x} } \!:\! \twins{ \delta \, \millernt{S} }{ \delta \, \millernt{T} }   .\,   \delta \, \millernt{B} \{  \acute{ \mathit{x} }  \}   \approx   \delta \, \millernt{T} \{  \grave{ \mathit{x} }  \}   } $.
+
+\rulecase{\millerdruleprobXXtrueXXsigmaXXinj{}}
+Similar to the previous case.
+
+\paragraph{Reflexivity, symmetry and transitivity.}
+By Lemma \longref{lem:miller:subs} and the
+definition of $ \Theta  \,\vert\,  \Delta  \vdash \Jholds{ \millersym{(}  \millernt{s}  \!:\!  \millernt{S}  \millersym{)}  \approx  \millersym{(}  \millernt{t}  \!:\!  \millernt{T}  \millersym{)} } $.
+
+\rulecase{\noimplicitbreaks{\millerdruleprobXXtrueXXvar{}}}
+Here $\delta$ identifies twins, so it must be the case that
+$ \Theta  \,\vert\,  \Delta  \vdash \Jholds{ \millersym{(}  \delta \,  \acute{ \mathit{x} }   \!:\!  \delta \, \millernt{S}  \millersym{)}  \approx  \millersym{(}  \delta \,  \grave{ \mathit{x} }   \!:\!  \delta \, \millernt{T}  \millersym{)} } $.
+
+\paragraph{Congruence rules (Figure~\longpref{fig:miller:prob-cong}).}
+Each congruence rule corresponds to a rule of the definitional
+equality, except for the presence of twins.  The heterogeneity
+invariant means that the types of twins are provably equal, so
+induction means they are definitionally equal and can be replaced with
+a single variable.
+\end{proof}
+
+
+\subsection{Soundness}
+
+If twins have definitionally equal types, they can be replaced with a
+single variable:
+
+\begin{lemma}
+\label{lem:miller:twin-elimination}
+Suppose $ \Theta  \,\vert\,  \Gamma  \vdash   \Type   \ni  \millernt{A}  \equiv\joinrel\mathrel{[}  \millernt{U}  \mathrel{]}\joinrel\equiv  \millernt{S} $.  Then
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{  \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{A} }{ \millernt{S} }   .\,  \millernt{P}  } $ if and only if
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{  \forall   \mathit{x}  \!:\!  \millernt{U}   .\,   \millernt{P} \{  \mathit{x}  ,   \mathit{x}  \}   } $.
+\end{lemma}
+
+\begin{proof}
+For the forward direction, observe that
+$ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{y}  \!:\!  \millernt{U}   \vdash \Jtrue{  \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{A} }{ \millernt{S} }   .\,  \millernt{P}  } $ and instantiate
+this with $ (  \mathit{y}  ,   \mathit{y}  ) / \hat{ \mathit{x} } $ to get
+$ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{y}  \!:\!  \millernt{U}   \vdash \Jtrue{  \millernt{P} \{  \mathit{y}  ,   \mathit{y}  \}  } $, so
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{  \forall   \mathit{y}  \!:\!  \millernt{U}   .\,   \millernt{P} \{  \mathit{y}  ,   \mathit{y}  \}   } $.  For the
+reverse direction, if
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{  \forall   \mathit{x}  \!:\!  \millernt{U}   .\,   \millernt{P} \{  \mathit{x}  ,   \mathit{x}  \}   } $ then
+$ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{y}  \!:\!  \millernt{U}   \vdash \Jtrue{  \forall   \mathit{x}  \!:\!  \millernt{U}   .\,   \millernt{P} \{  \mathit{x}  ,   \mathit{x}  \}   } $ so
+$ \Theta  \,\vert\,  \Gamma  \millersym{,}   \mathit{y}  \!:\!  \millernt{U}   \vdash \Jtrue{  \millernt{P} \{  \mathit{y}  ,   \mathit{y}  \}  } $ and hence
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{  \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{T} }   .\,   \millernt{P} \{ \millernt{s} ,  \millernt{t} \}   } $
+by an inference rule.
+\end{proof}
+
+
+The following lemma justifies decomposition of rigid-rigid equations
+between eliminated variables, which is part of the soundness of
+problem decomposition.
+
+\begin{lemma}
+\label{lem:miller:spiny-sound}
+Suppose $ x  \cdot  e  \bowtie  x'  \cdot  e'  \mapsto \millernt{P}$,
+$ \Theta  \,\vert\,  \Gamma  \vdash  x \cdot e  \in  \millernt{S} $ and
+$ \Theta  \,\vert\,  \Gamma  \vdash  x' \cdot e'  \in  \millernt{S'} $.
+Then $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{P}  \:\millerkw{wf} $, and if
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{P} } $ then
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{  x  \cdot  e   \approx   x'  \cdot  e'  } $.
+\end{lemma}
+
+\begin{proof}
+Prove both parts simultaneously by induction on $e$.
+\end{proof} 
+
+
+All the judgments are insensitive to $\eta$-contraction:
+
+\begin{enumlemma}
+\label{lem:miller:eta-contract}
+\item\label{itm:miller:eta-contract:eq-lam}
+  If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni   \millernt{t} \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \}  $ then
+  $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni   \millernt{t} \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \}   \equiv   \millernt{t} \{ n \}  $.
+\item\label{itm:miller:eta-contract:eq-pair}
+  If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni   \millernt{t} \{  (  n  \,\hd  ,   n  \,\tl  )  \}  $ then
+  $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni   \millernt{t} \{  (  n  \,\hd  ,   n  \,\tl  )  \}   \equiv   \millernt{t} \{ n \}  $.
+\item\label{itm:miller:eta-contract:true-lam}
+  If $ \Theta  \,\vert\,   \Gamma \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \}   \vdash \Jtrue{  \millernt{P} \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \}  } $ then
+  $ \Theta  \,\vert\,   \Gamma \{ n \}   \vdash \Jtrue{  \millernt{P} \{ n \}  } $.
+\item\label{itm:miller:eta-contract:true-pair}
+  If $ \Theta  \,\vert\,   \Gamma \{  (  n  \,\hd  ,   n  \,\tl  )  \}   \vdash \Jtrue{  \millernt{P} \{  (  n  \,\hd  ,   n  \,\tl  )  \}  } $ then
+  $ \Theta  \,\vert\,   \Gamma \{ n \}   \vdash \Jtrue{  \millernt{P} \{ n \}  } $.
+\item\label{itm:miller:eta-contract:holds-lam}
+  If $ \Theta  \,\vert\,   \Gamma \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \}   \vdash \Jholds{  \millernt{P} \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \}  } $ then
+  $ \Theta  \,\vert\,   \Gamma \{ n \}   \vdash \Jholds{  \millernt{P} \{ n \}  } $.
+\item\label{itm:miller:eta-contract:holds-pair}
+  If $ \Theta  \,\vert\,   \Gamma \{  (  n  \,\hd  ,   n  \,\tl  )  \}   \vdash \Jholds{  \millernt{P} \{  (  n  \,\hd  ,   n  \,\tl  )  \}  } $ then
+  $ \Theta  \,\vert\,   \Gamma \{ n \}   \vdash \Jholds{  \millernt{P} \{ n \}  } $.
+\item\label{itm:miller:eta-contract:expand-lam}
+  If $ \Theta  \,\vert\,   \Gamma \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \}   \vdash   \millernt{P} \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \}   \:\millerkw{wf} $ and
+  $ \Theta  \,\vert\,   \Gamma \{ n \}   \vdash \Jtrue{  \millernt{P} \{ n \}  } $ then \\
+  $ \Theta  \,\vert\,   \Gamma \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \}   \vdash \Jtrue{  \millernt{P} \{ \lambda  \mathit{x}  \millersym{.}  n \,  \mathit{x}  \}  } $.
+\item\label{itm:miller:eta-contract:expand-pair}
+  If $ \Theta  \,\vert\,   \Gamma \{  (  n  \,\hd  ,   n  \,\tl  )  \}   \vdash   \millernt{P} \{  (  n  \,\hd  ,   n  \,\tl  )  \}   \:\millerkw{wf} $ and
+  $ \Theta  \,\vert\,   \Gamma \{ n \}   \vdash \Jtrue{  \millernt{P} \{ n \}  } $ then \\
+  $ \Theta  \,\vert\,   \Gamma \{  (  n  \,\hd  ,   n  \,\tl  )  \}   \vdash \Jtrue{  \millernt{P} \{  (  n  \,\hd  ,   n  \,\tl  )  \}  } $.
+\end{enumlemma}
+
+\begin{proof}
+Parts (\ref{itm:miller:eta-contract:eq-lam}) and
+(\ref{itm:miller:eta-contract:eq-pair}) are by structural induction on
+derivations.  The remaining parts follow from them by induction on
+derivations, using context conversion
+(Lemma~\ref{lem:miller:context-conversion}) and conversion
+(Lemma~\ref{lem:miller:conversion}).
+\end{proof}
+
+
+The problem decomposition operation, summarised in
+Figure~\longref{fig:miller:prob-decompose}, is sound in that it
+preserves well-formedness and provability of problems:
+
+\lemMillerDecompSound*
+\label{apx:miller:decomp-sound}
+
+\begin{proof}[Proof of part (a)]
+For reflexivity \eqref{eqn:miller:decompose:refl}, $\millernt{Q}$ is trivial
+and hence well-formed.
+
+For $\eta$-expanion of functions \eqref{eqn:miller:decompose:fun},
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{  \Pi   \mathit{x}  \!:\!  \millernt{A}   .\,  \millernt{B}   \approx   \Pi   \mathit{x}  \!:\!  \millernt{S}   .\,  \millernt{T}  } $ from the definition
+of problem well-formedness, so
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{A}  \approx  \millernt{S}  \wedge   \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{A} }{ \millernt{S} }   .\,   \millernt{B} \{  \acute{ \mathit{x} }  \}   \approx   \millernt{T} \{  \grave{ \mathit{x} }  \}   } $ by
+injectivity.  The case of $\eta$-expansion of pairs
+\eqref{eqn:miller:decompose:pair} is similar.
+
+For rigid-rigid decomposition of equations between $\Pi$-types
+\eqref{eqn:miller:decompose:pi} or $\Sigma$-types
+\eqref{eqn:miller:decompose:sigma}, the second component of the
+conjunction is well-formed because the first component may be assumed
+as a hypothesis.
+
+For rigid-rigid decomposition of variable applications
+\eqref{eqn:miller:decompose:neu}, use
+Lemma~\ref{lem:miller:spiny-sound}.
+
+For rigid-rigid mismatch \eqref{eqn:miller:decompose:rigid-fail},
+$\millernt{Q}$ is false and hence well-formed.
+
+For $\eta$-contraction of subterms \eqref{eqn:miller:simp:fun},
+\eqref{eqn:miller:simp:pair}, use Lemma~\ref{lem:miller:eta-contract}.
+
+The cases that drop unused parameters or twins
+\eqref{eqn:miller:simp:discard}--\eqref{eqn:miller:simp:discard-left-twin}
+correspond to proving admissibility for appropriate forms of
+strengthening.
+
+Simplification of identical twins \eqref{eqn:miller:simp:refl-twins}
+and $\Sigma$-splitting of parameters
+\eqref{eqn:miller:simp:param-sigma} give well-formed results by the
+substitution lemma (Lemma~\longpref{lem:miller:subs}).
+\end{proof}
+
+\begin{proof}[Proof of part (b)]
+For reflexivity \eqref{eqn:miller:decompose:refl}, $\millernt{P}$ holds
+definitionally.
+
+For the steps that perform $\eta$-expansion and rigid-rigid
+decomposition of $\Pi$ or $\Sigma$-types
+\eqref{eqn:miller:decompose:fun}--\eqref{eqn:miller:decompose:sigma},
+in each case, $\millernt{P}$ follows from $\millernt{Q}$ by a single application of
+the appropriate congruence rule from Figure~\ref{fig:miller:prob-cong}.
+
+For rigid-rigid decomposition of variable applications
+\eqref{eqn:miller:decompose:neu}, use
+Lemma~\ref{lem:miller:spiny-sound}.
+
+For rigid-rigid mismatch \eqref{eqn:miller:decompose:rigid-fail}, the
+proof of $\millernt{Q} \, \!=\! \,  \bot $ can be eliminated to produce a proof of $\millernt{P}$.
+
+For $\eta$-contraction steps \eqref{eqn:miller:simp:fun} and
+\eqref{eqn:miller:simp:pair}, use Lemma~\ref{lem:miller:eta-contract}.
+
+The cases that drop unused parameters or twins
+\eqref{eqn:miller:simp:discard}--\eqref{eqn:miller:simp:discard-left-twin}
+correspond to proving admissibility for appropriate forms of
+weakening. 
+
+Lemma~\ref{lem:miller:twin-elimination} proves the required property for
+simplification of twins \eqref{eqn:miller:simp:refl-twins}.
+
+For $\Sigma$-splitting of parameters
+\eqref{eqn:miller:simp:param-sigma}, instantiating $\millernt{Q}$ with
+$\lambda  \Delta  \millersym{.}     \mathit{x}  \,  \Delta   \,\hd $ for $\mathit{y}$ and $\lambda  \Delta  \millersym{.}     \mathit{x}  \,  \Delta   \,\tl $ for
+$\mathit{z}$ gives the $\millernt{P}$ (up to uses of surjective pairing, using
+Lemma~\ref{lem:miller:eta-contract}).
+% , and instantiating
+% $\millernt{P}$ with $\lambda  \Delta  \millersym{.}   (   \mathit{y}  \,  \Delta  ,    \mathit{z}  \,  \Delta  ) $ gives $\millernt{Q}$.
+\end{proof}
+
+\clearpage
+
+\begin{lemma}[Soundness of pruning]
+\label{lem:miller:pruning-sound}
+Suppose $\Theta \, \!=\! \, \Theta_{{\mathrm{0}}}  \millersym{,}  \beta  \!:\!   \Pi  \Delta  .\,  \millernt{T}   \millersym{,}  \Theta_{{\mathrm{1}}}$.
+\begin{enumerate}[(a)]
+\item If $\Theta  \vdash \, \millerkw{mctx}$ and
+  $\defined{prune} \, \mathcal{V} \, \Delta \, \millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}}  \mapsto  \Delta'$
+  then $\Theta_{{\mathrm{0}}}  \,\vert\,  \Delta'  \vdash \, \millerkw{ctx}$, $ \vars   \millersym{(}  \Delta'  \millersym{)}  \subset   \vars   \millersym{(}  \Delta  \millersym{)}$.
+\item If $\Theta  \vdash \, \millerkw{mctx}$ and
+  $ \defined{pruneTm}\,  \mathcal{V} \,  \millernt{t}  \,\mapsto\, ( \beta ,  \Delta' ) $ then
+  $ \Theta_{{\mathrm{0}}}  \,\vert\,  \cdot \, \,  \vdash   \Type   \ni   \Pi  \Delta'  .\,  \millernt{T}  $ and
+  $ \Theta_{{\mathrm{0}}}  \millersym{,}  \gamma  \!:\!   \Pi  \Delta'  .\,  \millernt{T}   \,\vert\,  \cdot \, \,  \vdash   \Pi  \Delta  .\,  \millernt{T}   \ni  \lambda  \Delta  \millersym{.}    \gamma  \,  \Delta'  $.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part (a) is by induction on the definition of $ \defined{prune} $, observing
+that the bindings in $\Delta'$ are a subset of those in $\Delta$,
+and that $ \defined{prune} $ retains a binding $ \mathit{x}  \!:\!  \millernt{S} $ only if the free
+variables of $\millernt{S}$ have been retained in $\Delta'$.
+Part (b) then follows from part (a), and the fact that $ \defined{pruneTm} $
+checks that $ \fv   \millersym{(}  \millernt{T}  \millersym{)}  \subset   \vars   \millersym{(}  \Delta'  \millersym{)}$, so the type $ \Pi  \Delta'  .\,  \millernt{T} $
+is well-formed.
+\end{proof}
+
+
+
+\lemMillerStepSound*
+\label{apx:miller:step-sound}
+
+\begin{proof}
+By induction on the step taken.
+
+For inversion \eqref{eqn:miller:unify:solve},
+$\iota  \!:\!  \Theta  \millersym{,}  \alpha  \!:\!  \millernt{T}  \millersym{,}  \Theta  \sqsubseteq  \Theta  \millersym{,}  \Theta_{{\mathrm{0}}}  \millersym{,}  \alpha  \millersym{:=}  \lambda \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millersym{.}  \millernt{t}  \!:\!  \millernt{T}  \millersym{,}  \Theta_{{\mathrm{1}}}$
+since $\Theta_{{\mathrm{0}}}  \millersym{,}  \Theta_{{\mathrm{1}}}$ is a dependency-respecting permutation of $\Theta$
+and the solution for $\alpha$ is well-typed.  Moreover
+$ \forall  \Gamma  .\,   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx  \millernt{t} $ holds since
+$  \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}} \, \equiv \,  \millersym{(}  \lambda \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millersym{.}  \millernt{t}  \millersym{)} \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \, \equiv \, \millernt{t} $.
+
+For occurs check failure \eqref{eqn:miller:unify:occur-check-fail}, the
+result is trivial since any problem is true in a failed
+metacontext.
+
+For equation solving by intersection \eqref{eqn:miller:unify:same},
+observe that
+$ \forall  \Gamma  .\,   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx   \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}} $ holds since
+$  \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}} \, \equiv \,  \millersym{(}  \lambda  \Delta  \millersym{.}    \beta  \,  \Delta'   \millersym{)} \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \, \equiv \,   \beta  \,  \Delta'  $
+by the definition of intersection, and similarly
+$  \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}} \, \equiv \,  \millersym{(}  \lambda  \Delta  \millersym{.}    \beta  \,  \Delta'   \millersym{)} \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}}  \, \equiv \,   \beta  \,  \Delta'  $.
+
+For pruning \eqref{eqn:miller:unify:prune}, use
+Lemma~\ref{lem:miller:pruning-sound}.
+
+For pruning failure \eqref{eqn:miller:unify:prune-fail}, the result is
+trivial since $\Theta'$ is failed.
+
+For $\Sigma$-splitting \eqref{eqn:miller:metasimp:sigma}, it suffices
+to check that if $ \Theta  \,\vert\,  \cdot \, \,  \vdash   \Type   \ni   \Pi  \Delta  .\,   \Sigma  \mathit{x}  \!:\!  \millernt{S}  .\,  \millernt{T}   $
+then $ \Theta  \,\vert\,  \cdot \, \,  \vdash   \Type   \ni   \Pi  \Delta  .\,  \millernt{S}  $;
+$ \Theta  \millersym{,}  \alpha_{{\mathrm{0}}}  \!:\!   \Pi  \Delta  .\,  \millernt{S}   \,\vert\,  \cdot \, \,  \vdash   \Type   \ni   \Pi  \Delta  .\,   \millernt{T} \{   \alpha_{{\mathrm{0}}}  \,  \Delta  \}   $ and
+$ \Theta  \millersym{,}  \alpha_{{\mathrm{0}}}  \!:\!   \Pi  \Delta  .\,  \millernt{S}   \millersym{,}  \alpha_{{\mathrm{1}}}  \!:\!   \Pi  \Delta  .\,   \millernt{T} \{   \alpha_{{\mathrm{0}}}  \,  \Delta  \}    \,\vert\,  \cdot \, \,  \vdash   \Pi  \Delta  .\,   \Sigma  \mathit{x}  \!:\!  \millernt{S}  .\,  \millernt{T}    \ni  \lambda  \Delta  \millersym{.}   (   \alpha_{{\mathrm{0}}}  \,  \Delta  ,    \alpha_{{\mathrm{1}}}  \,  \Delta  )  $.
+
+For uncurrying \eqref{eqn:miller:metasimp:pi-sigma}, a similar check
+is needed.
+
+For problem decomposition \eqref{eqn:miller:unify:decompose},
+Lemma~\ref{lem:miller:decomp-sound} gives that
+$\Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{P}    \vdash \, \millerkw{mctx}$ and $\millernt{P}  \Mapsto  \millernt{Q}$ implies
+$ \Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{Q}    \,\vert\,  \cdot \, \,  \vdash \Jtrue{  \forall  \Gamma  .\,  \millernt{P}  } $, since
+$ \Theta  \millersym{,}   ? \,   \forall  \Gamma  .\,  \millernt{Q}    \,\vert\,  \Gamma  \vdash \Jtrue{ \millernt{Q} } $.
+
+For conjunction splitting \eqref{eqn:miller:unify:conj} and removing
+trivial problems \eqref{eqn:miller:unify:trivial}, the result is
+trivial.
+
+For the symmetry step \eqref{eqn:miller:unify:sym}, the result follows
+by induction and symmetry of the definitional equality
+(Lemma~\ref{lem:miller:equivalence}).
+
+For the suffix step \eqref{eqn:miller:unify:suffix}, observe that if
+$\theta  \!:\!  \Theta  \sqsubseteq  \Theta'$ and $\Theta  \millersym{,}  \Theta_{{\mathrm{0}}}  \vdash \, \millerkw{mctx}$ then
+$\Theta'  \millersym{,}   \theta   \Theta_{{\mathrm{0}}}   \vdash \, \millerkw{mctx}$ and weakening means that
+$\millersym{(}  \theta  \millersym{,}  \iota  \millersym{)}  \!:\!  \Theta  \millersym{,}  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta'  \millersym{,}   \theta   \Theta_{{\mathrm{0}}} $.
+\end{proof}
+
+
+
+\subsection{Generality}
+
+I will need standard no confusion and no cycle results for the
+definitional equality, in order to prove that the steps that reject
+impossible equations are most general.
+
+
+\begin{lemma}[No confusion]
+\label{lem:miller:no-confusion}
+If $ \millernt{s}  \independent  \millernt{t} $ then there are no $\Theta$ and $\Gamma$ such that
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv  \millernt{t} $.  Moreover, if $ \millernt{s}  \independent  \millernt{t} $ then
+$ \theta \, \millernt{s}  \independent  \theta \, \millernt{t} $ for any metasubstitution $\theta$.
+\end{lemma}
+
+\begin{proof}
+By induction on the derivation of $ \millernt{s}  \independent  \millernt{t} $, and inversion on the
+definitional equality relation for the first part.
+\end{proof}
+
+\begin{lemma}[No cycle]
+\label{lem:miller:no-cycle}
+Suppose $\millernt{t}$ contains a strong rigid occurrence of
+$ \underline{  \alpha  \, \millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}} } $, or a rigid occurrence of
+$ \underline{  \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}} } $.  Then there are no $\Theta$, $\Gamma$,
+$\theta$ and $\millernt{T}$ such that
+$ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \theta \, \millersym{(}   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \millersym{)}  \equiv  \theta \, \millernt{t} $.
+\end{lemma}
+
+\begin{proof}
+Suppose otherwise, and without loss of generality assume that
+$\theta$ substitutes $\lambda \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millersym{.}  \millernt{s}$ for $\alpha$, so
+$\theta \, \millersym{(}   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \millersym{)} \, \!=\! \, \millernt{s}$.  If $ \underline{  \alpha  \, \millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}} } $
+occurs strong rigidly (under a canonical constructor such as $\Pi$) in
+$\millernt{t}$, then
+$\millersym{[} \, \millercomp{\millernt{t_{\millermv{i}}}  \millersym{/}   \mathit{x_{\millermv{i}}} }{\millermv{i}} \, \millersym{]} \, \millernt{s} \, \!=\! \, \millersym{[} \, \millercomp{\millernt{t_{\millermv{i}}}  \millersym{/}   \mathit{x_{\millermv{i}}} }{\millermv{i}} \, \millersym{]} \, \millersym{(}  \theta \, \millernt{t}  \millersym{)}$ occurs
+strong rigidly in $\theta \, \millernt{t}$.  But substitution cannot remove
+strong rigid occurrences of subterms, so repeating this observation
+shows that $\millernt{s}$ contains an infinitely deep tree of canonical
+constructors, which is a contradiction.
+%% cf. Reed's Theorem 5.1.7
+
+If $ \underline{  \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}} } $ occurs rigidly (under a canonical
+constructor or variable) in $\millernt{t}$, then $\millersym{[} \, \millercomp{ \mathit{y_{\millermv{i}}}   \millersym{/}   \mathit{x_{\millermv{i}}} }{\millermv{i}} \, \millersym{]} \, \millernt{s}$
+occurs rigidly in $\theta \, \millernt{t}$.  Now renaming does not change the
+size of a term, so $\millernt{s}$ is the same size as a subterm of itself,
+which is a contradiction.
+\end{proof}
+
+
+\begin{lemma}
+\label{lem:miller:eq-fv}
+If $ \Theta  \,\vert\,  \Gamma  \vdash  \millernt{T}  \ni  \millernt{s}  \equiv  \millernt{t} $ then
+$ \fv   \millersym{(}  \millernt{s}  \millersym{)} \, \!=\! \,  \fv   \millersym{(}  \millernt{t}  \millersym{)}$.
+% $ \fvrig   \millersym{(}  \millernt{s}  \millersym{)}  \subset   \fv   \millersym{(}  \millernt{t}  \millersym{)}$ and $ \fvrig   \millersym{(}  \millernt{t}  \millersym{)}  \subset   \fv   \millersym{(}  \millernt{s}  \millersym{)}$.
+\end{lemma}
+
+\begin{proof}
+By induction on the derivation.
+\end{proof}
+
+
+\lemMillerDecompGeneral*
+\label{apx:miller:decomp-general}
+
+\begin{proof}
+Lemma~\longref{lem:miller:metasubs} implies
+$ \Theta'  \,\vert\,  \cdot \, \,  \vdash \Jtrue{ \theta \, \millersym{(}   \forall  \Gamma  .\,  \millernt{P}   \millersym{)} } $,
+so $ \Theta'  \,\vert\,  \cdot \, \,  \vdash \Jholds{ \theta \, \millersym{(}   \forall  \Gamma  .\,  \millernt{P}   \millersym{)} } $ by
+Corollary~\longref{cor:miller:true-implies-holds}.  Now proceed by case
+analysis on $\millernt{P}  \Mapsto  \millernt{Q}$, supposing that $\theta \, \millersym{(}   \forall  \Gamma  .\,  \millernt{P}   \millersym{)}$
+is solved and showing that $\theta \, \millersym{(}   \forall  \Gamma  .\,  \millernt{Q}   \millersym{)}$ is solved.
+Without loss of generality assume that $\Gamma$ contains no
+twins,\footnote{By definition, a problem involving twins is solved if
+  the types are equal and the corresponding problem without twins is
+  solved.}  so suppose $ \Theta'  \,\vert\,   \theta   \Gamma   \vdash \Jholds{ \millernt{P} } $ and show that
+$ \Theta'  \,\vert\,   \theta   \Gamma   \vdash \Jholds{ \millernt{Q} } $.
+
+For reflexivity \eqref{eqn:miller:decompose:refl}, $\millernt{Q}$ is trivial.
+
+For the $\eta$-expansion and rigid-rigid decomposition steps
+\eqref{eqn:miller:decompose:fun}--\eqref{eqn:miller:decompose:neu},
+each case follows from inversion on the definitional equality: for
+example, consider the rule for $\Pi$-types
+\eqref{eqn:miller:decompose:pi}.  If
+$ \Theta'  \,\vert\,   \theta   \Gamma   \vdash   \Set   \ni   \Pi   \mathit{x}  \!:\!  \theta \, \millernt{A}   .\,  \theta \, \millernt{B}   \equiv\joinrel\mathrel{[}   \Pi   \mathit{x}  \!:\!  \millernt{U}   .\,  \millernt{V}   \mathrel{]}\joinrel\equiv   \Pi   \mathit{x}  \!:\!  \theta \, \millernt{S}   .\,  \theta \, \millernt{T}  $
+then
+$ \Theta'  \,\vert\,   \theta   \Gamma   \vdash   \Set   \ni  \theta \, \millernt{A}  \equiv\joinrel\mathrel{[}  \millernt{U}  \mathrel{]}\joinrel\equiv  \theta \, \millernt{S} $  and
+$ \Theta'  \,\vert\,   \theta   \Gamma   \millersym{,}   \mathit{x}  \!:\!  \millernt{U}   \vdash   \Set   \ni  \theta \, \millernt{B}  \equiv\joinrel\mathrel{[}  \millernt{V}  \mathrel{]}\joinrel\equiv  \theta \, \millernt{T} $
+by inversion.  Hence
+$ \Theta'  \,\vert\,  \cdot \, \,  \vdash \Jholds{ \theta \, \millersym{(}   \forall  \Gamma  .\,  \millernt{A}  \approx  \millernt{S}   \wedge   \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{A} }{ \millernt{S} }   .\,   \millernt{B} \{  \acute{ \mathit{x} }  \}   \approx   \millernt{T} \{  \grave{ \mathit{x} }  \}    \millersym{)} } $.
+
+For the rigid-rigid mismatch step
+\eqref{eqn:miller:decompose:rigid-fail}, observe that metasubstitution
+cannot remove rigid differences, and rigidly different terms cannot be
+definitionally equal, by Lemma~\ref{lem:miller:no-confusion}.  Thus
+there can be no solution $\theta$.
+
+For the $\eta$-contraction steps \eqref{eqn:miller:simp:fun} and
+\eqref{eqn:miller:simp:pair}, use Lemma~\ref{lem:miller:eta-contract}.
+
+The cases that drop unused parameters or twins
+\eqref{eqn:miller:simp:discard}--\eqref{eqn:miller:simp:discard-left-twin}
+correspond to proving admissibility for appropriate forms of
+strengthening.
+
+For simplification of twins \eqref{eqn:miller:simp:refl-twins}, there
+is nothing to prove, as the definition of
+$ \Jholds{  \forall   \hat{ \mathit{x} } \!:\! \twins{ \millernt{S} }{ \millernt{T} }   .\,  \millernt{P}  } $ means
+$ \Theta  \,\vert\,  \Gamma  \vdash   \Type   \ni  \millernt{S}  \equiv\joinrel\mathrel{[}  \millernt{U}  \mathrel{]}\joinrel\equiv  \millernt{T} $ and
+$ \Jholds{  \forall   \mathit{x}  \!:\!  \millernt{U}   .\,   \millernt{P} \{  \mathit{x}  ,   \mathit{x}  \}   } $.
+
+For $\Sigma$-splitting of parameters
+\eqref{eqn:miller:simp:param-sigma}, use
+Lemma~\longref{lem:miller:subs-holds}.
+\end{proof}
+
+
+\begin{lemma}[Generality of pruning]
+\label{lem:miller:pruning-general}
+If $ \defined{pruneTm}\,  \millersym{(}   \fv   \millersym{(}  e  \millersym{)}  \millersym{)} \,  \millernt{t}  \,\mapsto\, ( \beta ,  \Delta' ) $ and there is some
+$\theta  \!:\!  \Theta  \millersym{,}  \beta  \!:\!   \Pi  \Delta  .\,  \millernt{T}   \millersym{,}  \Theta'  \sqsubseteq  \Theta_{{\mathrm{1}}}$ such that
+$ \Theta_{{\mathrm{1}}}  \,\vert\,   \theta   \Gamma   \vdash  \millernt{U}  \ni  \theta \, \millersym{(}    \alpha   \cdot  e   \millersym{)}  \equiv  \theta \, \millernt{t} $, then
+there exists
+$\zeta  \!:\!  \Theta  \millersym{,}  \gamma  \!:\!   \Pi  \Delta'  .\,  \millernt{T}   \millersym{,}  \beta  \millersym{:=}  \lambda  \Delta  \millersym{.}    \gamma  \,  \Delta'   \!:\!   \Pi  \Delta  .\,  \millernt{T}   \millersym{,}  \Theta'  \millersym{,}   ? \,   \forall  \Gamma  .\,    \alpha   \cdot  e   \approx  \millernt{t}    \sqsubseteq  \Theta_{{\mathrm{1}}}$ with
+$\theta  \equiv   \zeta  \cdot  \iota $.
+\end{lemma}
+
+\begin{proof}
+Let $\theta \, \!=\! \, \millersym{(}  \theta_{{\mathrm{0}}}  \millersym{,}  \millernt{s}  \millersym{/}  \beta  \millersym{,}  \theta_{{\mathrm{1}}}  \millersym{)}$ and observe that
+$\millernt{s} \, \equiv \, \lambda  \Delta  \millersym{.}  \millernt{u}$ up to $\eta$-conversion.  To see that
+$ \fv   \millersym{(}  \millernt{u}  \millersym{)}  \subset   \vars   \millersym{(}  \Delta'  \millersym{)}$, suppose otherwise, i.e. assume
+$\mathit{x_{\millermv{j}}} \, \in \,   \fv   \millersym{(}  \millernt{u}  \millersym{)}  \setminus   \vars   \millersym{(}  \Delta'  \millersym{)} $.  
+By definition of pruning there is some subterm
+$ \beta  \, \millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}}$ of $\millernt{t}$ such that
+$\defined{prune} \, \mathcal{V} \, \Delta \, \millercomp{\millernt{t_{\millermv{i}}}}{\millermv{i}}  \mapsto  \Delta'$.  Thus
+$\theta \, \millernt{t}$ contains some $\theta \, \millernt{t_{\millermv{j}}}$ with
+$ \fvrig   \millersym{(}  \theta \, \millernt{t_{\millermv{j}}}  \millersym{)}  \not\subset  \mathcal{V}$.  Hence
+$ \fv   \millersym{(}  \theta \, \millernt{t}  \millersym{)}  \not\subset   \fv   \millersym{(}  \theta \, \millersym{(}    \alpha   \cdot  e   \millersym{)}  \millersym{)}$, which 
+contradicts Lemma~\ref{lem:miller:eq-fv}.
+Thus $ \fv   \millersym{(}  \millernt{u}  \millersym{)}  \subset   \vars   \millersym{(}  \Delta'  \millersym{)}$, so the cofactor $\zeta$ can be taken to be
+$\millersym{(}  \theta_{{\mathrm{0}}}  \millersym{,}  \millersym{(}  \lambda  \Delta'  \millersym{.}  \millernt{u}  \millersym{)}  \millersym{/}  \gamma  \millersym{,}  \millersym{(}  \lambda  \Delta  \millersym{.}  \millernt{u}  \millersym{)}  \millersym{/}  \beta  \millersym{,}  \theta_{{\mathrm{1}}}  \millersym{)}$.
+\end{proof}
+
+
+%% A metasubstitution $\theta  \!:\!  \Theta  \sqsubseteq  \Theta'$ is an
+%% \define{isomorphism} if there exists $\theta'  \!:\!  \Theta'  \sqsubseteq  \Theta$ such that
+%% $ \theta'  \cdot  \theta   \equiv  \iota  \!:\!  \Theta  \sqsubseteq  \Theta$ and
+%% $ \theta  \cdot  \theta'   \equiv  \iota  \!:\!  \Theta'  \sqsubseteq  \Theta'$.  Observe that
+%% conjunction splitting \eqref{eqn:miller:unify:conj} and metavariable
+%% simplification \eqref{eqn:miller:metasimp:sigma},
+%% \eqref{eqn:miller:metasimp:pi-sigma} induce isomorphisms. 
+
+
+\thmMillerGeneral*
+\label{apx:miller:general}
+
+\begin{proof}
+By induction on the step taken.  In each case, construct a suitable
+cofactor $\zeta$.  If the induced metasubstitution 
+$\iota  \!:\!  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta_{{\mathrm{1}}}$ is an isomorphism, its inverse can be
+composed with $\theta$ to obtain the required cofactor
+(Lemma~\longpref{lem:milner:isomorphism}).
+
+For equation solving by inversion \eqref{eqn:miller:unify:solve}, let
+$\zeta$ be the appropriate permutation of $\theta$.  Observe
+that $\theta$ is a solution so
+$ \Theta'  \,\vert\,  \cdot \, \,  \vdash \Jholds{ \theta \, \millersym{(}   \forall  \Gamma  .\,   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx  \millernt{t}   \millersym{)} } $
+and hence
+$ \Theta'  \,\vert\,   \theta   \Gamma   \vdash  \millernt{T}  \ni   \millersym{(}  \theta \,  \alpha   \millersym{)} \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}   \equiv  \theta \, \millernt{t} $.
+Then
+$ \Theta'  \,\vert\,  \cdot \, \,  \vdash   \Pi  \Delta  .\,  \millernt{T}   \ni  \theta \,  \alpha   \equiv  \theta \, \millersym{(}  \lambda \, \millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}} \, \millersym{.}  \millernt{t}  \millersym{)} $
+by congruence of $\lambda$, $\eta$-expansion and strengthening, so
+$\theta  \equiv   \zeta  \cdot  \iota $.
+
+For occurs check failure \eqref{eqn:miller:unify:occur-check-fail},
+there can be no solution $\theta$ by
+Lemma~\ref{lem:miller:no-cycle}.
+
+For equation solving by intersection \eqref{eqn:miller:unify:same},
+$ \Theta'  \,\vert\,  \cdot \, \,  \vdash \Jholds{ \theta \, \millersym{(}   \forall  \Gamma  .\,   \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}  \approx   \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}}   \millersym{)} } $
+implies
+$ \Theta'  \,\vert\,   \theta   \Gamma   \vdash  \millernt{T}  \ni   \millersym{(}  \theta \,  \alpha   \millersym{)} \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}   \equiv   \millersym{(}  \theta \,  \alpha   \millersym{)} \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}}  $.
+Up to $\eta$, $\theta \,  \alpha $ is of the form $\lambda  \Delta  \millersym{.}  \millernt{t}$, and
+any variable bound in $\Delta$ corresponding to distinct variables in
+$\millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}}$ and $\millercomp{\mathit{y_{\millermv{i}}}}{\millermv{i}}$ must not occur in $\millernt{t}$,
+as the above definitional equality would fail.  Hence
+$\zeta$ can substitute $\lambda  \Delta'  \millersym{.}  \millernt{t}$ for $\beta$.
+
+For pruning \eqref{eqn:miller:unify:prune}, use
+Lemma~\ref{lem:miller:pruning-general}.
+
+For pruning failure \eqref{eqn:miller:unify:prune-fail},
+observe that metasubstitution cannot add free variables
+(i.e.\ $ \fv   \millersym{(}  \theta \, \millernt{s}  \millersym{)}  \subset   \fv   \millersym{(}  \millernt{s}  \millersym{)}$) or remove rigid occurrences of free
+variables (i.e.\ $ \fvrig   \millersym{(}  \millernt{s}  \millersym{)}  \subset   \fvrig   \millersym{(}  \theta \, \millernt{s}  \millersym{)}$), so the existence
+of a solution would contradict Lemma~\ref{lem:miller:eq-fv}.
+
+For $\Sigma$-splitting \eqref{eqn:miller:metasimp:sigma}, the induced
+metasubstitution is an isomorphism, with the inverse given by substituting
+$\lambda  \Delta  \millersym{.}    \alpha   \,\hd $ for $\alpha_{{\mathrm{0}}}$ and $\lambda  \Delta  \millersym{.}    \alpha   \,\tl $ for
+$\alpha_{{\mathrm{1}}}$.
+
+Similarly, uncurrying \eqref{eqn:miller:metasimp:pi-sigma} induces an
+isomorphism (with the inverse given by currying).
+
+For problem decomposition \eqref{eqn:miller:unify:decompose},
+Lemma~\ref{lem:miller:decomp-general} shows that
+$\zeta \, \!=\! \, \theta$ suffices.
+
+For conjunction splitting \eqref{eqn:miller:unify:conj} and removal of
+trivial problems \eqref{eqn:miller:unify:trivial}, the induced
+metasubstitution is an isomorphism.
+
+For the symmetry step \eqref{eqn:miller:unify:sym}, the result follows
+from the inductive hypothesis and the fact that definitional equality
+is symmetric.
+
+For the suffix step \eqref{eqn:miller:unify:suffix}, the result
+follows by induction.
+\end{proof}
+
+
+
+\subsection{Partial completeness}
+
+\lemMillerProgress*
+\label{apx:miller:progress}
+
+\begin{proof}
+By case analysis on the first unsolved problem in $\Theta$, using step
+\eqref{eqn:miller:unify:suffix} to skip later problems.  If the first
+problem is a conjunction, step \eqref{eqn:miller:unify:conj} applies.
+If not, it is of the form $ \forall  \Gamma  .\,  \millersym{(}  \millernt{s}  \!:\!  \millernt{S}  \millersym{)}  \approx  \millersym{(}  \millernt{t}  \!:\!  \millernt{T}  \millersym{)} $.
+Without loss of generality, assume that $\Gamma$ contains no twins
+(otherwise they can be removed by step
+\eqref{eqn:miller:simp:refl-twins}).  Now
+$ \Theta  \,\vert\,  \Gamma  \vdash \Jtrue{ \millersym{(}  \millernt{S}  \!:\!   \Type   \millersym{)}  \approx  \millersym{(}  \millernt{T}  \!:\!   \Type   \millersym{)} } $ by the heterogeneity
+invariant, and hence $ \Theta  \,\vert\,  \Gamma  \vdash   \Type   \ni  \millernt{S}  \equiv  \millernt{T} $ by
+Corollary~\ref{cor:miller:true-implies-holds}.  In particular,
+$ \fv   \millersym{(}  \millernt{S}  \millersym{)} \, \!=\! \,  \fv   \millersym{(}  \millernt{T}  \millersym{)}$ by Lemma~\ref{lem:miller:eq-fv}.
+
+If $  \beta   \cdot  e' $ is a subterm of $\millernt{s}$ or $\millernt{t}$, the pattern
+condition means that $e'$ consists only of projections and
+applications to variables.  But any projections may be eliminated by
+the lowering step \eqref{eqn:miller:metasimp:sigma}, so assume
+it includes only variables.
+
+Now consider the possible cases for $\millernt{s}$ and $\millernt{t}$.  If they are
+identical, then step \eqref{eqn:miller:decompose:refl} removes the
+reflexive equation.  If one of them is a function or pair, then the
+appropriate $\eta$-expansion step \eqref{eqn:miller:decompose:fun} or
+\eqref{eqn:miller:decompose:pair} applies.
+
+If they are both rigid, then either the heads match so one of the
+decomposition steps
+\eqref{eqn:miller:decompose:pi}--\eqref{eqn:miller:decompose:neu}
+applies, or they do not and the algorithm fails with
+\eqref{eqn:miller:decompose:rigid-fail}.
+
+Otherwise, one of them is flexible.  Suppose without loss of
+generality, using the symmetry step \eqref{eqn:miller:unify:sym} if
+necessary, that $\millernt{s} \, \!=\! \,  \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}$, and consider the
+possible cases for $\millernt{t}$.
+
+If $\millernt{t} \, \!=\! \,  \alpha  \, \millercomp{ \mathit{y_{\millermv{i}}} }{\millermv{i}}$ then step
+\eqref{eqn:miller:unify:same} applies: intersection always succeeds,
+and the condition on the free variables must hold since $\millernt{S}$ and
+$\millernt{T}$ have the same free variables, so any variable removed by
+intersection cannot occur in the type of $\alpha$.
+
+If $\millernt{t}$ has a flexible occurrence of a variable that is not one of
+the $\millercomp{\mathit{x_{\millermv{i}}}}{\millermv{i}}$, then pruning will take a step
+\eqref{eqn:miller:unify:prune}; the pattern condition ensures it will
+not get stuck.  If $\millernt{t}$ has a rigid occurrence of a forbidden
+variable, then unification will fail with step
+\eqref{eqn:miller:unify:prune-fail}.
+
+If $\millernt{t}$ contains a rigid occurrence of $\alpha$, then the occur
+check step \eqref{eqn:miller:unify:occur-check-fail} applies, since
+the evaluation context of $\alpha$ consists only of variables.  By
+the pattern condition, $\millernt{t}$ contains no flexible occurrences of
+$\alpha$.
+
+Finally, to apply the solution step \eqref{eqn:miller:unify:solve},
+an appropriate permutation of the
+metacontext must exist, so that all the dependencies of $\millernt{t}$ can be
+moved before $\alpha$.  Observe that the type of $\millernt{t}$ does not
+transitively depend on $\alpha$, since it is equal to the type of
+$ \alpha  \, \millercomp{ \mathit{x_{\millermv{i}}} }{\millermv{i}}$.  Now by induction on the typing derivation
+for $\millernt{t}$, using the pattern condition and the fact that $\millernt{t}$
+does not contain $\alpha$, none of the subterms of $\millernt{t}$ have
+types that depend on $\alpha$.  In particular, none of the
+metavariables that occur in $\millernt{t}$ have types that depend on
+$\alpha$, so an appropriate permutation exists.  (This
+induction requires the result type of an if-expression to contain no
+metavariables.)
+\end{proof}

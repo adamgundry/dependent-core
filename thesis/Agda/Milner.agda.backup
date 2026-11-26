@@ -1,0 +1,136 @@
+module Milner where
+
+open import Data.Maybe
+open import Data.Nat
+open import Data.Product
+open import Data.Unit
+open import Data.Empty
+
+open import Function
+
+open import Level
+
+open import Relation.Binary.PropositionalEquality
+open import Relation.Nullary
+
+
+Nom = ℕ
+
+record One {l : Level} : Set l where
+  constructor tt
+
+
+
+data Cx : Set
+data Ent (G : Cx) : Set
+data TyVar : Cx -> Set
+data Ty (G : Cx) : Set
+data Sch (G : Cx) : Set
+
+data Cx where
+  nil : Cx
+  _,_ : (G : Cx)(e : Ent G) -> Cx
+
+data Ent G where
+  ty : Ent G
+  tm : (s : Sch G) -> Ent G
+  semi : Ent G
+
+data TyVar where
+  top : forall {G} -> TyVar (G , ty)
+  pop : forall {G e} -> TyVar G -> TyVar (G , e)
+
+data Ty G where
+  var  : (a : TyVar G) -> Ty G
+  _>>_ : (t u : Ty G) -> Ty G
+  nat  : Ty G
+
+data Sch G where
+  ty  : (t : Ty G) -> Sch G
+  all : (s : Sch (G , ty)) -> Sch G
+
+
+⟦_⟧Cx : Cx -> Set₁
+⟦_⟧Ent : {G : Cx} -> Ent G -> ⟦ G ⟧Cx -> Set₁
+⟦_⟧TyVar : {G : Cx} -> TyVar G -> ⟦ G ⟧Cx -> Set
+⟦_⟧Ty : {G : Cx} -> Ty G -> ⟦ G ⟧Cx -> Set
+⟦_⟧Ty₁ : {G : Cx} -> Ty G -> ⟦ G ⟧Cx -> Set₁
+⟦_⟧Sch : {G : Cx} -> Sch G -> ⟦ G ⟧Cx -> Set₁
+
+⟦ nil ⟧Cx = One
+⟦ G , e ⟧Cx = Σ ⟦ G ⟧Cx \ g -> ⟦ e ⟧Ent g
+
+⟦ ty   ⟧Ent g = Set
+⟦ tm s ⟧Ent g = ⟦ s ⟧Sch g
+⟦ semi ⟧Ent g = One
+
+⟦ top   ⟧TyVar (g , A) = A
+⟦ pop a ⟧TyVar (g , A) = ⟦ a ⟧TyVar g
+
+⟦ var a  ⟧Ty g = ⟦ a ⟧TyVar g
+⟦ t >> u ⟧Ty g = ⟦ t ⟧Ty g -> ⟦ u ⟧Ty g
+⟦ nat    ⟧Ty g = ℕ
+
+⟦ var a  ⟧Ty₁ g = Lift (⟦ a ⟧TyVar g)
+⟦ t >> u ⟧Ty₁ g = ⟦ t ⟧Ty g -> ⟦ u ⟧Ty₁ g
+⟦ nat    ⟧Ty₁ g = Lift ℕ
+
+⟦ ty t  ⟧Sch g = ⟦ t ⟧Ty₁ g
+⟦ all s ⟧Sch g = (a : Set) -> ⟦ s ⟧Sch (g , a)
+
+
+data TmVar : (G : Cx) -> (⟦ G ⟧Cx -> Set₁) -> Set₂ where
+  top : forall {G s} -> TmVar (G , tm s) (⟦ s ⟧Sch ∘ proj₁)
+  pop : forall {G s e} -> TmVar G s -> TmVar (G , e) (s ∘ proj₁)
+
+
+data Tm (G : Cx) : (⟦ G ⟧Cx -> Set₁) -> Set₂ where
+  var : forall {s} -> 
+            TmVar G s ->
+            Tm G s
+  lam : (t u : Ty G) -> 
+            Tm (G , tm (ty t)) (⟦ u ⟧Ty₁ ∘ proj₁) ->
+            Tm G (\ g -> ⟦ t ⟧Ty g -> ⟦ u ⟧Ty₁ g)
+  app : forall {t u : ⟦ G ⟧Cx -> Set₁} ->
+            Tm G (\ g -> t g -> u g) ->
+            Tm G t ->
+            Tm G u
+  abs : forall {t : ⟦ G ⟧Cx -> Set -> Set₁} ->
+            Tm (G , ty) (\ { (g , a) -> t g a }) ->
+            Tm G (\ g -> (a : Set) -> t g a)
+  ins : forall {t : (⟦ G ⟧Cx × Set) -> Set₁} ->
+            Tm G (\ g -> (a : Set) -> t (g , a)) -> 
+            (u : Ty G) -> 
+            Tm G (\ g -> t (g , ⟦ u ⟧Ty g))
+  leT : forall {t} ->
+            (s : Sch G) ->
+            Tm G ⟦ s ⟧Sch ->
+            Tm (G , tm s) (t ∘ proj₁) ->
+            Tm G t
+  val : ℕ -> Tm G (\ _ -> Lift ℕ)
+  
+
+
+[[_]] : Sch nil -> Set₂
+[[ t ]] = Tm nil (\ _ -> ⟦ t ⟧Sch tt)
+
+
+idd : [[ ty (nat >> nat) ]]
+idd = lam nat nat (var top)
+
+
+two : [[ ty nat ]]
+two = app {t = \ _ -> Lift ℕ} {\ _ -> Lift ℕ} {!idd!} {!!}
+-- app {t = \ _ -> ℕ} idd (val 2)
+
+polyid : [[ all (ty (var top >> var top)) ]]
+polyid = abs (lam (var top) (var top) (var top))
+
+polyapp : [[ ty nat ]]
+polyapp = {!!} -- app (ins polyid nat) two
+
+morefun : [[ ty (nat >> nat) ]]
+morefun = leT (all (ty (var top >> var top))) polyid
+              {!app {u = \ _ -> ℕ -> Lift ℕ} ? ?!} 
+
+--            (app (ins (var top) (nat >> nat)) (ins {!var top!} {!!}))

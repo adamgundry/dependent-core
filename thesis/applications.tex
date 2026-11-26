@@ -1,0 +1,2477 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+
+\chapter{Applications}
+\label{chap:applications}
+\setcounter{subsection}{0}
+
+In this chapter, the hard work of the previous chapters finally pays
+off.  Having introduced the \inch\ language and explained how to
+elaborate it into the \evidence\ language, I now give examples of
+using it to write programs.  I start with some familiar operations on
+vectors (\ref{sec:applications:vectors}), before implementing merge
+sort (\ref{sec:applications:mergesort}) and left-leaning red-black
+tree insertion and deletion (\ref{sec:applications:red-black}).  I
+demonstrate an approach to checking the time complexity of function
+definitions (\ref{sec:applications:cost}).  Finally, I show how to
+implement units of measure based on numeric constraints
+(\ref{sec:applications:units}), in contrast to the built-in support
+for abelian groups described in Chapter~\ref{chap:units}.
+
+
+\subsubsection{The \inch\ preprocessor}
+
+The examples in this chapter have been checked with a prototype
+implementation of
+\inch\footnote{\url{http://hackage.haskell.org/package/inch},
+  \url{https://github.com/adamgundry/inch}}.  The prototype consists
+of a preprocessor that typechecks a source file and converts it into
+type-correct GHC Haskell, erasing type dependencies.  This means that
+certain features cannot be supported.  For example, large eliminations
+(where types depend on shared terms) are impossible to implement.
+
+The prototype implementation differs from the language laid out in the
+previous chapters in a number of respects.  In particular, it retains
+a strong distinction between the term, type and kind levels, which
+limits its flexibility compared to the final design.  The kind system
+consists only of \ensuremath{\mathbin{*}}, \ensuremath{\mathbb{Z} } and higher kinds; other promoted
+datatypes and kind polymorphism are not implemented.
+
+The language of shared expressions, that may occur in terms and in
+types, is heavily restricted: only integers and arithmetic operations
+are available.  Similarly, type equality constraints may involve only
+integers, and GADTs may use only integer indices.  The kind \ensuremath{\mathbb{N} } is
+represented by \ensuremath{\mathbb{Z} } with an inequality constraint.
+
+The flexible approach to implicit and explicit arguments based on type
+schemes, described in Section~\longref{sec:elaboration:schemes}, is
+not implemented.  Rather, $\forall$-quantifiers are always implicit
+and $\Pi$-quantifiers are always explicit, even though they are
+written with a dot (so \ensuremath{\Pi \;(\variable{m}\mathbin{::}\mathbb{N} )\,.\, \variable{\tau}} means
+\ensuremath{\Pi \;(\variable{m}\mathbin{::}\mathbb{N} )\to \variable{\tau}}).
+
+Terms that lie in the shared fragment must be marked
+with braces.  This includes applications of $\Pi$-quantified functions
+and the patterns that define them.  For example, if
+\ensuremath{\variable{f}\mathbin{::}\Pi \;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{Vec}\;\variable{a}\;\variable{n}} then \ensuremath{\variable{f}\;\{\mskip1.5mu \variable{x}\mathbin{+}\mathrm{2}\mskip1.5mu\}\mathbin{::}\mathsf{Vec}\;\variable{a}\;(\variable{x}\mathbin{+}\mathrm{2})}.
+Otherwise, the syntax is broadly that of Haskell extended with
+kind signatures, scoped type variables, GADTs and higher-rank types.
+One minor extension is that multiple variables may share a kind
+signature: for example, \ensuremath{\forall\! \;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, \variable{t}} is legal.
+
+Type inference is implemented along the lines of elaboration as
+described in Chapter~\ref{chap:elaboration}, although instead of
+generating evidence terms, dependency-erased Haskell programs are
+produced.  Constraint solving is based on the abelian group
+unification algorithm in Chapter~\ref{chap:units}, extended to the
+ring $\mathbb{Z}$.  Any remaining purely numeric constraints are
+checked using a decision procedure for Presburger arithmetic
+\citep{diatchki:presburger}.  This works well for linear constraints,
+but means that support for constraints involving multiplication is
+more limited.
+
+Kind inference is not performed, so kinds must be annotated explicitly
+(otherwise they default to \ensuremath{\mathbin{*}}).  This means that variables will
+usually be explicitly quantified.  In a more complete implementation,
+this would not be necessary.
+
+Newtypes are not supported; where they are used in examples, they have
+been manually translated to the corresponding single-constructor data
+type behind the scenes.  Support for typeclasses is extremely limited,
+and they will generally not be used in the examples.
+
+Despite these restrictions, it is still possible to implement useful
+examples.  Where relevant, I will point out opportunities to improve
+the examples given a full-scale implementation of the \inch\ system.
+
+
+\section{Vectors}
+\label{sec:applications:vectors}
+
+Recall the definition of vectors as an indexed family of
+types:\footnote{Sensitive Haskell programmers may wonder why the kind
+  of \ensuremath{\mathsf{Vec}} is not \ensuremath{\mathbb{N} \to \mathbin{*}\to \mathbin{*}}, since then \ensuremath{\mathsf{Vec}\;\variable{n}} is a monad for
+  any \ensuremath{\variable{n}} with the diagonal \ensuremath{\Varid{join}}, as shown in
+  Subsection~\longref{subsec:inch:implicit}.  Unfortunately, this
+  would make it harder to regard \ensuremath{\mathsf{Vec}} as a type indexed by \ensuremath{\mathbb{N} },
+  since Haskell treats type application as injective.}
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Vec}\mathbin{::}\mathbin{*}\to \mathbb{N} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{Nil}{}\<[13]%
+\>[13]{}\mathbin{::}\mathsf{Vec}\;\variable{a}\;\mathrm{0}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{Cons}{}\<[13]%
+\>[13]{}\mathbin{::}\forall\! \;\variable{a}\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \variable{a}\to \mathsf{Vec}\;\variable{a}\;\variable{n}\to \mathsf{Vec}\;\variable{a}\;(\variable{n}\mathbin{+}\mathrm{1}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Here are some standard functions on vectors.  The types of \ensuremath{\Varid{head}} and
+\ensuremath{\Varid{tail}} ensure they are never called on the empty vector, and lengths
+are tracked appropriately in the other cases.  Most of the function
+definitions use polymorphic recursion and pattern-matching on GADTs,
+so their types must be specified.  As discussed in
+Subsection~\longref{subsec:inch:full-spectrum}, the helper function
+for \ensuremath{\Varid{reverse}} implicitly requires a proof that
+\ensuremath{(\variable{m}\mathbin{+}\mathrm{1})\mathbin{+}\variable{n}\,\sim\, \variable{m}\mathbin{+}(\variable{n}\mathbin{+}\mathrm{1})}, so additional constraint solving beyond
+the inductive definition of \ensuremath{\mathbin{+}} is required.  The \ensuremath{\Varid{lookup}} function
+demonstrates the use of $\Pi$-types: the index \ensuremath{\variable{m}} must be supplied at
+runtime, but statically known to be below the length \ensuremath{\variable{n}}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{23}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{27}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{30}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{head}\mathbin{::}\forall\! \;(\variable{n}\mathbin{::}\mathbb{N} )\;\variable{a}\,.\, \mathsf{Vec}\;\variable{a}\;(\variable{n}\mathbin{+}\mathrm{1})\to \variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{head}\;(\mathsf{Cons}\;\variable{x}\;\anonymous )\mathrel{=}\variable{x}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{tail}\mathbin{::}\forall\! \;(\variable{n}\mathbin{::}\mathbb{N} )\;\variable{a}\,.\, \mathsf{Vec}\;\variable{a}\;(\variable{n}\mathbin{+}\mathrm{1})\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{tail}\;(\mathsf{Cons}\;\anonymous \;\variable{xs})\mathrel{=}\variable{xs}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{append}\mathbin{::}\forall\! \;\variable{a}\;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{Vec}\;\variable{a}\;\variable{m}\to \mathsf{Vec}\;\variable{a}\;\variable{n}\to \mathsf{Vec}\;\variable{a}\;(\variable{m}\mathbin{+}\variable{n}){}\<[E]%
+\\
+\>[3]{}\Varid{append}\;\mathsf{Nil}\;{}\<[23]%
+\>[23]{}\variable{ys}{}\<[27]%
+\>[27]{}\mathrel{=}\variable{ys}{}\<[E]%
+\\
+\>[3]{}\Varid{append}\;(\mathsf{Cons}\;\variable{x}\;\variable{xs})\;{}\<[23]%
+\>[23]{}\variable{ys}{}\<[27]%
+\>[27]{}\mathrel{=}\mathsf{Cons}\;\variable{x}\;(\Varid{append}\;\variable{xs}\;\variable{ys}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{reverse}\mathbin{::}\forall\! \;(\variable{n}\mathbin{::}\mathbb{N} )\;\variable{a}\,.\, \mathsf{Vec}\;\variable{a}\;\variable{n}\to \mathsf{Vec}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{reverse}\;\variable{xs}\mathrel{=}\ident{help}\;\variable{xs}\;\mathsf{Nil}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\mathbin{::}\forall\! \;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{N} )\;\variable{a}\,.\, \mathsf{Vec}\;\variable{a}\;\variable{m}\to \mathsf{Vec}\;\variable{a}\;\variable{n}\to \mathsf{Vec}\;\variable{a}\;(\variable{m}\mathbin{+}\variable{n}){}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\mathsf{Nil}\;{}\<[25]%
+\>[25]{}\variable{ys}\mathrel{=}\variable{ys}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;(\mathsf{Cons}\;\variable{x}\;\variable{xs})\;{}\<[25]%
+\>[25]{}\variable{ys}\mathrel{=}\ident{help}\;\variable{xs}\;(\mathsf{Cons}\;\variable{x}\;\variable{ys}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{lookup}\mathbin{::}\forall\! \;(\variable{n}\mathbin{::}\mathbb{N} )\;\variable{a}\,.\, \Pi \;(\variable{m}\mathbin{::}\mathbb{N} )\,.\, \variable{m}\mathbin{<}\variable{n}\Rightarrow \mathsf{Vec}\;\variable{a}\;\variable{n}\to \variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{lookup}\;\{\mskip1.5mu \mathrm{0}\mskip1.5mu\}\;{}\<[17]%
+\>[17]{}(\mathsf{Cons}\;\variable{x}\;\anonymous ){}\<[30]%
+\>[30]{}\mathrel{=}\variable{x}{}\<[E]%
+\\
+\>[3]{}\Varid{lookup}\;\{\mskip1.5mu \variable{k}\mathbin{+}\mathrm{1}\mskip1.5mu\}\;{}\<[17]%
+\>[17]{}(\mathsf{Cons}\;\anonymous \;\variable{xs}){}\<[30]%
+\>[30]{}\mathrel{=}\Varid{lookup}\;\{\mskip1.5mu \variable{k}\mskip1.5mu\}\;\variable{xs}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The fold for vectors has a rank-2 type, because for the \ensuremath{\mathsf{Cons}}
+constructor it needs to abstract over the length \ensuremath{\variable{m}} of the tail.
+Apart from the more informative type signature, it is essentially the
+same as the traditional \ensuremath{\Varid{foldr}} for lists.  Indeed, it will erase to
+such a function at runtime.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{foldVec}\mathbin{::}{}\<[15]%
+\>[15]{}\forall\! \;(\variable{f}\mathbin{::}\mathbb{N} \to \mathbin{*})\;\variable{a}\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[15]{}\hsindent{2}{}\<[17]%
+\>[17]{}\variable{f}\;\mathrm{0}\to (\forall\! \;(\variable{m}\mathbin{::}\mathbb{N} )\,.\, \variable{a}\to \variable{f}\;\variable{m}\to \variable{f}\;(\variable{m}\mathbin{+}\mathrm{1}))\to \mathsf{Vec}\;\variable{a}\;\variable{n}\to \variable{f}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{foldVec}\;\variable{n}\;\variable{c}\;\mathsf{Nil}{}\<[28]%
+\>[28]{}\mathrel{=}\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{foldVec}\;\variable{n}\;\variable{c}\;(\mathsf{Cons}\;\variable{x}\;\variable{xs}){}\<[28]%
+\>[28]{}\mathrel{=}\variable{c}\;\variable{x}\;(\Varid{foldVec}\;\variable{n}\;\variable{c}\;\variable{xs}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+As one would expect, \ensuremath{\Varid{foldVec}\;\mathsf{Nil}\;\mathsf{Cons}} is well-typed and equal to the
+identity function on vectors.  Unfortunately the usual definition of
+\ensuremath{\Varid{append}} via a fold,
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{append'}\;\variable{xs}\;\variable{ys}\mathrel{=}\Varid{foldVec}\;\variable{ys}\;\mathsf{Cons}\;\variable{xs}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+does not typecheck, because of the lack of type-level
+$\lambda$-abstraction.  It is possible to work around this, at the
+cost of some syntactic overhead, using a newtype:
+
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{newtype}\;\mathsf{Plus}\;\variable{a}\;\variable{m}\;\variable{n}\mathrel{=}\mathsf{Plus}\;\{\mskip1.5mu \Varid{unPlus}\mathbin{::}\variable{a}\;(\variable{m}\mathbin{+}\variable{n})\mskip1.5mu\}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{37}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{append''}\mathbin{::}\forall\! \;\variable{a}\;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{Vec}\;\variable{a}\;\variable{m}\to \mathsf{Vec}\;\variable{a}\;\variable{n}\to \mathsf{Vec}\;\variable{a}\;(\variable{m}\mathbin{+}\variable{n}){}\<[E]%
+\\
+\>[3]{}\Varid{append''}\;\variable{xs}\;\variable{ys}\mathrel{=}\Varid{unPlus}\;(\Varid{foldVec}\;{}\<[37]%
+\>[37]{}(\mathsf{Plus}\;\variable{ys})\;{}\<[E]%
+\\
+\>[37]{}(\backslash\, \variable{z}\;\variable{zs}\to \mathsf{Plus}\;(\mathsf{Cons}\;\variable{z}\;(\Varid{unPlus}\;\variable{zs})))\;\variable{xs}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\section{Merge sort}
+\label{sec:applications:mergesort}
+
+I now implement merge sort, based on a similar example by
+\citet{altenkirch2005} in the dependently typed programming language
+\Epigram\ \citep{mcbride2004:view-from-the-left}.  The type of the
+sorting function guarantees that it preserves the length of the vector
+and returns a sorted result, if anything.  No proof manipulation is
+necessary, and the program erases to a natural implementation of merge
+sort for lists of integers.  I do not show that the result is a
+permutation of the input, as this would require a more expressive type
+system; \citet{xi2008:quicksort} does so for quicksort in \ATSlang.
+On similar lines, \citet{xi1998:thesis} gives an example of merge sort
+in \DependentML\ that verifies the length of the input is preserved.
+
+Of course, Haskell's type system does not check the totality of our
+programs, so this is only a partial correctness result.  Higher-rank
+types allow me to express the fold-based recursion structure of the
+key functions, making the termination reasoning more obvious to the
+reader, if not the compiler.
+
+In principle, it is possible to express something similar using GADTs
+and type families, but the complexity of the implementation and the
+manual proofs involved would be much greater.  \citet{mu2007} provides
+an impressive example that verifies length-preservation, but not
+ordering, in this manner.
+
+The point of this example is not that it is a verified implementation
+of merge sort, as there are many such programs already.  Rather, it
+shows the utility of type-level numbers in Haskell and the ease with
+which they integrate with Haskell programming idioms (such as folds)
+and features (higher-rank types and polymorphic recursion).
+
+A \ensuremath{\mathsf{Tree}} is a leaf-labelled binary tree indexed by the number of
+leaves.  Its construction ensures that it is balanced, as the subtrees
+of each node differ in size by at most one.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{12E}{@{}l@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Tree}\mathbin{::}\mathbin{*}\to \mathbb{N} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Empty}{}\<[12]%
+\>[12]{}\mathbin{::}{}\<[12E]%
+\>[16]{}\mathsf{Tree}\;\variable{a}\;\mathrm{0}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Leaf}{}\<[12]%
+\>[12]{}\mathbin{::}{}\<[12E]%
+\>[16]{}\variable{a}\to \mathsf{Tree}\;\variable{a}\;\mathrm{1}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Even}{}\<[12]%
+\>[12]{}\mathbin{::}{}\<[12E]%
+\>[16]{}\forall\! \;\variable{a}\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathrm{1}\leq \variable{n}\Rightarrow \mathsf{Tree}\;\variable{a}\;\variable{n}\to \mathsf{Tree}\;\variable{a}\;\variable{n}\to {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}\mathsf{Tree}\;\variable{a}\;(\mathrm{2}\mathbin{*}\variable{n}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Odd}{}\<[12]%
+\>[12]{}\mathbin{::}{}\<[12E]%
+\>[16]{}\forall\! \;\variable{a}\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathrm{1}\leq \variable{n}\Rightarrow \mathsf{Tree}\;\variable{a}\;(\variable{n}\mathbin{+}\mathrm{1})\to \mathsf{Tree}\;\variable{a}\;\variable{n}\to {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}\mathsf{Tree}\;\variable{a}\;(\mathrm{2}\mathbin{*}\variable{n}\mathbin{+}\mathrm{1}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Just like for vectors, the fold for trees uses higher-rank types.
+This version is slightly simplified, as it hides the distinction
+between even and odd nodes.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{30}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{35}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{foldTree}\mathbin{::}{}\<[16]%
+\>[16]{}\forall\! \;(\variable{f}\mathbin{::}\mathbb{N} \to \mathbin{*})\;\variable{a}\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}\variable{f}\;\mathrm{0}\to (\variable{a}\to \variable{f}\;\mathrm{1})\to (\forall\! \;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, \variable{f}\;\variable{m}\to \variable{f}\;\variable{n}\to \variable{f}\;(\variable{m}\mathbin{+}\variable{n}))\to {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}\mathsf{Tree}\;\variable{a}\;\variable{n}\to \variable{f}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{foldTree}\;\variable{e}\;\variable{l}\;\variable{n}\;\mathsf{Empty}{}\<[30]%
+\>[30]{}\mathrel{=}\variable{e}{}\<[E]%
+\\
+\>[3]{}\Varid{foldTree}\;\variable{e}\;\variable{l}\;\variable{n}\;(\mathsf{Leaf}\;\variable{a}){}\<[30]%
+\>[30]{}\mathrel{=}\variable{l}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{foldTree}\;\variable{e}\;\variable{l}\;\variable{n}\;(\mathsf{Even}\;\variable{x}\;\variable{y}){}\<[30]%
+\>[30]{}\mathrel{=}\variable{n}\;{}\<[35]%
+\>[35]{}(\Varid{foldTree}\;\variable{e}\;\variable{l}\;\variable{n}\;\variable{x})\;(\Varid{foldTree}\;\variable{e}\;\variable{l}\;\variable{n}\;\variable{y}){}\<[E]%
+\\
+\>[3]{}\Varid{foldTree}\;\variable{e}\;\variable{l}\;\variable{n}\;(\mathsf{Odd}\;\variable{x}\;\variable{y}){}\<[30]%
+\>[30]{}\mathrel{=}\variable{n}\;{}\<[35]%
+\>[35]{}(\Varid{foldTree}\;\variable{e}\;\variable{l}\;\variable{n}\;\variable{x})\;(\Varid{foldTree}\;\variable{e}\;\variable{l}\;\variable{n}\;\variable{y}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+A tree can be built by folding over a vector, replacing \ensuremath{\mathsf{Nil}} with
+\ensuremath{\mathsf{Empty}} and inserting elements using the balance-preserving \ensuremath{\ident{insert}}
+function:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{mkTree}\mathbin{::}\forall\! \;\variable{a}\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{Vec}\;\variable{a}\;\variable{n}\to \mathsf{Tree}\;\variable{a}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{mkTree}\mathrel{=}\Varid{foldVec}\;\mathsf{Empty}\;\ident{insert}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{insert}\mathbin{::}\forall\! \;\variable{a}\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \variable{a}\to \mathsf{Tree}\;\variable{a}\;\variable{n}\to \mathsf{Tree}\;\variable{a}\;(\variable{n}\mathbin{+}\mathrm{1}){}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{insert}\;\variable{i}\;\mathsf{Empty}{}\<[28]%
+\>[28]{}\mathrel{=}\mathsf{Leaf}\;\variable{i}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{insert}\;\variable{i}\;(\mathsf{Leaf}\;\variable{j}){}\<[28]%
+\>[28]{}\mathrel{=}\mathsf{Even}\;(\mathsf{Leaf}\;\variable{i})\;(\mathsf{Leaf}\;\variable{j}){}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{insert}\;\variable{i}\;(\mathsf{Even}\;\variable{l}\;\variable{r}){}\<[28]%
+\>[28]{}\mathrel{=}\mathsf{Odd}\;(\ident{insert}\;\variable{i}\;\variable{l})\;\variable{r}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{insert}\;\variable{i}\;(\mathsf{Odd}\;\variable{l}\;\variable{r}){}\<[28]%
+\>[28]{}\mathrel{=}\mathsf{Even}\;\variable{l}\;(\ident{insert}\;\variable{i}\;\variable{r}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+A simple definition such as \ensuremath{\Varid{mkTree}}, which does not pattern-match on
+GADTs or use polymorphic recursion, does not need a top-level type
+signature.  The bidirectional type inference algorithm is quite
+capable of inferring this type.  However, I include the signature
+for consistency and clarity.
+
+Ordered vectors are indexed by lower and upper bounds, plus length.
+They are restricted to containing integers (by the $\Pi$-quantifier).
+Ideally one should extend \ensuremath{\mathbb{Z} } with top and bottom elements, to
+allow unbounded data.  These restrictions derive from the limitations
+of the preprocessor; the theory given in Chapter~\ref{chap:evidence}
+can support the general case.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{12E}{@{}l@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{OVec}\mathbin{::}\mathbb{Z} \to \mathbb{Z} \to \mathbb{N} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{ONil}{}\<[12]%
+\>[12]{}\mathbin{::}{}\<[12E]%
+\>[16]{}\forall\! \;(\variable{l}\;\variable{u}\mathbin{::}\mathbb{Z} )\,.\, \variable{l}\leq \variable{u}\Rightarrow \mathsf{OVec}\;\variable{l}\;\variable{u}\;\mathrm{0}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{OCons}{}\<[12]%
+\>[12]{}\mathbin{::}{}\<[12E]%
+\>[16]{}\forall\! \;(\variable{l}\;\variable{u}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, \variable{l}\leq \variable{x}\Rightarrow {}\<[E]%
+\\
+\>[16]{}\hsindent{2}{}\<[18]%
+\>[18]{}\mathsf{OVec}\;\variable{x}\;\variable{u}\;\variable{n}\to \mathsf{OVec}\;\variable{l}\;\variable{u}\;(\variable{n}\mathbin{+}\mathrm{1}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+Given two ordered vectors, the \ensuremath{\Varid{merge}} function combines them to
+produce a single ordered vector.  It uses the syntax for guards that
+introduce local constraints described in
+Subsection~\ref{subsec:inch:introduction:constraints}.  The second
+guard is redundant, but to see this the implementation would need to
+negate the results of previous tests when checking patterns, which is
+not currently supported.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{52}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{merge}\mathbin{::}{}\<[13]%
+\>[13]{}\forall\! \;(\variable{l}\;\variable{u}\mathbin{::}\mathbb{Z} )\;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[13]{}\hsindent{4}{}\<[17]%
+\>[17]{}\mathsf{OVec}\;\variable{l}\;\variable{u}\;\variable{m}\to \mathsf{OVec}\;\variable{l}\;\variable{u}\;\variable{n}\to \mathsf{OVec}\;\variable{l}\;\variable{u}\;(\variable{m}\mathbin{+}\variable{n}){}\<[E]%
+\\
+\>[3]{}\Varid{merge}\;\mathsf{ONil}\;{}\<[25]%
+\>[25]{}\variable{ys}{}\<[52]%
+\>[52]{}\mathrel{=}\variable{ys}{}\<[E]%
+\\
+\>[3]{}\Varid{merge}\;\variable{xs}\;{}\<[25]%
+\>[25]{}\mathsf{ONil}{}\<[52]%
+\>[52]{}\mathrel{=}\variable{xs}{}\<[E]%
+\\
+\>[3]{}\Varid{merge}\;(\mathsf{OCons}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{xs})\;{}\<[25]%
+\>[25]{}(\mathsf{OCons}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{ys}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mid \{\mskip1.5mu \variable{x}\leq \variable{y}\mskip1.5mu\}{}\<[17]%
+\>[17]{}\mathrel{=}\mathsf{OCons}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\Varid{merge}\;\variable{xs}\;(\mathsf{OCons}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{ys})){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mid \{\mskip1.5mu \variable{x}\mathbin{>}{}\<[13]%
+\>[13]{}\variable{y}\mskip1.5mu\}{}\<[17]%
+\>[17]{}\mathrel{=}\mathsf{OCons}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\Varid{merge}\;(\mathsf{OCons}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{xs})\;\variable{ys}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The type \ensuremath{\mathsf{In}\;\variable{l}\;\variable{u}} represents integers in the interval \ensuremath{[\mskip1.5mu \variable{l},\variable{u}\mskip1.5mu]}:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{In}\mathbin{::}\mathbb{Z} \to \mathbb{Z} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{In}\mathbin{::}\forall\! \;(\variable{l}\;\variable{u}\mathbin{::}\mathbb{Z} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, (\variable{l}\leq \variable{x},\variable{x}\leq \variable{u})\Rightarrow \mathsf{In}\;\variable{l}\;\variable{u}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\Varid{flatten}} function converts a binary tree of numbers in an
+interval to an ordered vector on that same interval, by invoking the
+higher-rank fold over the tree, calling \ensuremath{\Varid{merge}} at each node and
+converting each leaf value into a vector of length 1.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{6}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{flatten}\mathbin{::}\forall\! \;(\variable{l}\;\variable{u}\mathbin{::}\mathbb{Z} )\;(\variable{m}\mathbin{::}\mathbb{N} )\,.\, \variable{l}\leq \variable{u}\Rightarrow \mathsf{Tree}\;(\mathsf{In}\;\variable{l}\;\variable{u})\;\variable{m}\to \mathsf{OVec}\;\variable{l}\;\variable{u}\;\variable{m}{}\<[E]%
+\\
+\>[3]{}\Varid{flatten}\mathrel{=}\Varid{foldTree}\;\mathsf{ONil}\;\Varid{invec}\;\Varid{merge}{}\<[E]%
+\\
+\>[3]{}\hsindent{3}{}\<[6]%
+\>[6]{}\;\mathbf{where} \;{}\<[13]%
+\>[13]{}\Varid{invec}\mathbin{::}\forall\! \;(\variable{l}\;\variable{u}\mathbin{::}\mathbb{Z} )\,.\, \mathsf{In}\;\variable{l}\;\variable{u}\to \mathsf{OVec}\;\variable{l}\;\variable{u}\;\mathrm{1}{}\<[E]%
+\\
+\>[13]{}\Varid{invec}\;(\mathsf{In}\;\{\mskip1.5mu \variable{i}\mskip1.5mu\})\mathrel{=}\mathsf{OCons}\;\{\mskip1.5mu \variable{i}\mskip1.5mu\}\;\mathsf{ONil}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+To merge sort a vector of numbers in an interval to produce an ordered
+vector, it is enough to construct and \ensuremath{\Varid{flatten}} a tree:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{sort}\mathbin{::}\forall\! \;(\variable{l}\;\variable{u}\mathbin{::}\mathbb{Z} )\;(\variable{m}\mathbin{::}\mathbb{N} )\,.\, \variable{l}\leq \variable{u}\Rightarrow \mathsf{Vec}\;(\mathsf{In}\;\variable{l}\;\variable{u})\;\variable{m}\to \mathsf{OVec}\;\variable{l}\;\variable{u}\;\variable{m}{}\<[E]%
+\\
+\>[3]{}\Varid{sort}\mathrel{=}\Varid{flatten}\circ\Varid{mkTree}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Now evaluating \ensuremath{\Varid{sort}\;(\mathsf{Cons}\;(\mathsf{In}\;\{\mskip1.5mu \mathrm{3}\mskip1.5mu\})\;(\mathsf{Cons}\;(\mathsf{In}\;\{\mskip1.5mu \mathrm{1}\mskip1.5mu\})\;(\mathsf{Cons}\;(\mathsf{In}\;\{\mskip1.5mu \mathrm{2}\mskip1.5mu\})\;\mathsf{Nil})))}
+produces the sorted list \ensuremath{\mathsf{OCons}\;\{\mskip1.5mu \mathrm{1}\mskip1.5mu\}\;(\mathsf{OCons}\;\{\mskip1.5mu \mathrm{2}\mskip1.5mu\}\;(\mathsf{OCons}\;\{\mskip1.5mu \mathrm{3}\mskip1.5mu\}\;\mathsf{ONil}))} as
+expected.
+
+
+
+\section{Left-leaning red-black trees}
+\label{sec:applications:red-black}
+
+I now move on to a more advanced example data structure, red-black
+trees.  A \define{left-leaning red-black tree} is a self-balancing
+binary search tree, designed to give good performance for insertion,
+deletion and membership test operations.\footnote{Left-leaning
+  red-black trees were introduced by
+  \citet{sedgewick2008:left-leaning}, as a simplification of the
+  original red-black trees of \citet{bayer1972}, obtained by omitting
+  invariant 2.  Regarding red nodes as part of their
+  parent nodes, an LLRBT is a 2-3 tree;
+  a normal red-black tree is a 2-3-4 tree.}  Every node is
+coloured either red or black, subject to the following invariants:
+\begin{enumerate}
+\item All leaves, and both children of a red node, are black.
+\item The right child of a black node is black.
+\item Both children of an internal node have the same black height
+  (the number of black nodes on any path to a leaf).
+\end{enumerate}
+
+There has been much research on implementing red-black trees in
+functional languages, building on foundations laid by
+\citet{okasaki1998:data-structures}, who dealt with insertion but not
+deletion.  \citet{might:red-black} showed how to extend Okasaki's
+implementation to deletion by adding two extra colours for tracking
+temporary invariant violations.  \citet{yamamoto2011:left-leaning}
+applied Okasaki's work to left-leaning trees.
+
+Another strand of research focused on provably correct functional
+implementations.  \citet{kahrs2001:red-black-types} demonstrated an
+ingenious technique for enforcing the balance invariant of red-black
+trees using the Haskell type system.  \citet{ek2011:left-leaning} used
+\Agda\ to verify the binary search tree and colour invariants of
+left-leaning red-black tree insertion, and
+\citet{oster2011:left-leaning} extended this to deletion.
+
+Most implementations of red-black trees (both functional and
+imperative) work by constructing unbalanced trees and then applying a
+separate rebalancing operation.  This does not work well when
+enforcing the invariants through the type system, because of the need
+to represent slightly malformed trees.  \citet{xi2007}
+implemented red-black trees in \ATSlang, following Okasaki's approach,
+indexing trees by the number of red-red colour violations they
+contain, and requiring that well-formed trees contain no colour
+violations.  In this implementation, I will use McBride and McKinna's
+idea\footnote{Red-black tree insertion was implemented as an example
+  with the \Epigram\ 1 distribution.} of representing the path to the
+point where there would be an invariant violation using a Huet-style
+zipper.  This avoids the need to represent trees that do not obey the
+invariants.
+
+The choice of left-leaning red-black trees here is not crucial.  The
+technique of avoiding malformed trees using a zipper works well for
+other self-balancing binary search trees such as normal red-black
+trees or AVL trees.
+
+
+\subsection{Enforcing red-black tree invariants via types}
+
+To keep track of colours in the type system, I define the following
+singleton GADT.  This is a limitation of the preprocessor: in a full
+implementation, one could simply define an algebraic data type for
+colours (or use the booleans) and use its constructors promoted to the
+type level, which would be slightly neater.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathsf{Black}{}\<[15]%
+\>[15]{}\mathrel{=}\mathrm{0}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{Red}{}\<[15]%
+\>[15]{}\mathrel{=}\mathrm{1}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\mathkw{data}\;\mathsf{Colour}\mathbin{::}\mathbb{Z} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Black}{}\<[12]%
+\>[12]{}\mathbin{::}\mathsf{Colour}\;\mathsf{Black}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Red}{}\<[12]%
+\>[12]{}\mathbin{::}\mathsf{Colour}\;\mathsf{Red}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The type \ensuremath{\mathsf{RBTree}} represents well-formed red-black trees. Trees are
+indexed by lower and upper bounds, their colour and black height, and
+the type checker guarantees that all the invariants hold.  Each leaf
+\ensuremath{\dataCon{E}} stores a proof that its lower bound is strictly smaller than its
+upper bound, ensuring that the keys are stored in ascending order and
+there are no duplicated keys.  There are separate constructors for red
+and black internal nodes (\ensuremath{\mathsf{TR}} and \ensuremath{\mathsf{TB}} respectively).  The indexing
+ensures that the colour invariants are observed.  A $\Pi$-type is used
+to store the key \ensuremath{\variable{x}} on an internal node, so that the ordering
+invariant can be maintained.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{9}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{9E}{@{}l@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{RBTree}\mathbin{::}\mathbb{Z} \to \mathbb{Z} \to \mathbb{Z} \to \mathbb{N} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\dataCon{E}{}\<[9]%
+\>[9]{}\mathbin{::}{}\<[9E]%
+\>[13]{}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\,.\, \variable{i}\mathbin{<}\variable{j}\Rightarrow \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\mathrm{0}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{TR}{}\<[9]%
+\>[9]{}\mathbin{::}{}\<[9E]%
+\>[13]{}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[13]{}\hsindent{4}{}\<[17]%
+\>[17]{}\mathsf{RBTree}\;\variable{i}\;\variable{x}\;\mathsf{Black}\;\variable{n}\to \mathsf{RBTree}\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\mathsf{Red}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{TB}{}\<[9]%
+\>[9]{}\mathbin{::}{}\<[9E]%
+\>[13]{}\forall\! \;(\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[13]{}\hsindent{4}{}\<[17]%
+\>[17]{}\mathsf{RBTree}\;\variable{i}\;\variable{x}\;\variable{c}\;\variable{n}\to \mathsf{RBTree}\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\mathsf{Black}\;(\variable{n}\mathbin{+}\mathrm{1}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The interface that would exposed to the user of the red-black tree
+library hides the colour (always black) and the black height using the
+existential type \ensuremath{\mathsf{RBT}}.  However, the lower and upper bounds are
+visible.  This distinguishes between invariants used only for the
+implementation of the library, which will change as nodes are inserted
+and deleted, from those relevant for the user.  Alternative choices,
+such as concealing the bounds as well, are also possible.
+ \begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{RBT}\mathbin{::}\mathbb{Z} \to \mathbb{Z} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{RBT}\mathbin{::}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to \mathsf{RBT}\;\variable{i}\;\variable{j}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\clearpage
+Given the type \ensuremath{\mathsf{RBTree}}, the corresponding type of one-hole contexts
+can be derived mechanically \citep{mcbride2001:derivative}.  These can
+be used to navigate a tree via a zipper \citep{huet1997:zipper}.  The
+type of one-hole contexts is indexed by two copies of the \ensuremath{\mathsf{RBTree}}
+indices: those provided at the root, and those required at the hole.
+Since the root is always black, however, I can do away with one of
+the indices.
+
+%% It corresponds to regarding |RBTree| as a function on vectors indexed
+%% by $\mathbb{Z}^4$, and taking the Jacobian matrix of partial
+%% derivatives.  (Since the root is always black, however, we can do away
+%% with one of the indices.)
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{52}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{61}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{68}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{68E}{@{}l@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{TreeZip}\mathbin{::}{}\<[20]%
+\>[20]{}\mathbb{Z} \to \mathbb{Z} \to \mathbb{N} \to {}\<[61]%
+\>[61]{}\mbox{\onelinecomment  root indices}{}\<[E]%
+\\
+\>[20]{}\mathbb{Z} \to \mathbb{Z} \to \mathbb{Z} \to \mathbb{N} \to {}\<[61]%
+\>[61]{}\mbox{\onelinecomment  hole indices}{}\<[E]%
+\\
+\>[20]{}\mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Root}{}\<[11]%
+\>[11]{}\mathbin{::}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{TreeZip}\;\variable{i}\;\variable{j}\;\variable{n}\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{ZRL}{}\<[11]%
+\>[11]{}\mathbin{::}\forall\! \;(\variable{i}\;\variable{j}\;\variable{i}'\;\variable{j}'\mathbin{::}\mathbb{Z} )\;(\variable{n}\;\variable{n}'\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[11]{}\hsindent{7}{}\<[18]%
+\>[18]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Red}\;\variable{n}\to \mathsf{RBTree}\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{x}\;\mathsf{Black}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{ZRR}{}\<[11]%
+\>[11]{}\mathbin{::}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[11]{}\hsindent{7}{}\<[18]%
+\>[18]{}\mathsf{RBTree}\;\variable{i}\;\variable{x}\;\mathsf{Black}\;\variable{n}\to \mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Red}\;\variable{n}{}\<[68]%
+\>[68]{}\to {}\<[68E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{ZBL}{}\<[11]%
+\>[11]{}\mathbin{::}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[11]{}\hsindent{7}{}\<[18]%
+\>[18]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Black}\;(\variable{n}\mathbin{+}\mathrm{1}){}\<[52]%
+\>[52]{}\to \mathsf{RBTree}\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{x}\;\variable{c}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{ZBR}{}\<[11]%
+\>[11]{}\mathbin{::}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[11]{}\hsindent{7}{}\<[18]%
+\>[18]{}\mathsf{RBTree}\;\variable{i}\;\variable{x}\;\variable{c}\;\variable{n}\to \mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Black}\;(\variable{n}\mathbin{+}\mathrm{1})\to {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Given a context and a tree that fits in the hole, the whole tree can
+be rebuilt by \ensuremath{\ident{plug}}.  This function is well-typed because the
+indexing discipline of \ensuremath{\mathsf{TreeZip}} exactly matches the demands of
+\ensuremath{\mathsf{RBTree}}.  This also could be obtained for free using generic
+programming techniques \citep{loeh2011:generic-programming}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{plug}\mathbin{::}{}\<[12]%
+\>[12]{}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}\;\variable{n}'\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[12]{}\hsindent{4}{}\<[16]%
+\>[16]{}\mathsf{RBTree}\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to \mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to \mathsf{RBTree}\;\variable{i}'\;\variable{j}'\;\mathsf{Black}\;\variable{n}'{}\<[E]%
+\\
+\>[3]{}\ident{plug}\;\variable{t}\;\mathsf{Root}{}\<[25]%
+\>[25]{}\mathrel{=}\variable{t}{}\<[E]%
+\\
+\>[3]{}\ident{plug}\;\variable{t}\;(\mathsf{ZRL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;\variable{r}){}\<[25]%
+\>[25]{}\mathrel{=}\ident{plug}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{r})\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\ident{plug}\;\variable{t}\;(\mathsf{ZRR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{l}\;\variable{z}){}\<[25]%
+\>[25]{}\mathrel{=}\ident{plug}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{l}\;\variable{t})\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\ident{plug}\;\variable{t}\;(\mathsf{ZBL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;\variable{r}){}\<[25]%
+\>[25]{}\mathrel{=}\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{r})\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\ident{plug}\;\variable{t}\;(\mathsf{ZBR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{l}\;\variable{z}){}\<[25]%
+\>[25]{}\mathrel{=}\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{l}\;\variable{t})\;\variable{z}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\clearpage
+\subsection{Search}
+
+When searching for a key \ensuremath{\variable{x}} in a red-black tree, it can either be
+\ensuremath{\mathsf{Found}\;\variable{z}\;\variable{t}}, where \ensuremath{\variable{z}} is the context in which it was found and \ensuremath{\variable{t}} is
+the subtree with \ensuremath{\variable{x}} at the root, or \ensuremath{\mathsf{Missing}\;\variable{z}}, where \ensuremath{\variable{z}} is the
+context that should have contained \ensuremath{\variable{x}}.  This detailed search result
+information will later be used to implement insertion and deletion.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{14E}{@{}l@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{SearchResult}\mathbin{::}\mathbb{Z} \to \mathbb{Z} \to \mathbb{Z} \to \mathbb{N} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Found}{}\<[14]%
+\>[14]{}\mathbin{::}{}\<[14E]%
+\>[18]{}\forall\! \;(\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to {}\<[E]%
+\\
+\>[22]{}\hsindent{4}{}\<[26]%
+\>[26]{}\mathsf{SearchResult}\;\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{n}'{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Missing}{}\<[14]%
+\>[14]{}\mathbin{::}{}\<[14E]%
+\>[18]{}\forall\! \;(\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\mathbin{::}\mathbb{N} )\,.\, (\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\mathrm{0}\to {}\<[E]%
+\\
+\>[22]{}\hsindent{4}{}\<[26]%
+\>[26]{}\mathsf{SearchResult}\;\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{n}'{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+To \ensuremath{\ident{search}} a tree, a context is built up by comparing the key \ensuremath{\variable{x}} to
+the value \ensuremath{\variable{y}} stored at each node, and descending into the appropriate
+subtree, until the key is found or a leaf is reached.  The invariants
+make it hard to get wrong: if a conditional test is omitted, or an
+invalid result returned, the typechecker will object.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{24}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{38}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{search}\mathbin{::}{}\<[14]%
+\>[14]{}\forall\! \;(\variable{i}'\;\variable{j}'\mathbin{::}\mathbb{Z} )\;(\variable{n}'\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, (\variable{i}'\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j}')\Rightarrow {}\<[E]%
+\\
+\>[14]{}\hsindent{4}{}\<[18]%
+\>[18]{}\mathsf{RBTree}\;\variable{i}'\;\variable{j}'\;\mathsf{Black}\;\variable{n}'\to \mathsf{SearchResult}\;\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{n}'{}\<[E]%
+\\
+\>[3]{}\ident{search}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\mathrel{=}\ident{help}\;\mathsf{Root}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\mathbin{::}{}\<[16]%
+\>[16]{}\forall\! \;(\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, (\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to {}\<[E]%
+\\
+\>[20]{}\hsindent{4}{}\<[24]%
+\>[24]{}\mathsf{SearchResult}\;\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{n}'{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\variable{z}\;\dataCon{E}{}\<[38]%
+\>[38]{}\mathrel{=}\mathsf{Missing}\;\variable{z}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\mathbin{<}\variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{help}\;(\mathsf{ZRL}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{z}\;\variable{r})\;\variable{l}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\,\sim\, \variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\mathsf{Found}\;\variable{z}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r}){}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\mathbin{>}\variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{help}\;(\mathsf{ZRR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{z})\;\variable{r}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\mathbin{<}\variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{help}\;(\mathsf{ZBL}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{z}\;\variable{r})\;\variable{l}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\,\sim\, \variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\mathsf{Found}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r}){}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\mathbin{>}\variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{help}\;(\mathsf{ZBR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{z})\;\variable{r}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The user of the library can be presented with a simple membership
+test:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{37}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{member}\mathbin{::}{}\<[14]%
+\>[14]{}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, (\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow \mathsf{RBT}\;\variable{i}\;\variable{j}\to \mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\ident{member}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{RBT}\;\variable{t})\mathrel{=}\mathkw{case}\;\ident{search}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\mathkw{of}{}\<[E]%
+\\
+\>[3]{}\hsindent{23}{}\<[26]%
+\>[26]{}\mathsf{Missing}\;\anonymous {}\<[37]%
+\>[37]{}\to \mathsf{False}{}\<[E]%
+\\
+\>[3]{}\hsindent{23}{}\<[26]%
+\>[26]{}\mathsf{Found}\;\anonymous \;\anonymous {}\<[37]%
+\>[37]{}\to \mathsf{True}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Insertion}
+
+To insert an element into a red-black tree, use \ensuremath{\ident{search}} to find the
+appropriate location, then add a new node and proceed back up the
+tree, rebalancing on the way.  The \ensuremath{\mathsf{InsProb}} datatype represents the
+kind of problems that may be encountered when rebalancing the tree:
+either it is on the level (inserting a tree into a hole of the correct
+black height, though not necessarily the same colour) or in a panic
+(because a red child would have a red parent).
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{14E}{@{}l@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{InsProb}\mathbin{::}\mathbb{Z} \to \mathbb{Z} \to \mathbb{Z} \to \mathbb{N} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Level}{}\<[14]%
+\>[14]{}\mathbin{::}{}\<[14E]%
+\>[18]{}\forall\! \;(\variable{i}\;\variable{j}\;\variable{c}\;\variable{c}'\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{Colour}\;\variable{c}'\to \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\variable{c}'\;\variable{n}\to {}\<[E]%
+\\
+\>[22]{}\hsindent{4}{}\<[26]%
+\>[26]{}\mathsf{InsProb}\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{PanicRB}{}\<[14]%
+\>[14]{}\mathbin{::}{}\<[14E]%
+\>[18]{}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{RBTree}\;\variable{i}\;\variable{x}\;\mathsf{Red}\;\variable{n}\to \mathsf{RBTree}\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to {}\<[E]%
+\\
+\>[22]{}\hsindent{4}{}\<[26]%
+\>[26]{}\mathsf{InsProb}\;\variable{i}\;\variable{j}\;\mathsf{Red}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{PanicBR}{}\<[14]%
+\>[14]{}\mathbin{::}{}\<[14E]%
+\>[18]{}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{RBTree}\;\variable{i}\;\variable{x}\;\mathsf{Black}\;\variable{n}\to \mathsf{RBTree}\;\variable{x}\;\variable{j}\;\mathsf{Red}\;\variable{n}\to {}\<[E]%
+\\
+\>[22]{}\hsindent{4}{}\<[26]%
+\>[26]{}\mathsf{InsProb}\;\variable{i}\;\variable{j}\;\mathsf{Red}\;\variable{n}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\Varid{insertRBT}} function searches for the element \ensuremath{\variable{x}}, and if it is
+not present, calls the \ensuremath{\Varid{ins}} function defined below with the
+appropriate insertion problem.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{29}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{insertRBT}\mathbin{::}{}\<[17]%
+\>[17]{}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, (\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow {}\<[E]%
+\\
+\>[17]{}\hsindent{1}{}\<[18]%
+\>[18]{}\mathsf{RBT}\;\variable{i}\;\variable{j}\to \mathsf{RBT}\;\variable{i}\;\variable{j}{}\<[E]%
+\\
+\>[3]{}\Varid{insertRBT}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{RBT}\;\variable{t})\mathrel{=}\ident{solveIns}\;(\ident{search}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{solveIns}\mathbin{::}\forall\! \;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{SearchResult}\;\variable{x}\;\variable{i}\;\variable{j}\;\variable{n}\to \mathsf{RBT}\;\variable{i}\;\variable{j}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{solveIns}\;(\mathsf{Missing}\;\variable{z}){}\<[29]%
+\>[29]{}\mathrel{=}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\dataCon{E}\;\dataCon{E}))\;\variable{z}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{solveIns}\;(\mathsf{Found}\;\anonymous \;\anonymous ){}\<[29]%
+\>[29]{}\mathrel{=}\mathsf{RBT}\;\variable{t}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+To solve an insertion problem, move out through the context, updating
+the problem appropriately at each step.  While this definition looks
+intimidating (!), the types make it difficult to get wrong: the
+typechecker will object if a tree is ever constructed that breaks the
+invariants (either ordering or colouring).  It is much easier to
+construct interactively than in batch mode.  In fact, I first
+implemented it in \Agda\ using the support for interactive
+construction, then transcribed it for \inch.  The \Agsy\ proof search
+tool \citep{lindblad2004:agsy} is able to fill in many cases
+automatically, further reducing the effort involved.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{19}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{35}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{40}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{41}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{50}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{50E}{@{}l@{}}%
+\column{55}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{55E}{@{}l@{}}%
+\column{62}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{62E}{@{}l@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{ins}\mathbin{::}{}\<[11]%
+\>[11]{}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[11]{}\hsindent{8}{}\<[19]%
+\>[19]{}\mathsf{InsProb}\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to \mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to \mathsf{RBT}\;\variable{i}'\;\variable{j}'{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1}))\;{}\<[35]%
+\>[35]{}\mathsf{Root}{}\<[41]%
+\>[41]{}\mathrel{=}\mathsf{RBT}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1}){}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Black}\;{}\<[21]%
+\>[21]{}\variable{t})\;{}\<[35]%
+\>[35]{}\mathsf{Root}{}\<[41]%
+\>[41]{}\mathrel{=}\mathsf{RBT}\;\variable{t}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;{}\<[21]%
+\>[21]{}\variable{t})\;{}\<[25]%
+\>[25]{}(\mathsf{ZRL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;\variable{t}'){}\<[41]%
+\>[41]{}\mathrel{=}\Varid{ins}\;(\mathsf{PanicRB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{t}')\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;{}\<[21]%
+\>[21]{}\variable{t})\;{}\<[25]%
+\>[25]{}(\mathsf{ZRR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}'\;\variable{z}){}\<[41]%
+\>[41]{}\mathrel{=}\Varid{ins}\;(\mathsf{PanicBR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}'\;\variable{t})\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Black}\;{}\<[21]%
+\>[21]{}\variable{t})\;{}\<[25]%
+\>[25]{}(\mathsf{ZRL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;\variable{t}'){}\<[41]%
+\>[41]{}\mathrel{=}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{t}'))\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Black}\;{}\<[21]%
+\>[21]{}\variable{t})\;{}\<[25]%
+\>[25]{}(\mathsf{ZRR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}'\;\variable{z}){}\<[41]%
+\>[41]{}\mathrel{=}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}'\;\variable{t}))\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\variable{c}\;{}\<[21]%
+\>[21]{}\variable{t})\;{}\<[25]%
+\>[25]{}(\mathsf{ZBL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;\variable{t}'){}\<[41]%
+\>[41]{}\mathrel{=}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Black}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{t}'))\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Black}\;{}\<[21]%
+\>[21]{}\variable{t})\;{}\<[25]%
+\>[25]{}(\mathsf{ZBR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}'\;\variable{z}){}\<[41]%
+\>[41]{}\mathrel{=}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Black}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}'\;\variable{t}))\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2}))\;{}\<[35]%
+\>[35]{}(\mathsf{ZBR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\dataCon{E}\;\variable{z}){}\<[50]%
+\>[50]{}\mathrel{=}{}\<[50E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{RBT}\;(\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\dataCon{E}\;\variable{t}_{1})\;\variable{t}_{2})\;\variable{z}){}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2}))\;{}\<[35]%
+\>[35]{}(\mathsf{ZBR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}\;\variable{t}')\;\variable{z}){}\<[62]%
+\>[62]{}\mathrel{=}{}\<[62E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{RBT}\;(\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}\;\variable{t}')\;\variable{t}_{1})\;\variable{t}_{2})\;\variable{z}){}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2}))\;{}\<[35]%
+\>[35]{}(\mathsf{ZBR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}\;\variable{t}')\;\variable{z}){}\<[62]%
+\>[62]{}\mathrel{=}{}\<[62E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}\;\variable{t}')\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2})))\;\variable{z}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{ins}\;(\mathsf{PanicRB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;\variable{t}_{2})\;{}\<[40]%
+\>[40]{}(\mathsf{ZBL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;\variable{t}){}\<[55]%
+\>[55]{}\mathrel{=}{}\<[55E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{2}\;\variable{t})))\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{PanicBR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2}))\;{}\<[40]%
+\>[40]{}(\mathsf{ZBL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;\variable{t}){}\<[55]%
+\>[55]{}\mathrel{=}{}\<[55E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{2}\;\variable{t})))\;\variable{z}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{ins}\;(\mathsf{PanicRB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;\variable{t}_{2})\;{}\<[40]%
+\>[40]{}(\mathsf{ZBR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{z}){}\<[55]%
+\>[55]{}\mathrel{=}{}\<[55E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{t}_{0})\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2})))\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\Varid{ins}\;(\mathsf{PanicBR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2}))\;{}\<[40]%
+\>[40]{}(\mathsf{ZBR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{z}){}\<[55]%
+\>[55]{}\mathrel{=}{}\<[55E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\Varid{ins}\;(\mathsf{Level}\;\mathsf{Red}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{t}_{0})\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2})))\;\variable{z}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\subsection{Deletion}
+
+Deleting a key from a red-black tree is slightly more complicated than
+insertion.  The \ensuremath{\ident{search}} function positions the focus on the node to
+be deleted, then calls \ensuremath{\ident{delFocus}}, assuming the key exists.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{29}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{delete}\mathbin{::}{}\<[14]%
+\>[14]{}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, (\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow \mathsf{RBT}\;\variable{i}\;\variable{j}\to \mathsf{RBT}\;\variable{i}\;\variable{j}{}\<[E]%
+\\
+\>[3]{}\ident{delete}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{RBT}\;\variable{t})\mathrel{=}\ident{solveDel}\;(\ident{search}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{solveDel}\mathbin{::}\forall\! \;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{SearchResult}\;\variable{x}\;\variable{i}\;\variable{j}\;\variable{n}\to \mathsf{RBT}\;\variable{i}\;\variable{j}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{solveDel}\;(\mathsf{Missing}\;\anonymous ){}\<[29]%
+\>[29]{}\mathrel{=}\mathsf{RBT}\;\variable{t}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\ident{solveDel}\;(\mathsf{Found}\;\variable{z}\;\variable{t}){}\<[29]%
+\>[29]{}\mathrel{=}\ident{delFocus}\;\variable{t}\;\variable{z}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+To delete the node at the focus, provided the right subtree has black
+height 1 or more, the deleted key can be replaced with the minimum of
+its right subtree (using \ensuremath{\ident{findMin}} defined below).  The base cases
+(where the right subtree has black height zero) are handled
+individually.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{48}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{delFocus}\mathbin{::}{}\<[16]%
+\>[16]{}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}\mathsf{RBTree}\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to \mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to \mathsf{RBT}\;\variable{i}'\;\variable{j}'{}\<[E]%
+\\
+\>[3]{}\ident{delFocus}\;\dataCon{E}\;{}\<[48]%
+\>[48]{}\variable{z}\mathrel{=}\mathsf{RBT}\;(\ident{plug}\;\dataCon{E}\;\variable{z}){}\<[E]%
+\\
+\>[3]{}\ident{delFocus}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\dataCon{E}\;\dataCon{E})\;{}\<[48]%
+\>[48]{}\variable{z}\mathrel{=}\mathsf{RBT}\;(\ident{plug}\;\dataCon{E}\;(\Varid{wantBlack}\;\variable{z})){}\<[E]%
+\\
+\>[3]{}\ident{delFocus}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\dataCon{E}\;\dataCon{E})\;{}\<[48]%
+\>[48]{}\variable{z}\mathrel{=}\Varid{del}\;\dataCon{E}\;\variable{z}{}\<[E]%
+\\
+\>[3]{}\ident{delFocus}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\dataCon{E}\;\dataCon{E})\;\dataCon{E})\;{}\<[48]%
+\>[48]{}\variable{z}\mathrel{=}\mathsf{RBT}\;(\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\dataCon{E}\;\dataCon{E})\;\variable{z}){}\<[E]%
+\\
+\>[3]{}\ident{delFocus}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{0}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2}))\;{}\<[48]%
+\>[48]{}\variable{z}\mathrel{=}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{findMin}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2})\;(\backslash\, \{\mskip1.5mu \variable{k}\mskip1.5mu\}\to \mathsf{ZRR}\;\{\mskip1.5mu \variable{k}\mskip1.5mu\}\;(\ident{wkTree}\;\variable{t}_{0})\;\variable{z}){}\<[E]%
+\\
+\>[3]{}\ident{delFocus}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{0}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2}))\;{}\<[48]%
+\>[48]{}\variable{z}\mathrel{=}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{findMin}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2})\;(\backslash\, \{\mskip1.5mu \variable{k}\mskip1.5mu\}\to \mathsf{ZBR}\;\{\mskip1.5mu \variable{k}\mskip1.5mu\}\;(\ident{wkTree}\;\variable{t}_{0})\;\variable{z}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The only context in which a red node can occur is the left child of a
+black node, which also accepts black nodes.  Thus the \ensuremath{\Varid{wantBlack}}
+function can change the type from the former to the latter.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{wantBlack}\mathbin{::}{}\<[17]%
+\>[17]{}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[17]{}\hsindent{4}{}\<[21]%
+\>[21]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Red}\;\variable{n}\to \mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\Varid{wantBlack}\;(\mathsf{ZBL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;\variable{r})\mathrel{=}\mathsf{ZBL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;\variable{r}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Deletion may require the upper bound of a subtree to be weakened,
+which needs a traversal of its right spine to satisfy the type
+checker.  This could be replaced with \ensuremath{\Varid{unsafeCoerce}}, since the
+inequality proofs being manipulated are not retained at runtime, so it
+is operationally the identity function.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{wkTree}\mathbin{::}{}\<[14]%
+\>[14]{}\forall\! \;(\variable{i}\;\variable{j}\;\variable{j}'\;\variable{c}\;\variable{n}\mathbin{::}\mathbb{Z} )\,.\, \variable{j}\mathbin{<}\variable{j}'\Rightarrow \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to \mathsf{RBTree}\;\variable{i}\;\variable{j}'\;\variable{c}\;\variable{n}{}\<[E]%
+\\
+\>[3]{}\ident{wkTree}\;\dataCon{E}{}\<[26]%
+\>[26]{}\mathrel{=}\dataCon{E}{}\<[E]%
+\\
+\>[3]{}\ident{wkTree}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1}){}\<[26]%
+\>[26]{}\mathrel{=}\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{0}\;(\ident{wkTree}\;\variable{t}_{1}){}\<[E]%
+\\
+\>[3]{}\ident{wkTree}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1}){}\<[26]%
+\>[26]{}\mathrel{=}\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{0}\;(\ident{wkTree}\;\variable{t}_{1}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The \ensuremath{\ident{findMin}} function works inside the right subtree of the node
+whose key is being deleted, looking for the minimum key, which will be
+used to replace the deleted one.  The zipper context abstracts over
+the (as yet unknown) minimum key.  If the minimum is found on a red
+node, it can simply be removed and the tree be reconstructed. However,
+if the minimum is on a black node or leaf, then the \ensuremath{\Varid{del}} function is
+called to decrease the black height.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{19}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{23}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{31}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{36}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{52}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{findMin}\mathbin{::}{}\<[15]%
+\>[15]{}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\variable{c}\;(\variable{n}\mathbin{+}\mathrm{1})\to {}\<[E]%
+\\
+\>[15]{}\hsindent{4}{}\<[19]%
+\>[19]{}(\Pi \;(\variable{k}\mathbin{::}\mathbb{Z} )\,.\, \variable{i}\mathbin{<}\variable{k}\Rightarrow \mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{k}\;\variable{j}\;\variable{c}\;(\variable{n}\mathbin{+}\mathrm{1}))\to {}\<[E]%
+\\
+\>[19]{}\hsindent{4}{}\<[23]%
+\>[23]{}\mathsf{RBT}\;\variable{i}'\;\variable{j}'{}\<[E]%
+\\
+\>[3]{}\ident{findMin}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\dataCon{E}\;\dataCon{E})\;{}\<[36]%
+\>[36]{}\variable{f}\mathrel{=}\Varid{del}\;\dataCon{E}\;(\variable{f}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}){}\<[E]%
+\\
+\>[3]{}\ident{findMin}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\dataCon{E}\;\dataCon{E})\;\variable{t})\;{}\<[36]%
+\>[36]{}\variable{f}\mathrel{=}\mathsf{RBT}\;(\ident{plug}\;\dataCon{E}\;(\mathsf{ZBL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\variable{f}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\})\;\variable{t})){}\<[E]%
+\\
+\>[3]{}\ident{findMin}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\dataCon{E}\;\dataCon{E})\;\variable{t})\;{}\<[36]%
+\>[36]{}\variable{f}\mathrel{=}\Varid{del}\;\dataCon{E}\;(\mathsf{ZRL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\variable{f}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\})\;\variable{t}){}\<[E]%
+\\
+\>[3]{}\ident{findMin}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{k}\mskip1.5mu\}\;\dataCon{E}\;\dataCon{E})\;\variable{t}_{0})\;\variable{t}_{1})\;{}\<[52]%
+\>[52]{}\variable{f}\mathrel{=}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\mathsf{RBT}\;(\ident{plug}\;\dataCon{E}\;(\mathsf{ZBL}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{ZRL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\variable{f}\;\{\mskip1.5mu \variable{k}\mskip1.5mu\})\;\variable{t}_{1})\;\variable{t}_{0})){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\ident{findMin}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;\variable{t}_{2})\;\variable{t}_{3})\;{}\<[52]%
+\>[52]{}\variable{f}\mathrel{=}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{findMin}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;(\backslash\, \{\mskip1.5mu \variable{k}\mskip1.5mu\}\to \mathsf{ZBL}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{ZRL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\variable{f}\;\{\mskip1.5mu \variable{k}\mskip1.5mu\})\;\variable{t}_{3})\;\variable{t}_{2}){}\<[E]%
+\\
+\>[3]{}\ident{findMin}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;\variable{t}_{2})\;{}\<[52]%
+\>[52]{}\variable{f}\mathrel{=}{}\<[E]%
+\\
+\>[3]{}\hsindent{4}{}\<[7]%
+\>[7]{}\ident{findMin}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;{}\<[31]%
+\>[31]{}(\backslash\, \{\mskip1.5mu \variable{k}\mskip1.5mu\}\to \mathsf{ZBL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\variable{f}\;\{\mskip1.5mu \variable{k}\mskip1.5mu\})\;\variable{t}_{2}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+When deleting a black leaf (either directly or because it is the
+minimum in the right subtree of a deleted internal node), the black
+height must be decremented.  Generally, the problem is to fit a tree
+of black height \ensuremath{\variable{n}} into a hole that expects a tree of height \ensuremath{\variable{n}\mathbin{+}\mathrm{1}}.
+The \ensuremath{\Varid{del}} function works its way upwards, rebalancing after deletion,
+in a similar way to \ensuremath{\Varid{ins}}.  Again, this definition is much easier to
+write than to read, thanks to the automation tool \Agsy\ \citep{lindblad2004:agsy}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{9}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{11}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{47}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{49}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{del}\mathbin{::}{}\<[11]%
+\>[11]{}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to {}\<[E]%
+\\
+\>[11]{}\hsindent{9}{}\<[20]%
+\>[20]{}\mathsf{TreeZip}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Black}\;(\variable{n}\mathbin{+}\mathrm{1})\to \mathsf{RBT}\;\variable{i}'\;\variable{j}'{}\<[E]%
+\\
+\>[3]{}\Varid{del}\;\variable{t}\;\mathsf{Root}\mathrel{=}\mathsf{RBT}\;\variable{t}{}\<[E]%
+\\
+\>[3]{}\Varid{del}\;\variable{t}\;(\mathsf{ZRL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})){}\<[49]%
+\>[49]{}\mathrel{=}\Varid{colourOf}\;\variable{t}_{0}{}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}(\mathsf{RBT}\;(\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{t}_{0})\;\variable{t}_{1})\;(\Varid{wantBlack}\;\variable{z}))){}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}(\backslash\, \{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}'\;\variable{t}_{0}''\to \mathsf{RBT}\;(\ident{plug}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{t}_{0}')\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}''\;\variable{t}_{1}))\;\variable{z})){}\<[E]%
+\\
+\>[3]{}\Varid{del}\;\variable{t}\;(\mathsf{ZRR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;\variable{z}){}\<[49]%
+\>[49]{}\mathrel{=}\Varid{colourOf}\;\variable{t}_{0}{}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}(\mathsf{RBT}\;(\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;\variable{t})\;(\Varid{wantBlack}\;\variable{z}))){}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}(\backslash\, \{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}'\;\variable{t}_{0}''\to \mathsf{RBT}\;(\ident{plug}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}'\;\variable{t}_{0}'')\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}))\;\variable{z})){}\<[E]%
+\\
+\>[3]{}\Varid{del}\;\variable{t}\;(\mathsf{ZBL}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1}))\mathrel{=}\Varid{colourOf}\;\variable{t}_{0}{}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}(\Varid{del}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{t}_{0})\;\variable{t}_{1})\;\variable{z}){}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}(\backslash\, \{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}'\;\variable{t}_{0}''\to \mathsf{RBT}\;(\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\;\variable{t}_{0}')\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}''\;\variable{t}_{1}))\;\variable{z})){}\<[E]%
+\\
+\>[3]{}\Varid{del}\;\variable{t}\;(\mathsf{ZBR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2}))\;\variable{z})\mathrel{=}\Varid{colourOf}\;\variable{t}_{1}{}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}(\mathsf{RBT}\;(\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}_{2})\;\variable{t}))\;\variable{z})){}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}(\backslash\, \{\mskip1.5mu \variable{v}\mskip1.5mu\}\;\variable{t}_{1}'\;\variable{t}_{1}''\to \mathsf{RBT}\;(\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;{}\<[47]%
+\>[47]{}(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{v}\mskip1.5mu\}\;\variable{t}_{1}'\;\variable{t}_{1}''))\;{}\<[E]%
+\\
+\>[47]{}(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{2}\;\variable{t}))\;\variable{z})){}\<[E]%
+\\
+\>[3]{}\Varid{del}\;\variable{t}\;(\mathsf{ZBR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;\variable{z})\mathrel{=}\Varid{colourOf}\;\variable{t}_{0}{}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}(\Varid{del}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;\variable{t})\;\variable{z}){}\<[E]%
+\\
+\>[3]{}\hsindent{6}{}\<[9]%
+\>[9]{}(\backslash\, \{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}'\;\variable{t}_{0}''\to \mathsf{RBT}\;(\ident{plug}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{w}\mskip1.5mu\}\;\variable{t}_{0}'\;\variable{t}_{0}'')\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{1}\;\variable{t}))\;\variable{z})){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The \ensuremath{\Varid{colourOf}} eliminator determines if a tree is red or black, and
+calls the corresponding argument.  For red trees, it provides the
+children of the node to the callback.  This reduces the number of
+cases in \ensuremath{\Varid{del}}, because each case depends on the colour of a subtree,
+but not whether it is a leaf or an internal node.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{33}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{55}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{colourOf}\mathbin{::}\forall\! \;\variable{a}\;(\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[3]{}\hsindent{17}{}\<[20]%
+\>[20]{}\mathsf{RBTree}\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to {}\<[E]%
+\\
+\>[3]{}\hsindent{17}{}\<[20]%
+\>[20]{}((\variable{c}\,\sim\, \mathsf{Black})\Rightarrow \variable{a})\to {}\<[E]%
+\\
+\>[3]{}\hsindent{17}{}\<[20]%
+\>[20]{}((\variable{c}\,\sim\, \mathsf{Red})\Rightarrow \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[55]%
+\>[55]{}\mathsf{RBTree}\;\variable{i}\;\variable{x}\;\mathsf{Black}\;\variable{n}\to {}\<[E]%
+\\
+\>[55]{}\mathsf{RBTree}\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to \variable{a})\to \variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{colourOf}\;\dataCon{E}\;{}\<[28]%
+\>[28]{}\variable{b}\;\variable{g}{}\<[33]%
+\>[33]{}\mathrel{=}\variable{b}{}\<[E]%
+\\
+\>[3]{}\Varid{colourOf}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\anonymous \;\anonymous )\;{}\<[28]%
+\>[28]{}\variable{b}\;\variable{g}{}\<[33]%
+\>[33]{}\mathrel{=}\variable{b}{}\<[E]%
+\\
+\>[3]{}\Varid{colourOf}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1})\;{}\<[28]%
+\>[28]{}\variable{b}\;\variable{g}{}\<[33]%
+\>[33]{}\mathrel{=}\variable{g}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}_{0}\;\variable{t}_{1}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\section{Tracking time complexity}
+\label{sec:applications:cost}
+
+\citet{danielsson2008:time} introduced the \Thunk\ library for
+verifying the time complexity of purely functional data structures in
+the dependently typed programming language \Agda.  He indexes a monad
+by the number of computation steps required to deliver a value in weak
+head normal form.  Function definitions must be annotated with calls
+to an operation that increments this number.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{newtype}\;\mathsf{Cost}\;(\variable{n}\mathbin{::}\mathbb{N} )\;\variable{a}\mathrel{=}\mathsf{Hide}\;\{\mskip1.5mu \ident{force}\mathbin{::}\variable{a}\mskip1.5mu\}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The implementation of \ensuremath{\mathsf{Cost}} and the primitive functions on it are
+hidden, because \ensuremath{\mathsf{Cost}} is really a newtype with phantom type parameter
+\ensuremath{\variable{n}}.  This avoids runtime overhead, but if it was exposed to the user
+then the library invariants would be easily violated.  \Agda\ provides
+a language construct \ensuremath{\mathkw{abstract}} to support this, and a similar
+abstraction barrier can be created in Haskell using modules.
+
+The \ensuremath{\ident{return}} and \ensuremath{\ident{bind}} functions witness the fact that \ensuremath{\mathsf{Cost}}
+is a monad indexed by the monoid \ensuremath{(\mathbb{N} ,\mathbin{+})}.  That is, any value can
+be computed in no steps, and if some \ensuremath{\variable{a}} can be computed in \ensuremath{\variable{m}} steps,
+and used to compute some \ensuremath{\variable{b}} in \ensuremath{\variable{n}} steps, then the overall
+computation takes \ensuremath{\variable{m}\mathbin{+}\variable{n}} steps.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{return}\mathbin{::}\variable{a}\to \mathsf{Cost}\;\mathrm{0}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\ident{return}\mathrel{=}\mathsf{Hide}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\ident{bind}\mathbin{::}\forall\! \;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{N} )\;\variable{a}\;\variable{b}\,.\, \mathsf{Cost}\;\variable{m}\;\variable{a}\to (\variable{a}\to \mathsf{Cost}\;\variable{n}\;\variable{b})\to \mathsf{Cost}\;(\variable{m}\mathbin{+}\variable{n})\;\variable{b}{}\<[E]%
+\\
+\>[3]{}\ident{bind}\;(\mathsf{Hide}\;\variable{x})\;\variable{f}\mathrel{=}\ident{wait}\;(\variable{f}\;\variable{x}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+If a value can be computed in \ensuremath{\variable{m}} steps, then it can be computed in
+\ensuremath{\variable{n}} steps for any \ensuremath{\variable{n}} larger than \ensuremath{\variable{m}}.  Unlike Danielsson's version,
+which requires the caller to specify a number of steps to wait, this
+exploits the inequality constraints of \inch\ to provide a more
+flexible interface. 
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{wait}\mathbin{::}\forall\! \;(\variable{m}\;\variable{n}\mathbin{::}\mathbb{N} )\;\variable{a}\,.\, \variable{m}\leq \variable{n}\Rightarrow \mathsf{Cost}\;\variable{m}\;\variable{a}\to \mathsf{Cost}\;\variable{n}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\ident{wait}\;(\mathsf{Hide}\;\variable{a})\mathrel{=}\mathsf{Hide}\;\variable{a}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+A crucial part of the methodology is to annotate every line of every
+function definition being counted with a call to \ensuremath{\ident{tick}}, which
+increments the counter.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{tick}\mathbin{::}\forall\! \;(\variable{n}\mathbin{::}\mathbb{N} )\;\variable{a}\,.\, \mathsf{Cost}\;\variable{n}\;\variable{a}\to \mathsf{Cost}\;(\variable{n}\mathbin{+}\mathrm{1})\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\ident{tick}\mathrel{=}\ident{wait}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+A useful helper function, \ensuremath{\Varid{returnW}}, allows a value to be injected
+into the monad with an arbitrary weakening of the upper bound.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{returnW}\mathbin{::}\forall\! \;(\variable{n}\mathbin{::}\mathbb{N} )\;\variable{a}\,.\, \variable{a}\to \mathsf{Cost}\;\variable{n}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{returnW}\;\variable{x}\mathrel{=}\ident{wait}\;(\ident{return}\;\variable{x}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Danielsson's approach works well for verifying the time complexity of
+the merge sort and red-black tree operations defined in the previous
+sections.  The \inch\ constraint solver is able to deal with the proof
+obligations automatically, rather than requiring the user to supply
+proofs of trivial arithmetic properties.  There are some obligations
+on the user of the library not captured by the types: every user
+function must be annotated with calls to \ensuremath{\ident{tick}}, the \ensuremath{\ident{force}} function
+must not occur inside code being timed, and library functions must not
+be partially applied.
+
+To show how the approach works, I will reimplement red-black tree
+search with complexity annotations, proving that the time for the
+membership test is linear in the height of the tree.\footnote{That is,
+it is logarithmic in the number of elements.}
+
+\clearpage
+First, the data type declaration for the zipper must have an extra
+index, to count its depth.  This is needed to express some of the
+complexity invariants that the helper functions satisfy.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{55}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{62}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{71}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{71E}{@{}l@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{TreeZip'}\mathbin{::}{}\<[21]%
+\>[21]{}\mathbb{Z} \to \mathbb{Z} \to \mathbb{N} \to {}\<[62]%
+\>[62]{}\mbox{\onelinecomment  root indices}{}\<[E]%
+\\
+\>[21]{}\mathbb{Z} \to \mathbb{Z} \to \mathbb{Z} \to \mathbb{N} \to {}\<[62]%
+\>[62]{}\mbox{\onelinecomment  hole indices}{}\<[E]%
+\\
+\>[21]{}\mathbb{N} \to {}\<[62]%
+\>[62]{}\mbox{\onelinecomment  depth}{}\<[E]%
+\\
+\>[21]{}\mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Root'}{}\<[12]%
+\>[12]{}\mathbin{::}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \mathsf{TreeZip'}\;\variable{i}\;\variable{j}\;\variable{n}\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\variable{n}\;\mathrm{0}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{ZRL'}{}\<[12]%
+\>[12]{}\mathbin{::}\forall\! \;(\variable{i}\;\variable{j}\;\variable{i}'\;\variable{j}'\mathbin{::}\mathbb{Z} )\;(\variable{n}\;\variable{n}'\;\variable{d}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[12]{}\hsindent{6}{}\<[18]%
+\>[18]{}\mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Red}\;\variable{n}\;\variable{d}\to \mathsf{RBTree}\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{x}\;\mathsf{Black}\;\variable{n}\;(\variable{d}\mathbin{+}\mathrm{1}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{ZRR'}{}\<[12]%
+\>[12]{}\mathbin{::}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\;\variable{d}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[12]{}\hsindent{6}{}\<[18]%
+\>[18]{}\mathsf{RBTree}\;\variable{i}\;\variable{x}\;\mathsf{Black}\;\variable{n}\to \mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Red}\;\variable{n}\;\variable{d}{}\<[71]%
+\>[71]{}\to {}\<[71E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}\;(\variable{d}\mathbin{+}\mathrm{1}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{ZBL'}{}\<[12]%
+\>[12]{}\mathbin{::}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\;\variable{d}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[12]{}\hsindent{6}{}\<[18]%
+\>[18]{}\mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Black}\;(\variable{n}\mathbin{+}\mathrm{1})\;\variable{d}{}\<[55]%
+\>[55]{}\to \mathsf{RBTree}\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{x}\;\variable{c}\;\variable{n}\;(\variable{d}\mathbin{+}\mathrm{1}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{ZBR'}{}\<[12]%
+\>[12]{}\mathbin{::}\forall\! \;(\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\;\variable{d}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[12]{}\hsindent{6}{}\<[18]%
+\>[18]{}\mathsf{RBTree}\;\variable{i}\;\variable{x}\;\variable{c}\;\variable{n}\to \mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Black}\;(\variable{n}\mathbin{+}\mathrm{1})\;\variable{d}\to {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{x}\;\variable{j}\;\mathsf{Black}\;\variable{n}\;(\variable{d}\mathbin{+}\mathrm{1}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\mathsf{SearchResult}} type packs up the extra index, but is otherwise
+unchanged.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}c<{\hspost}@{}}%
+\column{15E}{@{}l@{}}%
+\column{19}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{SearchResult'}\mathbin{::}\mathbb{Z} \to \mathbb{Z} \to \mathbb{Z} \to \mathbb{N} \to \mathbin{*}\;\mathbf{where} {}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Found'}{}\<[15]%
+\>[15]{}\mathbin{::}{}\<[15E]%
+\>[19]{}\forall\! \;(\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{n}\;\variable{d}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[19]{}\hsindent{3}{}\<[22]%
+\>[22]{}\mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\;\variable{d}\to \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to {}\<[E]%
+\\
+\>[22]{}\hsindent{4}{}\<[26]%
+\>[26]{}\mathsf{SearchResult'}\;\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{n}'{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\mathsf{Missing'}{}\<[15]%
+\>[15]{}\mathbin{::}{}\<[15E]%
+\>[19]{}\forall\! \;(\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}'\;\variable{d}\mathbin{::}\mathbb{N} )\,.\, (\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow {}\<[E]%
+\\
+\>[19]{}\hsindent{3}{}\<[22]%
+\>[22]{}\mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\mathrm{0}\;\variable{d}\to {}\<[E]%
+\\
+\>[22]{}\hsindent{4}{}\<[26]%
+\>[26]{}\mathsf{SearchResult'}\;\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{n}'{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\Varid{searchCost}} function returns a result in the \ensuremath{\mathsf{Cost}} monad,
+showing that it takes $2n'+2$ steps where $n'$ is the black height of
+the tree.  Some work is needed to choose the appropriate invariant to
+be maintained in the helper function.  In this case, the invariant
+depends on the colour of the tree, so a separate helper function is
+needed when the subtree is black.  The lines of the helper functions
+are annotated with calls to \ensuremath{\ident{tick}}.  Pure values are inserted into the
+\ensuremath{\mathsf{Cost}} monad with \ensuremath{\Varid{returnW}}.  The \ensuremath{\ident{wait}} function is used to weaken a
+bound where the result is computed more quickly than the type
+requires.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{22}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{searchCost}\mathbin{::}{}\<[18]%
+\>[18]{}\forall\! \;(\variable{i}'\;\variable{j}'\mathbin{::}\mathbb{Z} )\;(\variable{n}'\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, (\variable{i}'\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j}')\Rightarrow {}\<[E]%
+\\
+\>[18]{}\hsindent{4}{}\<[22]%
+\>[22]{}\mathsf{RBTree}\;\variable{i}'\;\variable{j}'\;\mathsf{Black}\;\variable{n}'\to {}\<[E]%
+\\
+\>[22]{}\hsindent{4}{}\<[26]%
+\>[26]{}\mathsf{Cost}\;(\mathrm{2}\mathbin{*}\variable{n}'\mathbin{+}\mathrm{2})\;(\mathsf{SearchResult'}\;\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{n}'){}\<[E]%
+\\
+\>[3]{}\Varid{searchCost}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\mathrel{=}\ident{tick}\;(\Varid{helpB}\;\mathsf{Root'}\;\variable{t}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{24}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{38}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[7]{}\ident{help}\mathbin{::}{}\<[16]%
+\>[16]{}\forall\! \;(\variable{i}\;\variable{j}\;\variable{c}\mathbin{::}\mathbb{Z} )\;(\variable{n}\;\variable{d}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}((\mathrm{1}\mathbin{+}(\mathrm{2}\mathbin{*}\variable{n})\mathbin{+}\variable{d})\leq (\mathrm{2}\mathbin{*}\variable{n}'),\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}\mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\;\variable{d}\to \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\variable{c}\;\variable{n}\to {}\<[E]%
+\\
+\>[20]{}\hsindent{4}{}\<[24]%
+\>[24]{}\mathsf{Cost}\;(\mathrm{2}\mathbin{+}\mathrm{2}\mathbin{*}\variable{n})\;(\mathsf{SearchResult'}\;\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{n}'){}\<[E]%
+\\
+\>[7]{}\ident{help}\;\variable{z}\;\dataCon{E}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{tick}\;(\Varid{returnW}\;(\mathsf{Missing'}\;\variable{z})){}\<[E]%
+\\
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\mathbin{<}\variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{tick}\;(\Varid{helpB}\;(\mathsf{ZRL'}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{z}\;\variable{r})\;\variable{l}){}\<[E]%
+\\
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\,\sim\, \variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{tick}\;(\Varid{returnW}\;(\mathsf{Found'}\;\variable{z}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r}))){}\<[E]%
+\\
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TR}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\mathbin{>}\variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{tick}\;(\Varid{helpB}\;(\mathsf{ZRR'}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{z})\;\variable{r}){}\<[E]%
+\\
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\mathbin{<}\variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{tick}\;(\ident{wait}\;(\ident{help}\;(\mathsf{ZBL'}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{z}\;\variable{r})\;\variable{l})){}\<[E]%
+\\
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\,\sim\, \variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{tick}\;(\Varid{returnW}\;(\mathsf{Found'}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r}))){}\<[E]%
+\\
+\>[7]{}\ident{help}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\mathbin{>}\variable{y}\mskip1.5mu\}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{tick}\;(\ident{wait}\;(\ident{help}\;(\mathsf{ZBR'}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{z})\;\variable{r})){}\<[E]%
+\\[\blanklineskip]%
+\>[7]{}\Varid{helpB}\mathbin{::}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}\;\variable{d}\mathbin{::}\mathbb{N} )\,.\, {}\<[E]%
+\\
+\>[7]{}\hsindent{13}{}\<[20]%
+\>[20]{}(((\mathrm{2}\mathbin{*}\variable{n})\mathbin{+}\variable{d})\leq (\mathrm{2}\mathbin{*}\variable{n}'),\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow {}\<[E]%
+\\
+\>[20]{}\hsindent{4}{}\<[24]%
+\>[24]{}\mathsf{TreeZip'}\;\variable{i}'\;\variable{j}'\;\variable{n}'\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\variable{n}\;\variable{d}\to \mathsf{RBTree}\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to {}\<[E]%
+\\
+\>[24]{}\hsindent{4}{}\<[28]%
+\>[28]{}\mathsf{Cost}\;(\mathrm{2}\mathbin{*}\variable{n}\mathbin{+}\mathrm{1})\;(\mathsf{SearchResult'}\;\variable{x}\;\variable{i}'\;\variable{j}'\;\variable{n}'){}\<[E]%
+\\
+\>[7]{}\Varid{helpB}\;\variable{z}\;\dataCon{E}{}\<[38]%
+\>[38]{}\mathrel{=}\ident{tick}\;(\Varid{returnW}\;(\mathsf{Missing'}\;\variable{z})){}\<[E]%
+\\
+\>[7]{}\Varid{helpB}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\mathbin{<}\variable{y}\mskip1.5mu\}\mathrel{=}\ident{tick}\;(\ident{help}\;(\mathsf{ZBL'}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{z}\;\variable{r})\;\variable{l}){}\<[E]%
+\\
+\>[7]{}\Varid{helpB}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\,\sim\, \variable{y}\mskip1.5mu\}\mathrel{=}\ident{tick}\;(\Varid{returnW}\;(\mathsf{Found'}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r}))){}\<[E]%
+\\
+\>[7]{}\Varid{helpB}\;\variable{z}\;(\mathsf{TB}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{r})\mid \{\mskip1.5mu \variable{x}\mathbin{>}\variable{y}\mskip1.5mu\}\mathrel{=}\ident{tick}\;(\ident{help}\;(\mathsf{ZBR'}\;\{\mskip1.5mu \variable{y}\mskip1.5mu\}\;\variable{l}\;\variable{z})\;\variable{r}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The membership test can be implemented as before, inserting the
+necessary monadic plumbing and calls to \ensuremath{\ident{tick}}.  Thus it returns a
+result in $2n+4$ steps.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{23}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{memberCost}\mathbin{::}{}\<[18]%
+\>[18]{}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, (\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow {}\<[E]%
+\\
+\>[18]{}\mathsf{RBTree}\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to \mathsf{Cost}\;(\mathrm{2}\mathbin{*}\variable{n}\mathbin{+}\mathrm{4})\;\mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{memberCost}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}\mathrel{=}\ident{tick}\;(\ident{bind}\;(\Varid{searchCost}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t})\;\variable{f}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\variable{f}\mathbin{::}\mathsf{SearchResult'}\;\variable{x}\;\variable{i}\;\variable{j}\;\variable{n}\to \mathsf{Cost}\;\mathrm{1}\;\mathsf{Bool}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\variable{f}\;(\mathsf{Missing'}\;\anonymous ){}\<[23]%
+\>[23]{}\mathrel{=}\ident{tick}\;(\ident{return}\;\mathsf{False}){}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\variable{f}\;(\mathsf{Found'}\;\anonymous \;\anonymous ){}\<[23]%
+\>[23]{}\mathrel{=}\ident{tick}\;(\ident{return}\;\mathsf{True}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \ensuremath{\ident{force}} function can be used to escape the \ensuremath{\mathsf{Cost}} monad and
+acquire a value.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{member'}\mathbin{::}{}\<[15]%
+\>[15]{}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, (\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow \mathsf{RBT}\;\variable{i}\;\variable{j}\to \mathsf{Bool}{}\<[E]%
+\\
+\>[3]{}\Varid{member'}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;(\mathsf{RBT}\;\variable{t})\mathrel{=}\ident{force}\;(\Varid{memberCost}\;\{\mskip1.5mu \variable{x}\mskip1.5mu\}\;\variable{t}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+This approach can be used to show that both insertion and deletion are
+linear in the black height of the tree.  The types given to the main
+functions are:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\ident{insert}\mathbin{::}{}\<[14]%
+\>[14]{}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, (\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow {}\<[E]%
+\\
+\>[14]{}\hsindent{4}{}\<[18]%
+\>[18]{}\mathsf{Tree}\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to \mathsf{Cost}\;(\mathrm{4}\mathbin{*}\variable{n}\mathbin{+}\mathrm{6})\;(\mathsf{RBT}\;\variable{i}\;\variable{j}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\ident{delete}\mathbin{::}\forall\! \;(\variable{i}\;\variable{j}\mathbin{::}\mathbb{Z} )\;(\variable{n}\mathbin{::}\mathbb{N} )\,.\, \Pi \;(\variable{x}\mathbin{::}\mathbb{Z} )\,.\, (\variable{i}\mathbin{<}\variable{x},\variable{x}\mathbin{<}\variable{j})\Rightarrow {}\<[E]%
+\\
+\>[3]{}\hsindent{10}{}\<[13]%
+\>[13]{}\mathsf{Tree}\;\variable{i}\;\variable{j}\;\mathsf{Black}\;\variable{n}\to \mathsf{Cost}\;(\mathrm{5}\mathbin{*}\variable{n}\mathbin{+}\mathrm{6})\;(\mathsf{RBT}\;\variable{i}\;\variable{j}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+As in the \ensuremath{\ident{member}} example, the main difficulty is in choosing
+appropriate invariants; the annotation is routine.  Interactive
+program construction makes this easier, as it enables exploratory
+programming.
+
+
+\section{Units of measure}
+\label{sec:applications:units}
+
+This section demonstrates a use for type-level integers, rather than
+natural numbers: a library for representing units of measure.  Unlike
+the approach taken in Chapter~\ref{chap:units}, which requires a
+language extension but can support an arbitrary set of base units,
+this library can be implemented using existing features of \inch, but
+the base units must be fixed ahead of time.  Moreover, type errors
+will reveal the underlying representation of units, rather than being
+expressed in an easy-to-understand format.  The \hackage{dimensional}
+package of \citet{buckwalter2006:dimensional} is a much more
+comprehensive implementation of units of measure using this approach,
+but with type-level integers implemented via existing features of GHC
+\Haskell.
+
+The \ensuremath{\mathsf{Unit}} constructor has arguments for the powers of three base
+units (metres, seconds and kilograms).  A real units of measure
+implementation would supply more base units, but the number would
+still be fixed.  The \ensuremath{\mathsf{Quantity}} newtype wraps a numeric value, and has
+a phantom type parameter that will be instantiated with some
+application of \ensuremath{\mathsf{Unit}}.  This separation makes it easy to write
+functions that are completely polymorphic in the units.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{data}\;\mathsf{Unit}\mathbin{::}\mathbb{Z} \to \mathbb{Z} \to \mathbb{Z} \to \mathbin{*}{}\<[E]%
+\\
+\>[3]{}\mathkw{newtype}\;\mathsf{Quantity}\;\variable{u}\;\variable{a}\mathrel{=}\mathsf{Q}\;\{\mskip1.5mu \Varid{value}\mathbin{::}\variable{a}\mskip1.5mu\}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+The \ensuremath{\mathsf{Q}} constructor should not be exported from the module in which it
+is defined, in order to prevent clients of the library from changing
+units arbitrarily.  Instead, all access must be through the functions
+defined below.
+
+In the full \inch\ system, with support for promoted datatypes, \ensuremath{\mathsf{Unit}}
+would be a data constructor rather than a type constructor.  Type
+synonyms can be defined for common units.  If type families or
+type-level functions were available, one could define operations to
+combine units (such as multiplication of units).
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{26}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathsf{Dimensionless}{}\<[26]%
+\>[26]{}\mathrel{=}\mathsf{Unit}\;\mathrm{0}\;\mathrm{0}\;\mathrm{0}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{Metres}{}\<[26]%
+\>[26]{}\mathrel{=}\mathsf{Unit}\;\mathrm{1}\;\mathrm{0}\;\mathrm{0}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{Seconds}{}\<[26]%
+\>[26]{}\mathrel{=}\mathsf{Unit}\;\mathrm{0}\;\mathrm{1}\;\mathrm{0}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{Kilograms}{}\<[26]%
+\>[26]{}\mathrel{=}\mathsf{Unit}\;\mathrm{0}\;\mathrm{0}\;\mathrm{1}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{MetresPerSecond}{}\<[26]%
+\>[26]{}\mathrel{=}\mathsf{Unit}\;\mathrm{1}\;(\mathbin{-}\mathrm{1})\;\mathrm{0}{}\<[E]%
+\\
+\>[3]{}\mathkw{type}\;\mathsf{Newtons}{}\<[26]%
+\>[26]{}\mathrel{=}\mathsf{Unit}\;\mathrm{1}\;(\mathbin{-}\mathrm{2})\;\mathrm{1}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+Users of the library will have access to smart constructors, which
+wrap the underlying newtype constructor \ensuremath{\mathsf{Q}}, but specify the units.
+
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{dimensionless}{}\<[18]%
+\>[18]{}\mathbin{::}\variable{a}\to \mathsf{Quantity}\;\mathsf{Dimensionless}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{metres}{}\<[18]%
+\>[18]{}\mathbin{::}\variable{a}\to \mathsf{Quantity}\;\mathsf{Metres}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{seconds}{}\<[18]%
+\>[18]{}\mathbin{::}\variable{a}\to \mathsf{Quantity}\;\mathsf{Seconds}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{kilograms}{}\<[18]%
+\>[18]{}\mathbin{::}\variable{a}\to \mathsf{Quantity}\;\mathsf{Kilograms}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}(\Varid{dimensionless},\Varid{metres},\Varid{seconds},\Varid{kilograms})\mathrel{=}(\mathsf{Q},\mathsf{Q},\mathsf{Q},\mathsf{Q}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The usual arithmetic operations can be defined on quantities, with the
+types ensuring that the units are respected.  However, \ensuremath{\mathsf{Quantity}\;\variable{u}\;\variable{a}}
+cannot be made an instance of the \ensuremath{\mathsf{Num}} typeclass, because
+multiplication does not preserve units.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{plus}\mathbin{::}\mathsf{Num}\;\variable{a}\Rightarrow \mathsf{Quantity}\;\variable{u}\;\variable{a}\to \mathsf{Quantity}\;\variable{u}\;\variable{a}\to \mathsf{Quantity}\;\variable{u}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{plus}\;(\mathsf{Q}\;\variable{x})\;(\mathsf{Q}\;\variable{y})\mathrel{=}\mathsf{Q}\;(\variable{x}\mathbin{+}\variable{y}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{minus}\mathbin{::}\mathsf{Num}\;\variable{a}\Rightarrow \mathsf{Quantity}\;\variable{u}\;\variable{a}\to \mathsf{Quantity}\;\variable{u}\;\variable{a}\to \mathsf{Quantity}\;\variable{u}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{minus}\;(\mathsf{Q}\;\variable{x})\;(\mathsf{Q}\;\variable{y})\mathrel{=}\mathsf{Q}\;(\variable{x}\mathbin{-}\variable{y}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The type signatures of the following operations would be significantly
+simpler if type-level functions could be defined.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{16}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{20}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{times}\mathbin{::}\forall\! \;(\variable{m}\;\variable{s}\;\variable{g}\;\variable{m}'\;\variable{s}'\;\variable{g}'\mathbin{::}\mathbb{Z} )\;\variable{a}\,.\, \mathsf{Num}\;\variable{a}\Rightarrow {}\<[E]%
+\\
+\>[3]{}\hsindent{13}{}\<[16]%
+\>[16]{}\mathsf{Quantity}\;(\mathsf{Unit}\;\variable{m}\;\variable{s}\;\variable{g})\;\variable{a}\to \mathsf{Quantity}\;(\mathsf{Unit}\;\variable{m}'\;\variable{s}'\;\variable{g}')\;\variable{a}\to {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}\mathsf{Quantity}\;(\mathsf{Unit}\;(\variable{m}\mathbin{+}\variable{m}')\;(\variable{s}\mathbin{+}\variable{s}')\;(\variable{g}\mathbin{+}\variable{g}'))\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{times}\;(\mathsf{Q}\;\variable{x})\;(\mathsf{Q}\;\variable{y})\mathrel{=}\mathsf{Q}\;(\variable{x}\mathbin{*}\variable{y}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{inv}\mathbin{::}\forall\! \;(\variable{m}\;\variable{s}\;\variable{g}\mathbin{::}\mathbb{Z} )\;\variable{a}\,.\, \mathsf{Fractional}\;\variable{a}\Rightarrow {}\<[E]%
+\\
+\>[3]{}\hsindent{11}{}\<[14]%
+\>[14]{}\mathsf{Quantity}\;(\mathsf{Unit}\;\variable{m}\;\variable{s}\;\variable{g})\;\variable{a}\to \mathsf{Quantity}\;(\mathsf{Unit}\;(\mathbin{-}\variable{m})\;(\mathbin{-}\variable{s})\;(\mathbin{-}\variable{g}))\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{inv}\;(\mathsf{Q}\;\variable{x})\mathrel{=}\mathsf{Q}\;(\Varid{recip}\;\variable{x}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{over}\mathbin{::}\forall\! \;(\variable{m}\;\variable{s}\;\variable{g}\;\variable{m}'\;\variable{s}'\;\variable{g}'\mathbin{::}\mathbb{Z} )\;\variable{a}\,.\, (\mathsf{Num}\;\variable{a},\mathsf{Fractional}\;\variable{a})\Rightarrow {}\<[E]%
+\\
+\>[3]{}\hsindent{13}{}\<[16]%
+\>[16]{}\mathsf{Quantity}\;(\mathsf{Unit}\;\variable{m}\;\variable{s}\;\variable{g})\;\variable{a}\to \mathsf{Quantity}\;(\mathsf{Unit}\;\variable{m}'\;\variable{s}'\;\variable{g}')\;\variable{a}\to {}\<[E]%
+\\
+\>[16]{}\hsindent{4}{}\<[20]%
+\>[20]{}\mathsf{Quantity}\;(\mathsf{Unit}\;(\variable{m}\mathbin{-}\variable{m}')\;(\variable{s}\mathbin{-}\variable{s}')\;(\variable{g}\mathbin{-}\variable{g}'))\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{over}\;\variable{x}\;\variable{y}\mathrel{=}\Varid{times}\;\variable{x}\;(\Varid{inv}\;\variable{y}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{pow}\mathbin{::}\forall\! \;(\variable{m}\;\variable{s}\;\variable{g}\mathbin{::}\mathbb{Z} )\;\variable{a}\,.\, \mathsf{Fractional}\;\variable{a}\Rightarrow {}\<[E]%
+\\
+\>[3]{}\hsindent{11}{}\<[14]%
+\>[14]{}\Pi \;(\variable{k}\mathbin{::}\mathbb{N} )\,.\, \mathsf{Quantity}\;(\mathsf{Unit}\;\variable{m}\;\variable{s}\;\variable{g})\;\variable{a}\to {}\<[E]%
+\\
+\>[14]{}\hsindent{4}{}\<[18]%
+\>[18]{}\mathsf{Quantity}\;(\mathsf{Unit}\;(\variable{k}\mathbin{*}\variable{m})\;(\variable{k}\mathbin{*}\variable{s})\;(\variable{k}\mathbin{*}\variable{g}))\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{pow}\;\{\mskip1.5mu \variable{k}\mskip1.5mu\}\;(\mathsf{Q}\;\variable{x})\mathrel{=}\mathsf{Q}\;(\variable{x}\,\hat{\;}\,\hat{\;}\,\variable{k}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+Scaling a quantity by a dimensionless constant is useful:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{scale}\mathbin{::}\mathsf{Num}\;\variable{a}\Rightarrow \variable{a}\to \mathsf{Quantity}\;\variable{u}\;\variable{a}\to \mathsf{Quantity}\;\variable{u}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{scale}\;\variable{x}\;(\mathsf{Q}\;\variable{y})\mathrel{=}\mathsf{Q}\;(\variable{x}\mathbin{*}\variable{y}){}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{minutes}{}\<[12]%
+\>[12]{}\mathrel{=}\Varid{scale}\;\mathrm{60}\circ\Varid{seconds}{}\<[E]%
+\\
+\>[3]{}\Varid{hours}{}\<[12]%
+\>[12]{}\mathrel{=}\Varid{scale}\;\mathrm{60}\circ\Varid{minutes}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+More generally, unit prefixes can be written as transformers of the
+constructors that scale by an appropriate constant:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{10}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\mathkw{type}\;\mathsf{Prefix}\;\variable{u}\;\variable{a}\mathrel{=}(\variable{a}\to \mathsf{Quantity}\;\variable{u}\;\variable{a})\to \variable{a}\to \mathsf{Quantity}\;\variable{u}\;\variable{a}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{prefix}\mathbin{::}\mathsf{Num}\;\variable{a}\Rightarrow \variable{a}\to \mathsf{Prefix}\;\variable{u}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{prefix}\;\variable{n}\;\variable{f}\mathrel{=}\Varid{scale}\;\variable{n}\circ\variable{f}{}\<[E]%
+\\[\blanklineskip]%
+\>[3]{}\Varid{kilo}{}\<[10]%
+\>[10]{}\mathrel{=}\Varid{prefix}\;\mathrm{1000}{}\<[E]%
+\\
+\>[3]{}\Varid{centi}{}\<[10]%
+\>[10]{}\mathrel{=}\Varid{prefix}\;(\Varid{recip}\;\mathrm{100}){}\<[E]%
+\\
+\>[3]{}\Varid{milli}{}\<[10]%
+\>[10]{}\mathrel{=}\Varid{prefix}\;(\Varid{recip}\;\mathrm{1000}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+This allows prefixed units to be expressed neatly:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{km}{}\<[7]%
+\>[7]{}\mathrel{=}\Varid{kilo}\;\Varid{metres}{}\<[E]%
+\\
+\>[3]{}\Varid{cm}{}\<[7]%
+\>[7]{}\mathrel{=}\Varid{centi}\;\Varid{metres}{}\<[E]%
+\\
+\>[3]{}\Varid{mm}{}\<[7]%
+\>[7]{}\mathrel{=}\Varid{milli}\;\Varid{metres}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+Finally, a special case of flipped application allows expressions such
+as \ensuremath{\Varid{units}\;\mathrm{3}\;\Varid{cm}} and \ensuremath{\Varid{units}\;\mathrm{15}\;\Varid{km}\mathbin{`\Varid{over}`}\Varid{units}\;\mathrm{3}\;\Varid{hours}}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{units}\mathbin{::}\variable{a}\to (\variable{a}\to \mathsf{Quantity}\;\variable{u}\;\variable{b})\to \mathsf{Quantity}\;\variable{u}\;\variable{b}{}\<[E]%
+\\
+\>[3]{}\Varid{units}\;\variable{x}\;\variable{f}\mathrel{=}\variable{f}\;\variable{x}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+As an example of using the library, here is a variant of the function
+from the introduction to Chapter~\ref{chap:units} that calculates the
+distance travelled over time by an object with a fixed initial
+velocity and constant acceleration.  The top-level type annotation is
+entirely optional.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{14}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{25}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{29}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{distanceTravelled}\mathbin{::}{}\<[25]%
+\>[25]{}(\mathsf{Num}\;\variable{a},\mathsf{Fractional}\;\variable{a})\Rightarrow {}\<[E]%
+\\
+\>[25]{}\hsindent{4}{}\<[29]%
+\>[29]{}\mathsf{Quantity}\;\mathsf{Seconds}\;\variable{a}\to \mathsf{Quantity}\;\mathsf{Metres}\;\variable{a}{}\<[E]%
+\\
+\>[3]{}\Varid{distanceTravelled}\;\variable{t}\mathrel{=}\Varid{plus}\;(\Varid{times}\;\Varid{vel}\;\variable{t})\;(\Varid{times}\;\Varid{accel}\;(\Varid{pow}\;\{\mskip1.5mu \mathrm{2}\mskip1.5mu\}\;\variable{t})){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{vel}{}\<[14]%
+\>[14]{}\mathrel{=}\Varid{over}\;(\Varid{units}\;\mathrm{20}\;\Varid{metres})\;(\Varid{units}\;\mathrm{1}\;\Varid{seconds}){}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{accel}{}\<[14]%
+\>[14]{}\mathrel{=}\Varid{over}\;(\Varid{units}\;\mathrm{36}\;\Varid{metres})\;(\Varid{pow}\;\{\mskip1.5mu \mathrm{2}\mskip1.5mu\}\;(\Varid{units}\;\mathrm{1}\;\Varid{seconds})){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+
+\citet[\S 3.10]{kennedy2010} gave an example of a function whose
+type cannot be inferred by the units-of-measure type system in
+\FSharp, because of difficulties with generalisation, as explained in
+Subsection~\ref{subsec:units:trouble}.
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{7}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{13}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{21}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{trouble}\mathrel{=}\backslash\, \variable{x}\to {}\<[21]%
+\>[21]{}\mathkw{let}\;\variable{d}\mathrel{=}\Varid{over}\;\variable{x}{}\<[E]%
+\\
+\>[21]{}\mathkw{in}\;(\variable{d}\;\Varid{mass},\variable{d}\;\Varid{time}){}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} {}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{mass}{}\<[13]%
+\>[13]{}\mathrel{=}\Varid{units}\;\mathrm{5}\;\Varid{kilograms}{}\<[E]%
+\\
+\>[5]{}\hsindent{2}{}\<[7]%
+\>[7]{}\Varid{time}{}\<[13]%
+\>[13]{}\mathrel{=}\Varid{units}\;\mathrm{3}\;\Varid{seconds}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+The \inch\ system has no trouble inferring the most general type for
+this function
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{15}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{17}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{18}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{trouble}\mathbin{::}\forall\! \;\variable{a}\;(\variable{m}\mathbin{::}\mathbb{Z} )\;(\variable{s}\mathbin{::}\mathbb{Z} )\;(\variable{g}\mathbin{::}\mathbb{Z} )\,.\, {}\<[E]%
+\\
+\>[3]{}\hsindent{12}{}\<[15]%
+\>[15]{}(\mathsf{Num}\;\variable{a},\mathsf{Fractional}\;\variable{a})\Rightarrow {}\<[E]%
+\\
+\>[15]{}\hsindent{2}{}\<[17]%
+\>[17]{}\mathsf{Quantity}\;(\mathsf{Unit}\;\variable{m}\;\variable{s}\;\variable{g})\;\variable{a}\to {}\<[E]%
+\\
+\>[17]{}\hsindent{1}{}\<[18]%
+\>[18]{}(\mathsf{Quantity}\;(\mathsf{Unit}\;\variable{m}\;\variable{s}\;(\variable{g}\mathbin{-}\mathrm{1}))\;\variable{a},\mathsf{Quantity}\;(\mathsf{Unit}\;\variable{m}\;(\variable{s}\mathbin{-}\mathrm{1})\;\variable{g})\;\variable{a}){}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+although the fixed basis of units means it is more limited than
+Kennedy's solution or the algorithm in Chapter~\ref{chap:units}.

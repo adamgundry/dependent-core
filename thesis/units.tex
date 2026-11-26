@@ -1,0 +1,1165 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+
+\renewcommand{\ottaltcurrentprefix}{units}
+
+\chapter{Unification and type inference for units of measure}
+\label{chap:units}
+\setcounter{subsection}{0}
+
+In the previous chapter, I described a \scare{problem solving}
+rationalisation of syntactic unification and \hindleymilner\ type
+inference that provides a more refined account of dependency analysis.
+Term and type variables live in a dependency-ordered context.
+Problems are solved in small steps, each of which is most general and
+involves minimal extra dependency.  This makes let-generalisation
+particularly easy: simply \scare{skim off} generalisable type
+variables from the end of the context, as nothing can depend on them.
+
+I now move on to consider one of the many extensions of the
+\hindleymilner\ system, namely units of measure in the style of
+\citet{kennedy1996:equational, kennedy1996:thesis, kennedy2010}.  My
+approach to type inference gives a clearer account of the subtle
+issues surrounding generalisation in the presence of a nontrivial
+equational theory on types.  This chapter is based on work presented
+at TFP 2011 \citep{gundry2011:units-of-measure}.  A Haskell
+implementation of the unification algorithm described here is
+given in Appendix~\ref{apx:units}.
+
+Consider this Haskell function, traditionally of type \ensuremath{\mathsf{Float}\to \mathsf{Float}}:
+\begin{hscode}\SaveRestoreHook
+\column{B}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{3}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{5}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{12}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{28}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{49}{@{}>{\hspre}l<{\hspost}@{}}%
+\column{E}{@{}>{\hspre}l<{\hspost}@{}}%
+\>[3]{}\Varid{distanceTravelled}\;\variable{t}\mathrel{=}\Varid{velocity}\mathbin{*}\variable{t}\mathbin{+}(\Varid{acceleration}\mathbin{*}\variable{t}\mathbin{*}\variable{t})\mathbin{/}\mathrm{2}{}\<[E]%
+\\
+\>[3]{}\hsindent{2}{}\<[5]%
+\>[5]{}\;\mathbf{where} \;{}\<[12]%
+\>[12]{}\{\mskip1.5mu \Varid{velocity}{}\<[28]%
+\>[28]{}\mathrel{=}\mathrm{2.0};\Varid{acceleration}{}\<[49]%
+\>[49]{}\mathrel{=}\mathrm{3.6}\mskip1.5mu\}{}\<[E]%
+\ColumnHook
+\end{hscode}\resethooks
+\citet{kennedy1996:thesis} shows how to check units of measure for
+such terms: with \ensuremath{\Varid{velocity}} and \ensuremath{\Varid{acceleration}} annotated with their
+units ($ {  \m   \unitssym{*}   \s  }^{ \unitssym{-}  1 } $ and $ {  \m   \unitssym{*}   \s  }^{ \unitssym{-}  2 } $), the system could infer
+the type \ensuremath{\mathsf{Float}\langle \s \rangle \to \mathsf{Float}\langle \m \rangle } for the whole function.  Type
+inference relies on unification, but units need a more liberal
+equational theory than syntactic equality, as $ {  \m   \unitssym{*}   \s  }^{ \unitssym{-}  1 }   \unitssym{*}   \s $
+should mean the same thing as $ \m $.  Kennedy uses the theory of
+abelian groups. He has introduced units of measure with polymorphism
+into the functional programming language \Fsharp\ \citep{syme2010}.
+
+
+\subsection{A troublesome example}
+\label{subsec:units:trouble}
+
+\AlgorithmW\ relies on dependency analysis for let-generalisation.
+Using the occurs check to identify generalisable variables (those that
+are free in the type but not the typing environment) is problematic
+for the equational theory of \abelian\ groups, as \remph{variable
+  occurrence does not imply variable dependency}.  Later I will show
+another way of looking at this: given the equation
+$\alpha  \equiv  \tau$, where $\alpha$ is a metavariable and
+$\tau$ is a type, the solution $\unitssym{[}  \tau  \unitssym{/}  \alpha  \unitssym{]}$ is not
+necessarily most general!  In this chapter, I will give an analysis of
+dependency that exposes and resolves the difficulties with
+generalisation.
+
+\citet[p.~292]{kennedy2010} gives the example (notation adapted):
+\newcommand{\kennedyexample}{
+$$\begin{array}{c}
+\lambda  \mathit{x}  \unitssym{.}  \unitskw{let} \, \mathit{y}  \!=\!   \mathrm{div}  \, \mathit{x} \, \unitskw{in} \, \unitssym{(}  \mathit{y} \,  \mathrm{mass}   \unitssym{,}  \mathit{y} \,  \mathrm{time}   \unitssym{)}, \qquad \text{where} \smallskip \\
+ \mathrm{div}   \!:\!   \forall  \alpha  \!:\!  \UN  .\,   \forall  \beta  \!:\!  \UN  .\,   \mathbb{F}\langle \alpha  \unitssym{*}  \beta \rangle   \rightarrow   \mathbb{F}\langle \alpha \rangle   \rightarrow   \mathbb{F}\langle \beta \rangle   ,
+\qquad
+ \mathrm{mass}   \!:\!   \mathbb{F}\langle  \kg  \rangle ,
+\qquad
+ \mathrm{time}   \!:\!   \mathbb{F}\langle  \s  \rangle .
+\end{array}
+$$}
+\kennedyexample
+Here $ \mathbb{F}\langle \nu \rangle $ is a type of numbers with units $\nu$, defined
+in Subsection~\ref{subsec:units:framework}.  If one adds constraint
+solving for units to \AlgorithmW\ with the usual occurrence-based
+let-generalisation rule, the resulting algorithm fails to infer a type
+for this term, because polymorphism is lost: $\mathit{y}$ is given the
+monotype $ \mathbb{F}\langle \alpha \rangle   \rightarrow   \mathbb{F}\langle  { \beta  \unitssym{*}  \alpha }^{ \unitssym{-}  1 }  \rangle $ where $\alpha$ and
+$\beta$ are unification metavariables, and $\alpha$ cannot unify
+with $ \kg $ and $ \s $. However, if $\mathit{y}$ is given its principal
+type scheme $ \forall  \alpha  \!:\!  \UN  .\,   \mathbb{F}\langle \alpha \rangle   \rightarrow   \mathbb{F}\langle  { \beta  \unitssym{*}  \alpha }^{ \unitssym{-}  1 }  \rangle  $, then
+the term has type $ \mathbb{F}\langle \beta \rangle   \rightarrow  \unitssym{(}   \mathbb{F}\langle  { \beta  \unitssym{*}   \kg  }^{ \unitssym{-}  1 }  \rangle   \unitssym{,}   \mathbb{F}\langle  { \beta  \unitssym{*}   \s  }^{ \unitssym{-}  1 }  \rangle   \unitssym{)}$,
+as described in Section~\ref{sec:units:type-inference}.
+
+The difficulty is that the algorithm fails to assign principal type
+schemes to open terms because of the nontrivial equational theory on
+types.  One way around this difficulty is to apply a
+\define{generaliser}, \quo{a substitution that \scare{reveals} the
+  polymorphism available under a given type
+  environment}\footnote{\citet[p.~23]{kennedy1996:equational}}, due to
+\citet{kennedy1996:equational} and \citet{rittri1995}.  Such a
+substitution preserves types in the context (up to the equational
+theory) but rearranges group variables so that the
+\AlgorithmW\ generalisation rule can be used.  Calculating a
+generaliser is specific to the equational theory and technically
+nontrivial.  It is not implemented in \Fsharp, so Kennedy's example
+does not type check:
+\begin{tabbing}\tt
+~\char62{}~fun~x~\char45{}\char62{}~let~y~z~\char61{}~x~\char47{}~z~in~\char40{}y~mass\char44{}~y~time\char41{}~\char59{}\char59{}\\
+\tt ~\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char45{}\char94{}\char94{}\char94{}\char94{}\\
+\tt ~error~FS0001\char58{}~Type~mismatch\char46{}\\
+\tt ~Expecting~a~float\char60{}kg\char62{}~but~given~a~float\char60{}s\char62{}\\
+\tt ~The~unit~of~measure~\char39{}kg\char39{}~does~not~match~the~unit~of~measure~\char39{}s\char39{}
+\end{tabbing}
+
+
+\subsection{Extending the framework}
+\label{subsec:units:framework}
+
+
+In this chapter I extend the unification algorithm from
+Chapter~\ref{chap:milner} (and hence type inference) to the
+theory of \abelian\ groups.  Mistaking occurrence for dependency will
+show up as the source of the difficulty described above, leading to a
+straightforward solution.  With more structure in the context than
+just typing assumptions, it is easier to see where generality can be
+lost, and the loss of polymorphism can be avoided in the first place
+instead of recovered after the fact.
+
+\ottshortgrammar
+
+\begin{figure}
+$$\begin{array}{lrcll}
+\text{Term variables}     &\multicolumn{3}{l}{\mathit{x}, \mathit{y}} \\
+\text{Type metavariables} &\multicolumn{3}{l}{\alpha, \beta, \gamma} \\
+\text{Kinds}              &\unitskappa         \\
+\text{Contexts}           &\unitsMCx           \\
+\text{Suffixes}           &\unitsXI            \\
+\text{Unit suffix}        &\unitsUps           \\
+\text{Type expressions}   &\unitstyexp         \\
+\text{Types}              &\unitstau           \\
+\text{Units}              &\unitsunit          \\
+\text{Base units}         &\unitsbu            \\
+\text{Type schemes}       &\unitssch           \\
+\text{Terms}              &\unitst             \\
+\text{Statements}         &\unitsstmt          \\
+\end{array}$$
+\caption{Syntax}
+\label{fig:units:syntax}
+\end{figure}
+
+
+The syntax of contexts, expressions and statements is given in
+Figure~\ref{fig:units:syntax}.  As before, a context is a list of
+metavariable declarations $\alpha  \!:\!  \kappa$, definitions
+$ \alpha  \defn  \rho  :  \kappa $, term variable declarations $\mathit{x}  \!:\!  \sigma$
+and $ \,  \fatsemi  \, $ markers.  Now, however, metavariables may have kind
+$\unitssym{*}$ (a type) or $\UN$ (a unit).  Similarly, type schemes record
+the kind of quantified variables, and the typing and equality
+statements include kinds.  For example,
+$$\alpha  \!:\!  \unitssym{*}  \unitssym{,}  \beta  \!:\! \, \UN  \unitssym{,}  \mathit{x}  \!:\!  \unitssym{(}   \forall  \gamma  \!:\!  \UN  .\,  \alpha  \rightarrow   \mathbb{F}\langle \beta  \unitssym{*}  \gamma \rangle    \unitssym{)}$$
+is a valid context.  A common syntax of type expressions
+$\rho$ has subgrammars for types $\tau$ and units $\nu$.
+
+\begin{figure}
+\forcebreaks{\unitsdefnctx{}}
+\unitsdefntype{}
+\caption{Rules for context validity and well-formed type schemes}
+\label{fig:units:context}
+\end{figure}
+
+\begin{figure}
+\noimplicitbreaks{
+  \unitsdefnmsubs{}
+  \unitsdefnmsubsequiv{}
+}
+\caption{Rules for metasubstitutions}
+\label{fig:units:msubs}
+\end{figure}
+
+Figure~\ref{fig:units:context} gives rules to construct a valid
+context and interpret variables in the context. These are similar to
+the rules for the \hindleymilner\ system from the previous chapter
+(Figure \longpref{fig:milner:context}), with the addition of the kind
+$\UN$.  Types are extended to include a single new type
+$ \mathbb{F}\langle \nu \rangle $ representing a numeric type indexed by a unit
+$\nu$.  A real implementation would allow user-defined
+unit-indexed types, but one suffices for illustration.
+
+The updated rules for metasubstitutions are given in
+Figure~\ref{fig:units:msubs}.  These are obvious extensions of the
+rules given in Subsection~\longref{subsec:milner:msubs}.
+
+Recall that a statement $J$ is an assertion that can be judged
+in a context.  The syntax of statements from the previous chapter is
+extended with kind information, and the sanity conditions
+(Lemma~\ref{lem:milner:sanity}) are updated appropriately:
+
+\begin{lemma}[Sanity conditions]
+\label{lem:units:sanity}
+If $\Theta  \vdash  J$ then $\Theta  \vdash  \unitskw{San} \, J$, where
+\unitsfundefnsanity{}
+\end{lemma}
+
+\begin{proof}
+By structural induction on derivations.
+\end{proof}
+
+The key results from the previous chapter, stability
+(Lemma~\longpref{lem:milner:stability}), the category structure of
+contexts (Lemma~\longpref{lem:milner:category}), the Optimist's lemma
+(Lemma~\longpref{lem:milner:optimist}) and the isomorphism lemma
+(Lemma~\longpref{lem:milner:isomorphism}) apply to the updated notions
+of statement and metasubstitution without modification.
+
+
+\section{Unification for the theory of \abelian\ groups}
+\label{sec:units:group-unification}
+
+I now consider \abelian\ group unification problems in the framework.
+The syntax of types $\tau$ is extended with units of measure
+$\nu$ given by
+\longgrammar{unit}
+where $\bu$ ranges over some set of base units, which would be
+user-defined in a real system for units of measure.  Note that units
+of measure $\nu$ are just type expressions of kind $\UN$, but
+the typing rules ensure they must belong to this grammar.
+
+The rules for equivalence of types and units are given in
+Figure~\ref{fig:units:equivalence}: reflexivity, symmetry,
+transitivity and congruence, plus the four abelian group axioms of
+commutativity, associativity, inverses and identity.
+
+\begin{figure}
+\unitsdefneq{}
+\caption{Declarative rules for unit equivalence}
+\label{fig:units:equivalence}
+\end{figure}
+
+Let $ { \nu }^{ \unitsmv{k} } $ mean $\nu$ multiplied by itself $\unitsmv{k}$ times
+and $ { \nu }^{ \unitssym{(}  \unitssym{-}  \unitsmv{k}  \unitssym{)} } $ mean $ { \unitssym{(}   { \nu }^{ \unitsmv{k} }   \unitssym{)} }^{ \unitssym{-}  1 } $.  Units have a normal
+form $\prod \, \unitscomp{ { \nu_{\unitsmv{i}} }^{ \unitsmv{k_{\unitsmv{i}}} } }{\unitsmv{i}}$ representing the product of some
+distinct atoms (variables or constants) $\nu_{\unitsmv{i}}$, each raised to a
+nonzero integer power $\unitsmv{k_{\unitsmv{i}}}$.  For example, the expression
+$\alpha  \unitssym{*}  \alpha  \unitssym{*}  \beta  \unitssym{*}   1   \unitssym{*}  \beta  \unitssym{*}  \alpha$ has normal form
+$ {  { \alpha }^{ 3 }   \unitssym{*}  \beta }^{ 2 } $.
+
+% (if $\alpha < \beta$ in the order).
+
+Consider the equation $ {  { \alpha }^{ 3 }   \unitssym{*}  \beta }^{ 2 }   \equiv   1 $ in the context
+$\alpha  \!:\!  \UN  \unitssym{,}  \beta  \!:\!  \UN$.  As $2$ does not divide $3$, $\beta$
+cannot be defined to solve this equation, but the problem can be
+simplified by taking $ \beta  \defn   { \gamma  \unitssym{*}  \alpha }^{ \unitssym{-}  1 }  $ where $\gamma$
+is a fresh variable.  This leaves $ { \alpha  \unitssym{*}  \gamma }^{ 2 }   \equiv   1 $ in the
+context $\alpha  \!:\! \, \UN  \unitssym{,}  \gamma  \!:\! \, \UN$, which is solved by rearranging
+and defining $ \alpha  \defn   { \gamma }^{ \unitssym{-}  2 }  $.  Thus the solution is
+$\gamma  \!:\! \, \UN  \unitssym{,}   \alpha  \defn   { \gamma }^{ \unitssym{-}  2 }   :  \UN   \unitssym{,}   \beta  \defn   { \gamma  \unitssym{*}  \alpha }^{ \unitssym{-}  1 }   :  \UN $,
+and indeed
+$ {  { \alpha }^{ 3 }   \unitssym{*}  \beta }^{ 2 }   \equiv   {  { \unitssym{(}   { \gamma }^{ \unitssym{-}  2 }   \unitssym{)} }^{ 3 }   \unitssym{*}  \unitssym{(}   { \gamma  \unitssym{*}  \alpha }^{ \unitssym{-}  1 }   \unitssym{)} }^{ 2 } 
+     \equiv   {  { \gamma }^{ \unitssym{-}  6 }   \unitssym{*}  \gamma }^{ 6 } 
+     \equiv   1 $.
+Along the way, the least common multiple of $2$ and $3$ has been
+calculated.
+
+More generally, when solving such an equation, one can ask whether a
+variable has the largest power, and if not, reduce the other powers by
+it to simplify the problem. Some notation is in order. Suppose
+$\nu \, \equiv \, \prod \, \unitscomp{ { \nu_{\unitsmv{i}} }^{ \unitsmv{k_{\unitsmv{i}}} } }{\unitsmv{i}}$, and define:
+$$
+\begin{array}{rll}
+ \maxpow{ \nu }   &= \max \{ \,\vert\,  \unitsmv{k_{\unitsmv{i}}}  \,\vert\, : \nu_{\unitsmv{i}} \text{ metavariable} \},
+                     &~\text{highest absolute variable \power;} \\
+ \quotPowers{ \unitsmv{k} }{ \nu }  &= \prod \, \unitscomp{ { \nu_{\unitsmv{i}} }^{ \unitssym{(}   \unitsmv{k_{\unitsmv{i}}}  \quot  \unitsmv{k}   \unitssym{)} } }{\unitsmv{i}},
+                     &~\text{quotient by $\unitsmv{k}$ of every \power;} \\
+ \remPowers{ \unitsmv{k} }{ \nu }   &= \prod \, \unitscomp{ { \nu_{\unitsmv{i}} }^{ \unitssym{(}   \unitsmv{k_{\unitsmv{i}}}  \rem  \unitsmv{k}   \unitssym{)} } }{\unitsmv{i}},
+                     &~\text{remainder by $\unitsmv{k}$ of every \power;}
+\end{array}
+$$
+where $\quot$ is truncated integer division and
+$\rem$ is the corresponding remainder.  The point is that
+$\nu  \equiv   { \unitssym{(}   \quotPowers{ \unitsmv{k} }{ \nu }   \unitssym{)} }^{ \unitsmv{k} }   \unitssym{*}   \remPowers{ \unitsmv{k} }{ \nu } $
+and $ \maxpow{  \remPowers{ \unitsmv{k} }{ \nu }  }  < k$.
+
+
+
+\subsection{The \abelian\ group unification algorithm}
+
+In this subsection, I give a new algorithm for unification problems
+$\nu  \equiv  \nu'  \!:\!  \UN$. The inverse operation means it suffices to
+solve problems $\nu  \equiv   1   \!:\!  \UN$.
+
+Figure~\ref{fig:units:group-unify} shows the algorithm presented as a
+collection of inference rules. Given a context
+$\Theta_{{\mathrm{0}}}  \unitssym{,}  \varUpsilon$ and a unit $\nu$, the judgment
+$ \Theta_{{\mathrm{0}}}  \,\Vert\,  \varUpsilon  \vdash  \nu  \equiv 1 : \UN \dashv  \Theta_{{\mathrm{1}}} $ means that the algorithm
+outputs the context $\Theta_{{\mathrm{1}}}$ such that
+$\Theta_{{\mathrm{1}}}  \vdash  \nu  \equiv   1   \!:\!  \UN$.  Note that the rules are entirely
+syntax-directed (up to the equational theory for units): at most one
+rule applies for any possible initial context and unit.  They lead
+directly to an implementation, which is given in
+Appendix~\longref{sec:units:apx:groupunify}.
+
+% Whenever $\maxpow{d}$ appears in a side condition, we implicitly
+% assume the additional condition $\fvAG{d} \neq \emptyset$.
+
+\begin{figure}[t]
+\labelled{\noimplicitbreaks{\unitsdefnunitunify{}}}
+\caption{Algorithmic rules for \abelian\ group unification}
+\label{fig:units:group-unify}
+\end{figure}
+
+
+So how does the algorithm work? If the problem is $ 1  \, \equiv \,  1 $,
+then it is solved by \UnityTrivial. Otherwise, the algorithm moves
+back through the context, skipping over (meta)variables that do not
+occur in the problem using \UnitySkipMTY\ or \UnitySkipTM, and moving
+through localities using \UnitySkipSemi.
+
+The suffix $\varUpsilon$ will either be empty (written $\cdot$) or
+contain only the unknown variable with the strictly largest power in
+$\nu$, if any.  The \UnityReduce\ and \UnityCollect\ rules move
+this variable back in the context, since there is no useful
+simplification that can be applied to it.  Other rules will insert the
+variable into the context when it no longer has the largest power.
+
+The interesting cases arise when a metavariable $\alpha$, that
+occurs in the problem, in reached. This is written
+$ { \alpha }^{ \unitsmv{k} }   \unitssym{*}  \nu  \equiv   1 $, always meaning that
+$\alpha \, \notin \,  \fmv   \unitssym{(}  \nu  \unitssym{)}$. Suppose the normal form of $\nu$ is
+$\prod \, \unitscomp{ { \nu_{\unitsmv{i}} }^{ \unitsmv{k_{\unitsmv{i}}} } }{\unitsmv{i}}$. There are four possibilities, either:
+\begin{enumerate}[(1)]
+\item $\unitsmv{k}$ divides $\unitsmv{k_{\unitsmv{i}}}$ for all $\unitsmv{i}$;
+\item $\nu$ has at least one variable and $\,\vert\,  \unitsmv{k}  \,\vert\, \, \le \,  \maxpow{ \nu } $ but
+  case (1) does not apply;
+\item $\nu$ has at least one variable and $\,\vert\,  \unitsmv{k}  \,\vert\, \, \unitssym{>} \,  \maxpow{ \nu } $; or
+\item $\nu$ has no variables.
+\end{enumerate}
+
+\caseheading{Case (1).}
+If $\unitsmv{k}$ divides $\unitsmv{k_{\unitsmv{i}}}$ for all $\unitsmv{i}$, then there is some
+$\nu_{{\mathrm{0}}}$ such that $\nu  \equiv   { \nu_{{\mathrm{0}}} }^{ \unitsmv{k} } $. The rule \UnityDefine\
+applies and sets $ \alpha  \defn   { \nu_{{\mathrm{0}}} }^{ \unitssym{-}  1 }   :  \UN $ to give
+$$ { \alpha }^{ \unitsmv{k} }   \unitssym{*}  \nu  \equiv   {  { \alpha }^{ \unitsmv{k} }   \unitssym{*}  \nu_{{\mathrm{0}}} }^{ \unitsmv{k} } 
+                      \equiv   {  { \unitssym{(}   { \nu_{{\mathrm{0}}} }^{ \unitssym{-}  1 }   \unitssym{)} }^{ \unitsmv{k} }   \unitssym{*}  \nu_{{\mathrm{0}}} }^{ \unitsmv{k} } 
+                      \equiv   1 .$$
+This is clearly a solution, and it is most general for the free
+\abelian\ group.
+% (Other groups might admit incomparable solutions.)
+
+\caseheading{Case (2).}
+If not, and $\,\vert\,  \unitsmv{k}  \,\vert\, \, \le \,  \maxpow{ \nu } $, then the \UnityReduce\ rule
+applies and simplifies the problem by reducing the powers modulo
+$\unitsmv{k}$. Recall that we have
+$\nu  \equiv   { \unitssym{(}   \quotPowers{ \unitsmv{k} }{ \nu }   \unitssym{)} }^{ \unitsmv{k} }   \unitssym{*}   \remPowers{ \unitsmv{k} }{ \nu } $ where 
+$ \quotPowers{ \unitsmv{k} }{ \nu } $ takes the quotient by $\unitsmv{k}$ of the powers in
+$\nu$. Hence, generating a fresh variable $\beta$ and
+defining $ \alpha  \defn   { \beta  \unitssym{*}   \quotPowers{ \unitsmv{k} }{ \nu }  }^{ \unitssym{-}  1 }  $ gives
+$$ { \alpha }^{ \unitsmv{k} }   \unitssym{*}  \nu  \equiv   { \unitssym{(}   { \beta  \unitssym{*}   \quotPowers{ \unitsmv{k} }{ \nu }  }^{ \unitssym{-}  1 }   \unitssym{)} }^{ \unitsmv{k} }   \unitssym{*}  \nu
+                      \equiv   {  { \beta }^{ \unitsmv{k} }   \unitssym{*}   \quotPowers{ \unitsmv{k} }{ \nu }  }^{ \unitssym{-}  \unitsmv{k} }   \unitssym{*}  \nu
+                      \equiv   { \beta }^{ \unitsmv{k} }   \unitssym{*}   \remPowers{ \unitsmv{k} }{ \nu } .$$
+
+\caseheading{Case (3).}
+Suppose $\,\vert\,  \unitsmv{k}  \,\vert\, \, \unitssym{>} \,  \maxpow{ \nu } $, so neither of the two previous cases
+apply, but there is at least one variable in $\nu$. Now $\unitsmv{k}$
+is the largest power of a variable, so reducing the powers modulo
+$\unitsmv{k}$ would leave them unchanged. Instead, the \UnityCollect\ rule
+moves $\alpha$ further back in the context.  This rule maintains
+the invariant that $\varUpsilon$ contains only the variable with the
+largest power, if any; the invariant also guarantees that $\varUpsilon$
+will be empty when the rule applies.
+
+\caseheading{Case (4).}
+If $\nu$ has no variables and $\unitsmv{k}$ does not divide the powers
+of the constants in $\nu$, then $ { \alpha }^{ \unitsmv{k} }   \unitssym{*}  \nu  \equiv   1 $ has no
+solution in the free \abelian\ group.
+
+
+\FloatBarrier
+\subsection{Correctness of \abelian\ group unification}
+
+The problem-solving apparatus introduced in
+Subsection~\ref{subsec:milner:constraints} carries over without change
+to this new setting, where the language of statements is more general.
+In particular, \abelian\ group unification delivers
+minimal solutions.
+
+\begin{restatable}[Soundness and generality of \abelian\ group unification]
+                  {lemma}{lemUnitsGroupUnifySound}
+\label{lem:units:group-unify-sound}
+If the group unification algorithm succeeds with
+$ \Theta_{{\mathrm{0}}}  \,\Vert\,  \varUpsilon  \vdash  \nu  \equiv 1 : \UN \dashv  \Theta_{{\mathrm{1}}} $,
+then $\Theta_{{\mathrm{0}}}  \unitssym{,}  \varUpsilon  \sqsubseteq  \Theta_{{\mathrm{1}}}$ is a minimal solution of
+$\nu  \equiv   1   \!:\!  \UN$.
+\end{restatable}
+
+\begin{proof}
+By induction on derivations, using the isomorphism lemma
+(Lemma~\ref{lem:milner:isomorphism}).  For details, see
+Appendix~\longref{apx:units:group-unify-sound}.
+\end{proof}
+
+
+\begin{restatable}[Completeness of \abelian\ group unification]
+                  {lemma}{lemUnitsGroupUnifyComplete}
+\label{lem:units:group-unify-complete}
+If $\nu$ is a well-formed unit of measure in $\Theta_{{\mathrm{0}}}$, and
+there is some $ \theta  :  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta' $ such that
+$\Theta'  \vdash  \theta \, \nu  \equiv   1   \!:\!  \UN$, then the algorithm produces
+$\Theta_{{\mathrm{1}}}$ such that
+$ \Theta_{{\mathrm{0}}}  \,\Vert\,  \cdot  \vdash  \nu  \equiv 1 : \UN \dashv  \Theta_{{\mathrm{1}}} $.
+\end{restatable}
+
+\begin{proof}
+A suitable metric shows that the algorithm terminates.  Completeness
+is by the fact that the rules cover all solvable cases and preserve
+solutions: if no rule applies then the original problem can have had
+no solutions.  This occurs if a constant is equated to $ 1 $
+(e.g. $ \kg   \unitssym{*}   \s   \equiv   1 $) or there is one variable and its power
+does not divide the \power\ of one of the constants (e.g.  
+$ { \alpha }^{ 2 }   \unitssym{*}   \kg   \equiv   1 $).  For details, see
+Appendix~\longref{apx:units:group-unify-complete}.
+\end{proof}
+
+
+
+
+\section{Unification for types with units of measure}
+\label{sec:units:type-unification}
+
+Having developed a unification algorithm for \abelian\ groups, I now
+extend type unification to support units of measure, calling group
+unification from Section~\ref{sec:units:group-unification} as a
+subroutine to solve constraints on units.  As in the type unification
+algorithm of the previous chapter
+(Figure~\longpref{fig:milner:unify-rules}), there are two kinds of rules:
+\begin{itemize}
+\item \scare{Unify} steps start the process: given an input context
+  $\Theta_{{\mathrm{0}}}$ and well-formed types $\tau$ and $\upsilon$, the
+  judgment $ \Theta_{{\mathrm{0}}}  \vdash  \tau  \equiv  \upsilon  : * \dashv  \Theta_{{\mathrm{1}}} $ means
+  that the unification problem $\tau  \equiv  \upsilon  \!:\!  \unitssym{*}$ is solved
+  with output context $\Theta_{{\mathrm{1}}}$.
+
+\item \scare{Instantiate} steps handle flex-rigid unification
+  problems:\footnote{Recall that a \define{flex-rigid} problem is to
+    unify a variable and a non-variable expression; a
+    \define{flex-flex} problem has two variables and a
+    \define{rigid-rigid} problem has two non-variables.} given a
+  context $\Theta_{{\mathrm{0}}}  \unitssym{,}  \Xi$, a type metavariable $\alpha$ in
+  $\Theta_{{\mathrm{0}}}$ and a well-formed non-variable type $\tau$ over
+  $\Theta_{{\mathrm{0}}}  \unitssym{,}  \Xi$, the judgment
+  $ \Theta_{{\mathrm{0}}}  \,\vert\,  \Xi  \vdash  \alpha  \equiv  \tau  : * \dashv  \Theta_{{\mathrm{1}}} $ means that the
+  problem $\alpha  \equiv  \tau  \!:\!  \unitssym{*}$ is solved with output
+  context $\Theta_{{\mathrm{1}}}$. The context suffix $\Xi$ collects
+  metavariable declarations that $\tau$ depends on but that cannot
+  be used to solve the problem.
+\end{itemize}
+
+%% The algorithm starts by applying the \name{Decompose} rule to split up
+%% rigid-rigid problems into subproblems and solving them
+%% sequentially. If a flex-flex problem $\alpha \equiv \beta$ is reached,
+%% the context is searched for $\alpha$ and $\beta$, moving past other
+%% entries with \name{Ignore} or \name{Skip}. When a variable is found,
+%% the problem is either ignored by \name{Idle} if trivial, solved by
+%% \name{Define}, or simplified by \name{Expand}.
+
+%% If a flex-rigid problem $\alpha \equiv \tau$ is reached, the
+%% \name{Solve} rule applies. Now the context is searched as in the
+%% flex-flex case, except that a list $\Xi$ of hereditary dependencies of
+%% $\tau$ (either type or group variables) is accumulated. These
+%% must be moved back in the context until \name{DefineS} (solve $\alpha$
+%% with $\tau$) or \name{ExpandS} (substitute out $\alpha$) applies. Note
+%% the occurs check performed by both these rules: if $\alpha \in
+%% \fvTY{\tau, \Xi}$ then $\alpha \equiv \tau$ has no solutions. The
+%% suffix $\Xi$ may be moved into a previous locality by
+%% \name{Repossess}, making its entries less generalisable, so
+%% \name{DependS} only adds entries to it if necessary; otherwise
+%% \name{IgnoreS} skips them.
+
+%% For example, consider the context
+%% $\hole{\beta}, \hole{\alpha} \fatsemi \hole{\gamma}$ and constraint
+%% $\alpha \equiv \beta \arrow \gamma$. This is a flex-rigid
+%% problem so the \name{Solve} rule applies, followed by \name{DependS} as
+%% $\gamma$ appears in the type. The \name{Repossess} rule moves
+%% into the previous locality, making the accumulated $\gamma$ less
+%% generalisable. Finally, \name{DefineS} applies to solve the constraint
+%% giving the final context
+%% $\hole{\beta}, \hole{\gamma}, \alpha \defn \beta \arrow \gamma \fatsemi$.
+
+
+Compared to the previous chapter, the language of types (of kind
+$\unitssym{*}$) now includes a single new type $ \mathbb{F}\langle \nu \rangle $ of numbers
+parameterised by units.  I therefore add a type unification rule that
+invokes \abelian\ group unification:
+\displayrule{\labelled{\unitsdruleunit{}}}
+
+Now suppose the algorithm is used to solve
+$ \mathbb{F}\langle \beta_{{\mathrm{0}}}  \unitssym{*}  \beta_{{\mathrm{1}}} \rangle   \rightarrow  \alpha  \equiv   \mathbb{F}\langle \beta_{{\mathrm{0}}} \rangle   \rightarrow   \mathbb{F}\langle \beta_{{\mathrm{1}}} \rangle $ in the context
+$\beta_{{\mathrm{0}}}  \!:\!  \UN  \unitssym{,}  \alpha  \!:\!  \unitssym{*}  \unitssym{,}  \beta_{{\mathrm{1}}}  \!:\!  \UN$. First the constraint
+$ \mathbb{F}\langle \beta_{{\mathrm{0}}}  \unitssym{*}  \beta_{{\mathrm{1}}} \rangle   \equiv   \mathbb{F}\langle \beta_{{\mathrm{0}}} \rangle   \!:\!  \unitssym{*}$ is reduced to
+$\beta_{{\mathrm{0}}}  \unitssym{*}  \beta_{{\mathrm{1}}}  \equiv  \beta_{{\mathrm{0}}}  \!:\!  \UN$ by \UnifyUnit, and this is solved by
+group unification (Section~\ref{sec:units:group-unification}) to give
+$\beta_{{\mathrm{0}}}  \!:\! \, \UN  \unitssym{,}  \alpha  \!:\!  \unitssym{*}  \unitssym{,}   \beta_{{\mathrm{1}}}  \defn   1   :  \UN $.  Then the
+constraint $\alpha  \equiv   \mathbb{F}\langle \beta_{{\mathrm{1}}} \rangle $ is solved to give
+$\beta_{{\mathrm{0}}}  \!:\! \, \UN  \unitssym{,}   \alpha  \defn   \mathbb{F}\langle  1  \rangle   :  \unitssym{*}   \unitssym{,}   \beta_{{\mathrm{1}}}  \defn   1   :  \UN $
+
+Do the rules in Figure~\ref{fig:milner:unify-rules} extended with the
+\UnifyUnit\ rule give a correct unification algorithm for the extended
+type system?  The unification algorithm should be sound and complete,
+as the new algorithmic rule corresponds directly to the declarative
+rule, but generality fails.  Most general unifiers are needed for
+completeness of type inference, so something had better be done.
+
+
+\subsection{Loss of generality and how to retain it}
+\label{subsec:units:recover-generality}
+
+Suppose the algorithm is used to solve the constraint
+$\alpha  \equiv   \mathbb{F}\langle \beta_{{\mathrm{0}}}  \unitssym{*}  \beta_{{\mathrm{1}}} \rangle $ in the context
+$ \alpha  \!:\!  \unitssym{*}  \fatsemi  \beta_{{\mathrm{0}}}  \!:\! \, \UN   \unitssym{,}  \beta_{{\mathrm{1}}}  \!:\! \, \UN$.  As the rules stand,
+this flex-rigid problem is solved by moving $\beta_{{\mathrm{0}}}$ and
+$\beta_{{\mathrm{1}}}$ into the previous locality, and defining $\alpha$
+resulting in the context
+$ \beta_{{\mathrm{0}}}  \!:\! \, \UN  \unitssym{,}  \beta_{{\mathrm{1}}}  \!:\! \, \UN  \unitssym{,}   \alpha  \defn   \mathbb{F}\langle \beta_{{\mathrm{0}}}  \unitssym{*}  \beta_{{\mathrm{1}}} \rangle   :  \unitssym{*}   \fatsemi  \, $.
+However, another solution exists, namely
+$ \gamma  \!:\! \, \UN  \unitssym{,}   \alpha  \defn   \mathbb{F}\langle \gamma \rangle   :  \unitssym{*}   \fatsemi  \beta_{{\mathrm{0}}}  \!:\! \, \UN  \unitssym{,}   \beta_{{\mathrm{1}}}  \defn   { \beta_{{\mathrm{0}}} }^{ \unitssym{-}  1 }   \unitssym{*}  \gamma  :  \UN  $,
+where $\gamma$ is a fresh group variable.  This solution is more
+general because $\beta_{{\mathrm{0}}}$ is still local (it has not been moved past
+the $ \,  \fatsemi  \, $ marker).  Why did the algorithm fail to find this?
+
+The trouble is that, to solve a flex-rigid constraint, the
+variable need not be \remph{syntactically} equal to the type: units
+need be equal only up to the theory of \abelian\ groups. The property
+that equivalent expressions have the same sets of free
+variables\footnote{This property is sometimes called \index{regular
+    (equational theory)}\demph{regularity} in the literature, but I
+  avoid this term because it means too many different things in other
+  contexts.} holds for the syntactic theory and some other useful
+theories \citep{remy1992} but does not hold for groups. For example,
+the equation $ { \alpha  \unitssym{*}  \alpha }^{ \unitssym{-}  1 }   \equiv   1 $ has $\alpha$ free on the
+left but not the right. Thus variable occurrence does not imply
+dependency. The occurs check in the unification algorithm is overly
+syntactic.
+
+To solve this, a flex-rigid constraint can be decomposed into a
+constraint on types, with fresh variables in place of units, and
+additional constraints to make the fresh variables equal to the
+units. A rigid type decomposes into a \scare{hull}, or \scare{type
+  skeleton}, that must match exactly, and a collection of constraints
+in the richer equational theory. Similar techniques are used for type
+inference in annotated type systems
+\citep[\textsection 5.3.2]{nielson1999}.
+
+In the example, the constraint $\alpha  \equiv   \mathbb{F}\langle \beta_{{\mathrm{0}}}  \unitssym{*}  \beta_{{\mathrm{1}}} \rangle $
+decomposes into two constraints
+$\alpha  \equiv   \mathbb{F}\langle \gamma \rangle   \!:\!  \unitssym{*}  ~\wedge~  \gamma  \equiv  \beta_{{\mathrm{0}}}  \unitssym{*}  \beta_{{\mathrm{1}}}  \!:\!  \UN$
+in the context
+$ \alpha  \!:\!  \unitssym{*}  \fatsemi  \beta_{{\mathrm{0}}}  \!:\! \, \UN  \unitssym{,}  \beta_{{\mathrm{1}}}  \!:\! \, \UN   \unitssym{,}  \gamma  \!:\! \, \UN$.
+Solving the first constraint gives
+$ \gamma  \!:\! \, \UN  \unitssym{,}   \alpha  \defn   \mathbb{F}\langle \gamma \rangle   :  \unitssym{*}   \fatsemi  \beta_{{\mathrm{0}}}  \!:\! \, \UN  \unitssym{,}  \beta_{{\mathrm{1}}}  \!:\! \, \UN $,
+and solving the second yields the most general solution
+$ \beta'  \!:\! \, \UN  \unitssym{,}   \alpha  \defn   \mathbb{F}\langle \gamma \rangle   :  \unitssym{*}   \fatsemi  \beta_{{\mathrm{0}}}  \!:\! \, \UN  \unitssym{,}   \beta_{{\mathrm{1}}}  \defn  \unitssym{(}   { \beta_{{\mathrm{0}}} }^{ \unitssym{-}  1 }   \unitssym{*}  \gamma  \unitssym{)}  :  \UN  $.
+
+Committing only to the hull is the minimal commitment entailed by the
+equation, as far as the equational theory on types goes.  One could
+even go further and solve every flex-rigid equation one constructor
+layer at a time, so $\alpha  \equiv  \tau  \rightarrow  \upsilon$ would be solved by
+$\alpha  \equiv  \beta_{{\mathrm{0}}}  \rightarrow  \beta_{{\mathrm{1}}}  ~\wedge~  \beta_{{\mathrm{0}}}  \equiv  \tau  ~\wedge~  \beta_{{\mathrm{1}}}  \equiv  \upsilon$.
+
+The rules from Figure~\longref{fig:milner:unify-rules} can be modified
+to maintain the invariant that the only unit metavariables a
+flex-rigid problem depends on (i.e.\ those in the rigid type $\tau$
+or suffix $\Xi$) are fresh unknowns.  Unit
+metavariables are never made less local by collecting them in $\Xi$
+as dependencies. Type unification does not prejudice locality of unit
+metavariables: they must be left for group unification.
+The rule
+\displayrule{\labelled{\noimplicitbreaks{\milnerdruleinst{}}}} is
+replaced by
+\displayrule{\labelled{\unitsdruleinst{}}} where
+$\tau  \unitssym{\{} \, \unitscomp{\nu_{\unitsmv{i}}}{\unitsmv{i}} \, \unitssym{\}}$ is the hull of the type $\tau$,
+parameterised by a vector of units (so
+$ \mathbb{F}\langle \nu_{{\mathrm{0}}} \rangle   \rightarrow   \mathbb{F}\langle \nu_{{\mathrm{1}}} \rangle $ has hull $ \mathbb{F}\langle \,\_\, \rangle   \rightarrow   \mathbb{F}\langle \,\_\, \rangle $
+and $\tau  \unitssym{\{}  \alpha_{{\mathrm{0}}}  \unitssym{,}  \alpha_{{\mathrm{1}}}  \unitssym{\}} \, \!=\! \,  \mathbb{F}\langle \alpha_{{\mathrm{0}}} \rangle   \rightarrow   \mathbb{F}\langle \alpha_{{\mathrm{1}}} \rangle $).  Vectors
+of equations are solved one at a time, threading the context:
+\newcommand{\myunitsdruleconj}{\unitsdrule
+{\unitspremise{ \Theta_{{\mathrm{0}}}  \,\Vert\,  \cdot  \vdash   { \beta_{{\mathrm{0}}}  \unitssym{*}  \nu_{{\mathrm{0}}} }^{ \unitssym{-}  1 }   \equiv 1 : \UN \dashv  \Theta_{{\mathrm{1}}}  \quad...\quad  \Theta_{{\unitsmv{n}-1}}  \,\Vert\,  \cdot  \vdash   { \beta_{{\unitsmv{n}-1}}  \unitssym{*}  \nu_{{\unitsmv{n}-1}} }^{ \unitssym{-}  1 }   \equiv 1 : \UN \dashv  \Theta_{\unitsmv{n}} }}
+{ \Theta_{{\mathrm{0}}}  \vdash  \beta_{{\mathrm{0}}}  \equiv  \nu_{{\mathrm{0}}}  \!:\!  \UN  ~\wedge~ \, ... \, ~\wedge~  \beta_{{\unitsmv{n}-1}}  \equiv  \nu_{{\unitsmv{n}-1}}  \!:\!  \UN  \dashv  \Theta_{\unitsmv{n}} }
+{\unitsdrulename{conj}}
+}
+\displayrule{\labelled{\myunitsdruleconj{}}}
+
+The updated rules are given in Figures~\ref{fig:units:unify-rules} and
+\ref{fig:units:unify-inst-rules}.  Apart from the addition of the
+\UnifyUnit\ rule, and the modification to the \UnifyInst\ rule, the
+only changes are minor generalisations, such as changing rules to work
+with an arbitrary kind $\kappa$, rather than just $\unitssym{*}$.  Again,
+symmetric variants of the \UnifyInst\ and \UnifyDefine\ rules have
+been omitted.  The implementation is given in
+Appendix~\longref{sec:units:apx:unify}.
+
+Similarly to Definition~\longref{def:milner:input-instantiate} in the
+previous chapter, the instantiation part of the algorithm expects a
+number of conditions to be satisfied:
+
+\begin{definition}
+\label{def:units:input-instantiate}
+The quadruple $(\Theta_{{\mathrm{0}}}, \Xi, \alpha, \tau)$
+\demph{satisfies the input conditions}\index{input conditions} if
+\begin{itemize}
+\item $\Theta_{{\mathrm{0}}}  \vdash  \alpha  \!:\!  \unitssym{*}$ where $\alpha$ is a metavariable,
+\item $\Theta_{{\mathrm{0}}}  \unitssym{,}  \Xi  \vdash  \tau  \!:\!  \unitssym{*}$ where $\tau$ is not a metavariable,
+\item $\Xi$ contains only metavariable declarations
+  $\beta  \!:\!  \kappa$ with $\beta \, \in \,  \fmv   \unitssym{(}  \tau  \unitssym{)}$, and
+\item if $ \mathbb{F}\langle \nu \rangle $ is a subterm of $\tau$ then $\nu \, \!=\! \, \beta$
+  for some $\beta$ with $\Xi  \ni  \beta  \!:\!  \UN$.
+\end{itemize}
+\end{definition}
+
+The crucial addition, maintained by the new \UnifyInst\ rule, is the
+last condition.  This is necessary for generality, as it ensures that
+every unit metavariable in $\Xi$ is a true dependency of $\tau$,
+and completeness, as it ensures that $\Xi$ captures \remph{all} the
+unit metavariable dependencies of $\tau$, so the algorithm will not
+encounter an unexpected unit metavariable dependency and get stuck.
+
+\begin{figure}[p]
+\labelled{\noimplicitbreaks{\unitsdefnunify{}}
+\displayrule{\myunitsdruleconj}}
+\caption{Algorithmic rules for type unification (part 1)}
+\label{fig:units:unify-rules}
+\end{figure}
+
+\begin{figure}[p] 
+\labelled{\noimplicitbreaks{\unitsdefninst{}}}
+\caption{Algorithmic rules for type unification (part 2)}
+\label{fig:units:unify-inst-rules}
+\end{figure}
+
+
+\subsection{Correctness of type unification}
+
+With the above refinement, type unification gives most general
+results.
+
+\begin{restatable}[Soundness and generality of type unification]
+                  {lemma}{lemUnitsTypeUnifySound}
+\label{lem:units:type-unify-sound} ~\\[-2em]
+\begin{enumerate}[(a)]
+\item If $ \Theta_{{\mathrm{0}}}  \vdash  \tau  \equiv  \upsilon  : * \dashv  \Theta_{{\mathrm{1}}} $, then
+  $\Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta_{{\mathrm{1}}}$ is a minimal solution of $\tau  \equiv  \upsilon  \!:\!  \unitssym{*}$.
+\item If $ \Theta_{{\mathrm{0}}}  \,\vert\,  \Xi  \vdash  \alpha  \equiv  \tau  : * \dashv  \Theta_{{\mathrm{1}}} $, then
+  $\Theta_{{\mathrm{0}}}  \unitssym{,}  \Xi  \sqsubseteq  \Theta_{{\mathrm{1}}}$ is a minimal solution of $\alpha  \equiv  \tau  \!:\!  \unitssym{*}$.
+\end{enumerate}
+\end{restatable}
+
+\begin{proof}
+Proceed by induction on the structure of derivations, as in
+Lemma~\longref{lem:milner:unify-sound}.  The majority of the cases are
+similar to the previous proof, but the \UnifyUnit\ rule is new, the
+\UnifyInst\ rule has been modified.  The \InstSkipSemi\ rule requires
+a more subtle generality proof, in order to verify that instantiation
+moves only genuine dependencies.  The input conditions ensure that
+units always occur in the form $ \mathbb{F}\langle \alpha \rangle $, so it is obvious that
+$\alpha$ is a dependency.  For details, see
+Appendix~\longref{apx:units:type-unify-sound}.
+\end{proof}
+
+
+\begin{restatable}[Completeness of type unification]
+                  {lemma}{lemUnitsTypeUnifyComplete}
+\label{lem:units:type-unify-complete} ~\\[-2em]
+\begin{enumerate}[(a)]
+\item If the types $\upsilon$ and $\tau$ are well-formed in
+  $\Theta_{{\mathrm{0}}}$ and there is some $ \theta  :  \Theta_{{\mathrm{0}}}  \sqsubseteq  \Theta' $ with
+  $\Theta'  \vdash  \theta \, \upsilon  \equiv  \theta \, \tau  \!:\!  \unitssym{*}$, then unification produces
+  $\Theta_{{\mathrm{1}}}$ such that $ \Theta_{{\mathrm{0}}}  \vdash  \upsilon  \equiv  \tau  : * \dashv  \Theta_{{\mathrm{1}}} $.
+
+\item Moreover, if $ \theta  :  \Theta_{{\mathrm{0}}}  \unitssym{,}  \Xi  \sqsubseteq  \Theta' $ is such that
+  $\Theta'  \vdash  \theta \, \alpha  \equiv  \theta \, \tau  \!:\!  \unitssym{*}$ and the input conditions
+  (Definition~\ref{def:units:input-instantiate}) are satisfied,
+  then there is some context $\Theta_{{\mathrm{1}}}$ such that
+  $ \Theta_{{\mathrm{0}}}  \,\vert\,  \Xi  \vdash  \alpha  \equiv  \tau  : * \dashv  \Theta_{{\mathrm{1}}} $.
+\end{enumerate}
+\end{restatable}
+
+\begin{proof}
+Termination of the algorithm can be established via an appropriate
+ordering.  Proceed by structural induction on the call graph,
+observing that each rule preserves solutions, and that all
+(potentially solvable) cases are covered.  Completeness of appeals to
+group unification follows from
+Lemma~\ref{lem:units:group-unify-complete}.  For more details, see
+Appendix~\longref{apx:units:type-unify-complete}.
+\end{proof}
+
+
+\section{Type inference for units of measure}
+\label{sec:units:type-inference}
+
+I have given a unification algorithm for types containing units of
+measure in Section~\ref{sec:units:type-unification}, and this extends
+to a type inference algorithm for the corresponding type system. Given
+the new types, amended unification algorithm and the ability for type
+schemes to quantify over variables of kind $\UN$, no changes to the
+type inference algorithm from Section~\ref{sec:milner:type-inference}
+are required.
+
+Generalisation is easy and there is no need to complicate the type
+inference algorithm to deal with units of measure. The initial context
+can be extended with constant terms that use the new types.  Moreover,
+thanks to the refinement of
+Section~\ref{subsec:units:recover-generality}, the algorithm copes
+naturally with the problematic term from
+Subsection~\ref{subsec:units:trouble}, correctly inferring its most
+general type. Recall the example:
+\kennedyexample
+At the crucial point when the type of $\mathit{y}$ is being inferred, the
+situation is
+$$ \alpha  \!:\!  \unitssym{*}  \unitssym{,}  \mathit{x}  \!:\!  \alpha  \fatsemi  \beta_{{\mathrm{0}}}  \!:\! \, \UN  \unitssym{,}  \beta_{{\mathrm{1}}}  \!:\! \, \UN   \vdash   \mathrm{div}  \, \mathit{x}  \!:\!   \mathbb{F}\langle \beta_{{\mathrm{0}}} \rangle   \rightarrow   \mathbb{F}\langle \beta_{{\mathrm{1}}} \rangle 
+\qquad \text{subject to } \alpha  \equiv   \mathbb{F}\langle \beta_{{\mathrm{0}}}  \unitssym{*}  \beta_{{\mathrm{1}}} \rangle ,$$
+where $\alpha$ is an unknown fresh type variable standing in for the
+type of $\mathit{x}$. The constraint
+decomposes into two simpler constraints
+$\alpha  \equiv   \mathbb{F}\langle \gamma \rangle   \!:\!  \unitssym{*}  ~\wedge~  \gamma  \equiv  \beta_{{\mathrm{0}}}  \unitssym{*}  \beta_{{\mathrm{1}}}  \!:\!  \UN$
+with $\gamma$ a fresh unit metavariable. These
+can be solved one at a time to give the solution
+$ \gamma  \!:\! \, \UN  \unitssym{,}   \alpha  \defn   \mathbb{F}\langle \gamma \rangle   :  \unitssym{*}   \unitssym{,}  \mathit{x}  \!:\!  \alpha  \fatsemi  \beta_{{\mathrm{0}}}  \!:\! \, \UN  \unitssym{,}   \beta_{{\mathrm{1}}}  \defn  \unitssym{(}   { \gamma  \unitssym{*}  \beta_{{\mathrm{0}}} }^{ \unitssym{-}  1 }   \unitssym{)}  :  \UN  $.
+Generalising by \scare{skimming off} type variables in the locality
+gives the type scheme
+$$\gamma  \!:\! \, \UN  \unitssym{,}  \mathit{x}  \!:\!   \mathbb{F}\langle \gamma \rangle   \vdash  \mathit{y}  \!:\!   \forall  \beta_{{\mathrm{0}}}  \!:\!  \UN  .\,   \mathbb{F}\langle \beta_{{\mathrm{0}}} \rangle   \rightarrow   \mathbb{F}\langle  { \gamma  \unitssym{*}  \beta_{{\mathrm{0}}} }^{ \unitssym{-}  1 }  \rangle  ,$$
+which is principal. Type inference for the whole term
+succeeds, giving the type
+$$ \mathbb{F}\langle \gamma \rangle   \rightarrow  \unitssym{(}   \mathbb{F}\langle  { \gamma  \unitssym{*}   \kg  }^{ \unitssym{-}  1 }  \rangle   \unitssym{,}   \mathbb{F}\langle  { \gamma  \unitssym{*}   \s  }^{ \unitssym{-}  1 }  \rangle   \unitssym{)}.$$
+
+
+\section{Discussion}
+\label{sec:units:discussion}
+
+I have shown how to combine \abelian\ group unification with syntactic
+unification while carefully tracking dependencies in a structured
+context, so generalisation is straightforward.  Crucially, contexts
+capture an appropriate notion of locality, so a local solution is more
+general than a global one.  The algorithms presented here solve
+unification problems by making gradual steps towards a solution, and
+it is comparatively easy to check that each step is sound and most
+general.  A key point is that flex-rigid equations $\alpha  \equiv  \tau$
+cannot always be solved by substituting $\tau$ for $\alpha$,
+given a nontrivial equational theory.  Instead, $\tau$ decomposes
+into a \scare{hull} (the outer structure that $\alpha$ must match
+exactly) and a collection of constraints in the equational theory.
+
+This technique can be applied to other equational theories and more
+advanced type systems.  The integers are an \abelian\ group under
+addition, so the work in this chapter could be combined with the
+account of elaboration in Chapter~\ref{chap:elaboration} to elaborate
+types indexed by integers.
+
+In this chapter I have been following the trail that Kennedy blazed,
+in the representation of units of measure using a free
+\abelian\ group, the observation that unification has unique most
+general unifiers in this case, and the application of these properties
+to type inference.  To extend the technique to less convenient type
+systems, I will need to deal with problems that cannot necessarily be
+solved on the first attempt.  In the next chapter, I will examine
+higher-order unification, which is useful for elaborating higher-rank
+and dependent types.  \scare{Pattern unification} as introduced by
+\citet{miller1992} provides a solid starting point, but here an
+explicit representation of postponed unification problems will be
+essential, because not all higher-order unification problems fall into
+the fragment that can be solved immediately.
+
+
+\subsection{Related work}
+
+Many authors have proposed designs for systems of units of measure. I
+have followed Kennedy's design, using integer powers, so units form an
+\abelian\ group. Some authors use rational powers (giving a vector
+space), including \citet{rittri1995}, who discusses the merits of both
+approaches. \citet{chen2003} give a useful overview of work on units,
+and describe an alternative approach using static analysis.
+
+Several impressive implementations of units of measure use advanced
+type system features such as GHC Haskell extensions
+\citep{buckwalter2006:dimensional} and C++ templates
+\citep{schabel2011:boost}. However, the difficulty of expressing a
+nontrivial equational theory at the type level means that they are
+complex, have limited inference capabilities and tend to expose the
+internal implementation in unfriendly error messages. Making units a
+type system extension, as in \Fsharp, results in a much more
+user-friendly system.
+
+\citet{remy1992} extends the ML type system with other equational
+theories for which variable occurrence \remph{does} imply dependency
+(specifically excluding abelian groups).  As discussed in the previous
+chapter, his unification algorithm achieves easy generalisation by
+tracking the `ranks' at which type variables are introduced.
+
+\citet{sulzmann1999:hmx} propose a version of the \HMX\ framework for
+representing type systems in constraint form, which avoids the
+generalisation problems discussed in this chapter by allowing
+constraints to be quantified over instead of solving them immediately.
+This is a very useful technique, although it is practically desirable
+to solve unification constraints as soon as possible (in the interests
+of efficiency and good error reporting).
+

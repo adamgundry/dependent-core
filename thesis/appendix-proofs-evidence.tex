@@ -1,0 +1,1044 @@
+% -*- mode: Latex;-*-
+
+%% ODER: format ==         = "\mathrel{==}"
+%% ODER: format /=         = "\neq "
+%
+%
+\makeatletter
+\@ifundefined{lhs2tex.lhs2tex.sty.read}%
+  {\@namedef{lhs2tex.lhs2tex.sty.read}{}%
+   \newcommand\SkipToFmtEnd{}%
+   \newcommand\EndFmtInput{}%
+   \long\def\SkipToFmtEnd#1\EndFmtInput{}%
+  }\SkipToFmtEnd
+
+\newcommand\ReadOnlyOnce[1]{\@ifundefined{#1}{\@namedef{#1}{}}\SkipToFmtEnd}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{stmaryrd}
+\DeclareFontFamily{OT1}{cmtex}{}
+\DeclareFontShape{OT1}{cmtex}{m}{n}
+  {<5><6><7><8>cmtex8
+   <9>cmtex9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmtex10}{}
+\DeclareFontShape{OT1}{cmtex}{m}{it}
+  {<-> ssub * cmtt/m/it}{}
+\newcommand{\texfamily}{\fontfamily{cmtex}\selectfont}
+\DeclareFontShape{OT1}{cmtt}{bx}{n}
+  {<5><6><7><8>cmtt8
+   <9>cmbtt9
+   <10><10.95><12><14.4><17.28><20.74><24.88>cmbtt10}{}
+\DeclareFontShape{OT1}{cmtex}{bx}{n}
+  {<-> ssub * cmtt/bx/n}{}
+\newcommand{\tex}[1]{\text{\texfamily#1}}	% NEU
+
+\newcommand{\Sp}{\hskip.33334em\relax}
+
+
+\newcommand{\Conid}[1]{\mathit{#1}}
+\newcommand{\Varid}[1]{\mathit{#1}}
+\newcommand{\anonymous}{\kern0.06em \vbox{\hrule\@width.5em}}
+\newcommand{\plus}{\mathbin{+\!\!\!+}}
+\newcommand{\bind}{\mathbin{>\!\!\!>\mkern-6.7mu=}}
+\newcommand{\rbind}{\mathbin{=\mkern-6.7mu<\!\!\!<}}% suggested by Neil Mitchell
+\newcommand{\sequ}{\mathbin{>\!\!\!>}}
+\renewcommand{\leq}{\leqslant}
+\renewcommand{\geq}{\geqslant}
+\usepackage{polytable}
+
+%mathindent has to be defined
+\@ifundefined{mathindent}%
+  {\newdimen\mathindent\mathindent\leftmargini}%
+  {}%
+
+\def\resethooks{%
+  \global\let\SaveRestoreHook\empty
+  \global\let\ColumnHook\empty}
+\newcommand*{\savecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\savecolumns[#1]}}
+\newcommand*{\restorecolumns}[1][default]%
+  {\g@addto@macro\SaveRestoreHook{\restorecolumns[#1]}}
+\newcommand*{\aligncolumn}[2]%
+  {\g@addto@macro\ColumnHook{\column{#1}{#2}}}
+
+\resethooks
+
+\newcommand{\onelinecommentchars}{\quad-{}- }
+\newcommand{\commentbeginchars}{\enskip\{-}
+\newcommand{\commentendchars}{-\}\enskip}
+
+\newcommand{\visiblecomments}{%
+  \let\onelinecomment=\onelinecommentchars
+  \let\commentbegin=\commentbeginchars
+  \let\commentend=\commentendchars}
+
+\newcommand{\invisiblecomments}{%
+  \let\onelinecomment=\empty
+  \let\commentbegin=\empty
+  \let\commentend=\empty}
+
+\visiblecomments
+
+\newlength{\blanklineskip}
+\setlength{\blanklineskip}{0.66084ex}
+
+\newcommand{\hsindent}[1]{\quad}% default is fixed indentation
+\let\hspre\empty
+\let\hspost\empty
+\newcommand{\NB}{\textbf{NB}}
+\newcommand{\Todo}[1]{$\langle$\textbf{To do:}~#1$\rangle$}
+
+\EndFmtInput
+\makeatother
+%
+%
+%
+%
+%
+%
+% This package provides two environments suitable to take the place
+% of hscode, called "plainhscode" and "arrayhscode". 
+%
+% The plain environment surrounds each code block by vertical space,
+% and it uses \abovedisplayskip and \belowdisplayskip to get spacing
+% similar to formulas. Note that if these dimensions are changed,
+% the spacing around displayed math formulas changes as well.
+% All code is indented using \leftskip.
+%
+% Changed 19.08.2004 to reflect changes in colorcode. Should work with
+% CodeGroup.sty.
+%
+\ReadOnlyOnce{polycode.fmt}%
+\makeatletter
+
+\newcommand{\hsnewpar}[1]%
+  {{\parskip=0pt\parindent=0pt\par\vskip #1\noindent}}
+
+% can be used, for instance, to redefine the code size, by setting the
+% command to \small or something alike
+\newcommand{\hscodestyle}{}
+
+% The command \sethscode can be used to switch the code formatting
+% behaviour by mapping the hscode environment in the subst directive
+% to a new LaTeX environment.
+
+\newcommand{\sethscode}[1]%
+  {\expandafter\let\expandafter\hscode\csname #1\endcsname
+   \expandafter\let\expandafter\endhscode\csname end#1\endcsname}
+
+% "compatibility" mode restores the non-polycode.fmt layout.
+
+\newenvironment{compathscode}%
+  {\par\noindent
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed\)%
+   \par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\compaths}{\sethscode{compathscode}}
+
+% "plain" mode is the proposed default.
+% It should now work with \centering.
+% This required some changes. The old version
+% is still available for reference as oldplainhscode.
+
+\newenvironment{plainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\hspre\(\let\hspost\)%
+   \pboxed}%
+  {\endpboxed%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newenvironment{oldplainhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+% Here, we make plainhscode the default environment.
+
+\newcommand{\plainhs}{\sethscode{plainhscode}}
+\newcommand{\oldplainhs}{\sethscode{oldplainhscode}}
+\plainhs
+
+% The arrayhscode is like plain, but makes use of polytable's
+% parray environment which disallows page breaks in code blocks.
+
+\newenvironment{arrayhscode}%
+  {\hsnewpar\abovedisplayskip
+   \advance\leftskip\mathindent
+   \hscodestyle
+   \let\\=\@normalcr
+   \(\parray}%
+  {\endparray\)%
+   \hsnewpar\belowdisplayskip
+   \ignorespacesafterend}
+
+\newcommand{\arrayhs}{\sethscode{arrayhscode}}
+
+% The mathhscode environment also makes use of polytable's parray 
+% environment. It is supposed to be used only inside math mode 
+% (I used it to typeset the type rules in my thesis).
+
+\newenvironment{mathhscode}%
+  {\parray}{\endparray}
+
+\newcommand{\mathhs}{\sethscode{mathhscode}}
+
+% texths is similar to mathhs, but works in text mode.
+
+\newenvironment{texthscode}%
+  {\(\parray}{\endparray\)}
+
+\newcommand{\texths}{\sethscode{texthscode}}
+
+% The framed environment places code in a framed box.
+
+\def\codeframewidth{\arrayrulewidth}
+\RequirePackage{calc}
+
+\newenvironment{framedhscode}%
+  {\parskip=\abovedisplayskip\par\noindent
+   \hscodestyle
+   \arrayrulewidth=\codeframewidth
+   \tabular{@{}|p{\linewidth-2\arraycolsep-2\arrayrulewidth-2pt}|@{}}%
+   \hline\framedhslinecorrect\\{-1.5ex}%
+   \let\endoflinesave=\\
+   \let\\=\@normalcr
+   \(\pboxed}%
+  {\endpboxed\)%
+   \framedhslinecorrect\endoflinesave{.5ex}\hline
+   \endtabular
+   \parskip=\belowdisplayskip\par\noindent
+   \ignorespacesafterend}
+
+\newcommand{\framedhslinecorrect}[2]%
+  {#1[#2]}
+
+\newcommand{\framedhs}{\sethscode{framedhscode}}
+
+% The inlinehscode environment is an experimental environment
+% that can be used to typeset displayed code inline.
+
+\newenvironment{inlinehscode}%
+  {\(\def\column##1##2{}%
+   \let\>\undefined\let\<\undefined\let\\\undefined
+   \newcommand\>[1][]{}\newcommand\<[1][]{}\newcommand\\[1][]{}%
+   \def\fromto##1##2##3{##3}%
+   \def\nextline{}}{\) }%
+
+\newcommand{\inlinehs}{\sethscode{inlinehscode}}
+
+% The joincode environment is a separate environment that
+% can be used to surround and thereby connect multiple code
+% blocks.
+
+\newenvironment{joincode}%
+  {\let\orighscode=\hscode
+   \let\origendhscode=\endhscode
+   \def\endhscode{\def\hscode{\endgroup\def\@currenvir{hscode}\\}\begingroup}
+   %\let\SaveRestoreHook=\empty
+   %\let\ColumnHook=\empty
+   %\let\resethooks=\empty
+   \orighscode\def\hscode{\endgroup\def\@currenvir{hscode}}}%
+  {\origendhscode
+   \global\let\hscode=\orighscode
+   \global\let\endhscode=\origendhscode}%
+
+\makeatother
+\EndFmtInput
+%
+
+% Haskell syntax
+
+
+
+
+
+% Inch syntax
+
+
+% Common operators
+
+
+% Milner operators
+
+
+% Kennedy operators
+
+
+% %format < = "\langle "
+% %format > = "\rangle "
+
+
+
+
+
+
+% Miller operators
+
+
+
+% Inch operators
+
+
+
+% Evidence operators
+
+
+
+
+
+% Data constructors
+
+
+% %format HOLE = "? "
+% %format DEFN = "!\!"
+
+
+
+
+% Defined symbols
+
+
+
+
+
+
+% Roman variables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Greek variables
+
+
+
+
+
+% Miller syntax
+
+
+
+
+
+% %format PAIR (s) (t)    = s "," t
+
+
+
+
+% %format ==              = "\doteq "
+
+
+
+
+
+
+\section{Consistency of evidence language coercions}
+\label{apx:proofs-evidence}
+
+The overall structure of the consistency proof for coercions in the
+evidence language is described in
+Section~\longref{sec:evidence:consistency}.  Here I will detail the
+proofs that were previously omitted, and prove required additional
+results.
+
+Note that the reduction relation is closed under substitution:
+
+\begin{lemma}
+\label{lem:evidence:stepsubst}
+If $ \rho  \xrightarrow{\mathrm{kpush} }  \rho' $ then
+$ \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \rho  \xrightarrow{\mathrm{kpush} }  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \rho' $.
+\end{lemma}
+
+\begin{proof}
+By induction on the reduction step used.
+\end{proof}
+
+
+\lemEvidenceAliveTrans*
+\label{apx:proofs:alive-trans}
+
+\begin{proof}
+Proceed by induction on $\inchmv{k}$ and inversion on $ \mathbf{A}_{ \inchmv{k} }( \varphi ) $.
+
+Consider the case for quantifiers, where 
+$ \mathbf{A}_{ \inchmv{k} }(  \quant{ \typhase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \sim   \quant{ \typhase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }  ) $ and
+$ \mathbf{A}_{ \inchmv{k} }(  \quant{ \typhase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }   \sim   \quant{ \typhase }{ \mathit{a_{{\mathrm{3}}}} }{ \kappa_{{\mathrm{3}}} }{ \tau_{{\mathrm{3}}} }  ) $.
+By definition, $ \mathbf{A}_{ \inchmv{k} }( \gamma_{{\mathrm{1}}}  :  \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}} ) $ 
+for some $\gamma_{{\mathrm{1}}}$, and
+$ \mathbf{A}_{ \inchmv{k} }( \kappa_{{\mathrm{2}}}  \sim  \kappa_{{\mathrm{3}}} ) $, so
+induction gives
+$ \mathbf{A}_{ \inchmv{k} }( \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{3}}} ) $.
+In order to demonstrate that
+$ \mathbf{A}_{ \inchmv{k} }(  \quant{ \typhase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \sim   \quant{ \typhase }{ \mathit{a_{{\mathrm{3}}}} }{ \kappa_{{\mathrm{3}}} }{ \tau_{{\mathrm{3}}} }  ) $,
+suppose $\upsilon_{{\mathrm{1}}}$ and $\upsilon_{{\mathrm{3}}}$ have
+$ \mathbf{A}_{ \inchmv{l} }( \inchsym{(}  \upsilon_{{\mathrm{1}}}  \!:\!  \kappa_{{\mathrm{1}}}  \inchsym{)}  \sim  \inchsym{(}  \upsilon_{{\mathrm{3}}}  \!:\!  \kappa_{{\mathrm{3}}}  \inchsym{)} ) $
+for $l < k$, and seek to prove
+$ \mathbf{A}_{ \inchmv{l} }( \inchsym{[}  \upsilon_{{\mathrm{1}}}  \inchsym{/}  \mathit{a_{{\mathrm{1}}}}  \inchsym{]} \, \tau_{{\mathrm{1}}}  \sim  \inchsym{[}  \upsilon_{{\mathrm{3}}}  \inchsym{/}  \mathit{a_{{\mathrm{3}}}}  \inchsym{]} \, \tau_{{\mathrm{3}}} ) $.
+But
+$ \mathbf{A}_{ \inchmv{l} }( \inchsym{[}  \upsilon_{{\mathrm{1}}}  \inchsym{/}  \mathit{a_{{\mathrm{1}}}}  \inchsym{]} \, \tau_{{\mathrm{1}}}  \sim  \inchsym{[}  \upsilon_{{\mathrm{1}}}  \triangleright  \gamma_{{\mathrm{1}}}  \inchsym{/}  \mathit{a_{{\mathrm{2}}}}  \inchsym{]} \, \tau_{{\mathrm{2}}} ) $ and
+$ \mathbf{A}_{ \inchmv{l} }( \inchsym{[}  \upsilon_{{\mathrm{1}}}  \triangleright  \gamma_{{\mathrm{1}}}  \inchsym{/}  \mathit{a_{{\mathrm{2}}}}  \inchsym{]} \, \tau_{{\mathrm{2}}}  \sim  \inchsym{[}  \upsilon_{{\mathrm{3}}}  \inchsym{/}  \mathit{a_{{\mathrm{3}}}}  \inchsym{]} \, \tau_{{\mathrm{3}}} ) $, 
+so the result follows by induction.
+
+The other cases where all three types are structural are similar.
+
+If all three types are computational, then they can each take a step
+by definition, and the reducts are related by induction.
+
+If $\tau$ is computational but $\upsilon$ and $\kappa$ are
+structural, then the definition gives $\tau'$ structural or coerced
+such that $ \tau  \longrightarrow^*  \tau' $ and $ \mathbf{A}_{ \inchmv{k} }( \tau'  \sim  \upsilon ) $.
+Then induction gives $ \mathbf{A}_{ \inchmv{k} }( \tau'  \sim  \kappa ) $ and hence
+$ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \kappa ) $ by definition.
+
+%% If $\upsilon$ is computational but $\tau$ and $\kappa$ are
+%% structural, then there is some $\upsilon'$ such that
+%% $ \upsilon  \longrightarrow^*  \upsilon' $, $ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \upsilon' ) $ and
+%% $ \mathbf{A}_{ \inchmv{k} }( \upsilon'  \sim  \kappa ) $.  Then the result follows by induction.
+
+If $\tau$ and $\upsilon$ are computational but $\kappa$ is
+structural, then the definition gives $\upsilon'$ structural or
+coerced such that $ \upsilon  \longrightarrow^*  \upsilon' $ and
+$ \mathbf{A}_{ \inchmv{k} }( \upsilon'  \sim  \kappa ) $.  Then there exists $\tau'$ such 
+that $ \tau  \longrightarrow^*  \tau' $ and $ \mathbf{A}_{ \inchmv{k} }( \tau'  \sim  \upsilon' ) $, so
+induction gives $ \mathbf{A}_{ \inchmv{k} }( \tau'  \sim  \kappa ) $ and hence
+$ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \kappa ) $.
+
+The other cases where some of the types are computational and some
+are structural are similar.
+
+If any of $\tau$, $\upsilon$ and $\kappa$ are coerced, then the
+coercion(s) can be removed and the underlying types are compatible by
+induction.
+\end{proof}
+
+
+I need a couple of auxiliary results to prove that compatibility is
+closed under reduction.  The first is straightforward.
+
+\begin{lemma}
+\label{lem:evidence:alive-h-telco}
+Suppose $ \cdot \, \,  \vdash  \Conid{H}  \,:^{  \allphase  }\,   \quantTel{ \Delta }{ \tau }  $ and $ \cdot \, \,  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta $.  Then
+for any $k$,
+$ \mathbf{A}_{ \inchmv{k} }( \Conid{H} \,  \overleftarrow{ \omega }   \sim  \Conid{H} \,  \overrightarrow{ \omega }  ) $ if and only if
+$ \mathbf{A}_{ \inchmv{k} }( \omega  :  \Delta ) $.
+\end{lemma}
+
+\begin{proof}
+By induction on the length of $\omega$.
+\end{proof}
+
+
+Showing that compatible expressions satisfy progress is more
+interesting.  This does not imply progress in general, because only
+type expressions (at phase $ \allphase $) are covered and they must be in
+the diagonal of compatibility.
+
+\begin{lemma}[Progress for compatible expressions]
+\label{lem:evidence:alive-progress}
+If $ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \tau ) $ for $k > 0$ then either $\tau$ is a
+coerced value type or $\tau$ can take a step.
+\end{lemma}
+
+\begin{proof}
+By induction on $\tau$ and inversion on
+$ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \tau ) $.  If $\tau$ is
+computational then the definition states that it can take a step.  If
+$\tau \, \!=\! \, \tau'  \triangleright  \gamma$ is coerced then
+$ \mathbf{A}_{ \inchmv{k} }( \tau'  \sim  \tau' ) $ so by induction either $\tau'$ is
+a coercion, a coerced value or can take a step, which implies the
+result.  Otherwise, $\tau$ is structural: either it is
+immediately a value type, or it is an application $\tau' \, \rho$
+and $ \mathbf{A}_{ \inchmv{k} }( \tau'  \sim  \tau' ) $ so induction on $\tau'$
+implies the result.
+\end{proof}
+
+
+To deal with one coercion being cast by another, I need to show that
+compatibility of two propositions ($\varphi_{{\mathrm{1}}}  \sim  \varphi_{{\mathrm{2}}}$) means
+compatibility of $\varphi_{{\mathrm{1}}}$ implies compatibility of $\varphi_{{\mathrm{2}}}$.
+Observe that $\varphi_{{\mathrm{1}}}$ and $\varphi_{{\mathrm{2}}}$ are syntactically restricted to
+be quantified equations, not arbitrary types.  Proving this lemma is
+the motivation for restricting quantification at phase $ \prfphase $ to
+syntactic propositions only.
+
+\begin{lemma}
+\label{lem:evidence:cast-cast}
+If $ \mathbf{A}_{ \inchmv{k} }( \varphi_{{\mathrm{1}}} ) $ and $ \mathbf{A}_{ \inchmv{k} }( \varphi_{{\mathrm{1}}}  \sim  \varphi_{{\mathrm{2}}} ) $ then
+$ \mathbf{A}_{ \inchmv{k} }( \varphi_{{\mathrm{2}}} ) $.
+\end{lemma}
+
+\begin{proof}
+Proceed by induction on $\inchmv{k}$ and case analysis on $\varphi_{{\mathrm{1}}}$ and
+$\varphi_{{\mathrm{2}}}$.  Since they are both equations or quantified propositions,
+the definition of $ \mathbf{A}_{ \inchmv{k} }( \varphi_{{\mathrm{1}}}  \sim  \varphi_{{\mathrm{2}}} ) $ implies that they have
+the same form.
+
+If $\varphi_{{\mathrm{1}}} \, \!=\! \, \tau_{{\mathrm{1}}}  \sim  \upsilon_{{\mathrm{1}}}$ then
+$\varphi_{{\mathrm{2}}} \, \!=\! \, \tau_{{\mathrm{2}}}  \sim  \upsilon_{{\mathrm{2}}}$ where
+$ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} ) $ and $ \mathbf{A}_{ \inchmv{k} }( \upsilon_{{\mathrm{1}}}  \sim  \upsilon_{{\mathrm{2}}} ) $.
+Moreover $ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{1}}}  \sim  \upsilon_{{\mathrm{1}}} ) $, so
+$ \mathbf{A}_{ \inchmv{k} }( \tau_{{\mathrm{2}}}  \sim  \upsilon_{{\mathrm{2}}} ) $ by transitivity
+(Lemma~\ref{lem:evidence:alive-trans}).
+
+If $\varphi_{{\mathrm{1}}} \, \!=\! \,  \quant{  \prfphase  }{ \mathit{c_{{\mathrm{1}}}} }{ \varphi'_{{\mathrm{1}}} }{ \varphi''_{{\mathrm{1}}} } $ then
+$\varphi_{{\mathrm{2}}} \, \!=\! \,  \quant{  \prfphase  }{ \mathit{c_{{\mathrm{2}}}} }{ \varphi'_{{\mathrm{2}}} }{ \varphi''_{{\mathrm{2}}} } $.
+For $ \mathbf{A}_{ \inchmv{k} }(  \quant{  \prfphase  }{ \mathit{c_{{\mathrm{2}}}} }{ \varphi'_{{\mathrm{2}}} }{ \varphi''_{{\mathrm{2}}} }  ) $,
+suppose $\eta$ is such that $ \mathbf{A}_{ \inchmv{l} }( \eta  :  \varphi'_{{\mathrm{2}}} ) $
+for some $l < k$.  Now
+$ \mathbf{A}_{ \inchmv{l} }( \gamma  :  \varphi'_{{\mathrm{2}}}  \sim  \varphi'_{{\mathrm{1}}} ) $ for some $\gamma$ by definition
+of $ \mathbf{A}_{ \inchmv{k} }( \varphi_{{\mathrm{1}}}  \sim  \varphi_{{\mathrm{2}}} ) $ and downward closure
+(Lemma~\longpref{lem:evidence:downward-closure}).  By induction,
+$ \mathbf{A}_{ \inchmv{l} }( \eta  \triangleright  \gamma  :  \varphi'_{{\mathrm{1}}} ) $.  Then
+$ \mathbf{A}_{ \inchmv{l} }( \inchsym{[}  \eta  \triangleright  \gamma  \inchsym{/}  \mathit{c_{{\mathrm{1}}}}  \inchsym{]} \, \varphi''_{{\mathrm{1}}}  \sim  \inchsym{[}  \eta  \inchsym{/}  \mathit{c_{{\mathrm{2}}}}  \inchsym{]} \, \varphi''_{{\mathrm{2}}} ) $
+by definition of $ \mathbf{A}_{ \inchmv{k} }( \varphi_{{\mathrm{1}}}  \sim  \varphi_{{\mathrm{2}}} ) $.
+Moreover, $ \mathbf{A}_{ \inchmv{l} }( \inchsym{[}  \eta  \triangleright  \gamma  \inchsym{/}  \mathit{c_{{\mathrm{1}}}}  \inchsym{]} \, \varphi''_{{\mathrm{1}}} ) $ by definition
+of $ \mathbf{A}_{ \inchmv{k} }( \varphi_{{\mathrm{1}}} ) $.  Hence
+$ \mathbf{A}_{ \inchmv{l} }( \inchsym{[}  \eta  \inchsym{/}  \mathit{c_{{\mathrm{2}}}}  \inchsym{]} \, \varphi''_{{\mathrm{2}}} ) $ by induction, so
+$ \mathbf{A}_{ \inchmv{k} }(  \quant{  \prfphase  }{ \mathit{c_{{\mathrm{2}}}} }{ \varphi'_{{\mathrm{2}}} }{ \varphi''_{{\mathrm{2}}} }  ) $ as required.
+
+If $\varphi_{{\mathrm{1}}} \, \!=\! \,  \quant{  \dynphase  }{ \mathit{x_{{\mathrm{1}}}} }{ \tau_{{\mathrm{1}}} }{ \varphi'_{{\mathrm{1}}} } $ then
+$\varphi_{{\mathrm{2}}} \, \!=\! \,  \quant{  \dynphase  }{ \mathit{x_{{\mathrm{2}}}} }{ \tau_{{\mathrm{2}}} }{ \varphi'_{{\mathrm{2}}} } $.  Now the assumptions imply
+$ \mathbf{A}_{ \inchmv{k} }( \varphi'_{{\mathrm{1}}} ) $ and $ \mathbf{A}_{ \inchmv{k} }( \varphi'_{{\mathrm{1}}}  \sim  \varphi'_{{\mathrm{2}}} ) $,
+so $ \mathbf{A}_{ \inchmv{k} }( \varphi'_{{\mathrm{2}}} ) $ by induction, and hence $ \mathbf{A}_{ \inchmv{k} }( \varphi_{{\mathrm{2}}} ) $.
+
+Finally, if
+$\varphi_{{\mathrm{1}}} \, \!=\! \,  \quant{ \typhase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \varphi'_{{\mathrm{1}}} } $ then
+$\varphi_{{\mathrm{2}}} \, \!=\! \,  \quant{ \typhase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \varphi'_{{\mathrm{2}}} } $.
+To show $ \mathbf{A}_{ \inchmv{k} }(  \quant{ \typhase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \varphi'_{{\mathrm{2}}} }  ) $,
+suppose $ \cdot \, \,  \vdash  \tau  \,:^{  \allphase  }\,  \kappa_{{\mathrm{2}}} $ and
+$ \mathbf{A}_{ \inchmv{l} }( \tau  \sim  \tau ) $ for some $l < k$.
+Now $ \mathbf{A}_{ \inchmv{k} }( \varphi_{{\mathrm{1}}}  \sim  \varphi_{{\mathrm{2}}} ) $ implies
+$ \mathbf{A}_{ \inchmv{k} }( \eta  :  \kappa_{{\mathrm{2}}}  \sim  \kappa_{{\mathrm{1}}} ) $ for some $\eta$.
+Moreover,
+$ \mathbf{A}_{ \inchmv{l} }( \inchsym{[}  \tau  \triangleright  \eta  \inchsym{/}  \mathit{a_{{\mathrm{1}}}}  \inchsym{]} \, \varphi'_{{\mathrm{1}}} ) $ 
+and
+$ \mathbf{A}_{ \inchmv{l} }( \inchsym{[}  \tau  \triangleright  \eta  \inchsym{/}  \mathit{a_{{\mathrm{1}}}}  \inchsym{]} \, \varphi'_{{\mathrm{1}}}  \sim  \inchsym{[}  \tau  \inchsym{/}  \mathit{a_{{\mathrm{2}}}}  \inchsym{]} \, \varphi'_{{\mathrm{2}}} ) $
+follow from the assumptions, so
+$ \mathbf{A}_{ \inchmv{l} }( \inchsym{[}  \tau  \inchsym{/}  \mathit{a_{{\mathrm{2}}}}  \inchsym{]} \, \varphi'_{{\mathrm{2}}} ) $ by induction.  Hence
+$ \mathbf{A}_{ \inchmv{k} }(  \quant{ \typhase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \varphi'_{{\mathrm{2}}} }  ) $ as required.
+\end{proof}
+
+
+The following result shows that the $\inchkw{step}$ coercion preserves
+compatibility.
+
+\lemEvidenceAliveReduction*
+\label{apx:proofs:alive-reduction}
+
+\begin{proof}
+By induction on $\inchmv{k}$ and the reduction step $ \tau  \longrightarrow  \upsilon $.
+
+\rulecase{\inchdrulestepXXcxXXcast{}}
+If $ \mathbf{A}_{ \inchmv{k} }(  \, \rho  \triangleright  \eta  \sim  \rho  \triangleright  \eta ) $ then
+$ \mathbf{A}_{ \inchmv{k} }(  \, \rho  \sim  \rho ) $ and $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \eta  :  \varphi ) $.  Hence
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \rho  \sim  \rho' ) $ by induction, so
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \rho  \triangleright  \eta  \sim  \rho'  \triangleright  \eta ) $ as required.
+
+\rulecase{\inchdrulestepXXcxXXapp{}}
+If $ \mathbf{A}_{ \inchmv{k} }(  \, \rho \, \rho''  \sim  \rho \, \rho'' ) $ then
+$ \mathbf{A}_{ \inchmv{k} }(  \, \rho  \sim  \rho ) $ so by induction
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \rho  \sim  \rho' ) $ and hence
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \rho \, \rho''  \sim  \rho' \, \rho'' ) $.
+
+\rulecase{\inchdrulestepXXcxXXcase{}}
+If
+$ \mathbf{A}_{ \inchmv{k} }(  \, \inchkw{case} \, \rho \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \sim  \inchkw{case} \, \rho \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}} ) $
+then
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \inchkw{case} \, \rho' \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \sim  \inchkw{case} \, \rho' \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}} ) $
+by definition.
+By Lemma~\ref{lem:evidence:alive-progress}, there is $\tau$ with
+$ \inchkw{case} \, \rho' \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \longrightarrow  \tau $, and induction gives
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \, 2  }(  \, \inchkw{case} \, \rho' \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \sim  \tau ) $.  Hence
+by definition
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \inchkw{case} \, \rho \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \sim  \inchkw{case} \, \rho' \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}} ) $.
+
+\rulecase{\inchdrulestepXXcxXXdcase{}}
+Similar to previous case.
+
+\rulecase{\inchdrulestepXXcase{}} \\
+If
+$ \mathbf{A}_{ \inchmv{k} }( \inchkw{case} \, \dataCon{K} \, \psi \, \delta \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \sim  \inchkw{case} \, \dataCon{K} \, \psi \, \delta \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}} ) $
+then $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \rho  \sim  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \rho ) $ by
+definition.  If $\inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \rho$ is computational, then proceed
+as in the previous two cases.  If it is structural, then
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \inchkw{case} \, \dataCon{K} \, \psi \, \delta \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \sim  \inchsym{[}  \delta  \inchsym{/}  \Delta  \inchsym{]} \, \rho ) $
+is immediate from the definition.  If it is coerced, then unwrap
+coercions until a computational or structural type is reached, and the
+required property follows as before.
+
+\rulecase{\inchdrulestepXXdcase{}}
+Similar to previous case.
+
+\rulecase{\inchdrulestepXXdef{}}
+Similar to previous case.
+
+%% \rulecase{\inchdrulestepXXbeta{}}
+%% Impossible since $\lambda$-abstractions are not well-typed at phase
+%% $ \allphase $.
+
+\rulecase{\inchdrulestepXXtpush{}} \\
+If $ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)} \, \tau  \sim  \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)} \, \tau ) $ then
+the definition gives
+$ \mathbf{A}_{ \inchmv{k} }(  \, \text{\textsl{v}\nilmacro}  \sim  \text{\textsl{v}\nilmacro} ) $,
+$ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \tau ) $ and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \gamma  :   \quant{ \typhase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \sim   \quant{ \typhase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }  ) $.  Hence
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \sim  \text{\textsl{v}\nilmacro} ) $.  Now
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \gamma_{{\mathrm{0}}}  :  \kappa_{{\mathrm{2}}}  \sim  \kappa_{{\mathrm{1}}} ) $, so
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \tau  \sim  \tau  \triangleright  \gamma_{{\mathrm{0}}} ) $
+and $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \, 2  }( \gamma_{{\mathrm{1}}}  :  \inchsym{[}  \tau  \triangleright  \gamma_{{\mathrm{0}}}  \inchsym{/}  \mathit{a_{{\mathrm{1}}}}  \inchsym{]} \, \tau_{{\mathrm{1}}}  \sim  \inchsym{[}  \tau  \inchsym{/}  \mathit{a_{{\mathrm{2}}}}  \inchsym{]} \, \tau_{{\mathrm{2}}} ) $.
+Thus
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)} \, \tau  \sim  \text{\textsl{v}\nilmacro} \, \inchsym{(}  \tau  \triangleright  \gamma_{{\mathrm{0}}}  \inchsym{)}  \triangleright  \gamma_{{\mathrm{1}}} ) $.
+
+\rulecase{\inchdrulestepXXcpush{}}
+If $ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)} \, \eta  \sim  \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)} \, \eta ) $ then
+$ \mathbf{A}_{ \inchmv{k} }(  \, \text{\textsl{v}\nilmacro}  \sim  \text{\textsl{v}\nilmacro} ) $,
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \eta  :  \varphi_{{\mathrm{2}}} ) $ and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \gamma  :   \quant{  \prfphase  }{ \mathit{c_{{\mathrm{1}}}} }{ \varphi_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \sim   \quant{  \prfphase  }{ \mathit{c_{{\mathrm{2}}}} }{ \varphi_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }  ) $.
+Hence
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \sim  \text{\textsl{v}\nilmacro} ) $.  Now
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \gamma_{{\mathrm{0}}}  :  \varphi_{{\mathrm{2}}}  \sim  \varphi_{{\mathrm{1}}} ) $, so
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \, 2  }( \eta  \triangleright  \gamma_{{\mathrm{0}}}  :  \varphi_{{\mathrm{1}}} ) $ by
+Lemma~\ref{lem:evidence:cast-cast},
+and $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \, 2  }( \gamma_{{\mathrm{1}}}  :  \inchsym{[}  \eta  \triangleright  \gamma_{{\mathrm{0}}}  \inchsym{/}  \mathit{c_{{\mathrm{1}}}}  \inchsym{]} \, \tau_{{\mathrm{1}}}  \sim  \inchsym{[}  \eta  \inchsym{/}  \mathit{c_{{\mathrm{2}}}}  \inchsym{]} \, \tau_{{\mathrm{2}}} ) $.
+From this it follows that
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)} \, \eta  \sim  \text{\textsl{v}\nilmacro} \, \inchsym{(}  \eta  \triangleright  \gamma_{{\mathrm{0}}}  \inchsym{)}  \triangleright  \gamma_{{\mathrm{1}}} ) $.
+
+\rulecase{\inchdrulestepXXpush{}}
+If $ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)} \, \rho  \sim  \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)} \, \rho ) $ then
+$ \mathbf{A}_{ \inchmv{k} }(  \, \text{\textsl{v}\nilmacro}  \sim  \text{\textsl{v}\nilmacro} ) $,
+$ \mathbf{A}_{ \inchmv{k} }(  \, \rho  \sim  \rho ) $ and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \gamma  :   \quant{  \dynphase  }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \sim   \quant{  \dynphase  }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }  ) $.
+Hence
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \sim  \text{\textsl{v}\nilmacro} ) $.  Now
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \gamma_{{\mathrm{0}}}  :  \kappa_{{\mathrm{2}}}  \sim  \kappa_{{\mathrm{1}}} ) $
+and $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \, 2  }( \gamma_{{\mathrm{1}}}  :  \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} ) $.
+Hence
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \rho  \sim  \rho  \triangleright  \gamma_{{\mathrm{0}}} ) $
+and so
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }(  \, \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)} \, \rho  \sim  \text{\textsl{v}\nilmacro} \, \inchsym{(}  \rho  \triangleright  \gamma_{{\mathrm{0}}}  \inchsym{)}  \triangleright  \gamma_{{\mathrm{1}}} ) $.
+
+\rulecase{\inchdrulestepXXcoe{}}
+If $ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)}  \triangleright  \gamma'  \sim  \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)}  \triangleright  \gamma' ) $ then
+$ \mathbf{A}_{ \inchmv{k} }(  \, \text{\textsl{v}\nilmacro}  \sim  \text{\textsl{v}\nilmacro} ) $, $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \gamma  :  \tau_{{\mathrm{0}}}  \sim  \tau_{{\mathrm{1}}} ) $ and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \gamma'  :  \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} ) $.
+Transitivity gives $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \tau_{{\mathrm{0}}}  \sim  \tau_{{\mathrm{2}}} ) $ and hence
+$ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{(}  \text{\textsl{v}\nilmacro}  \triangleright  \gamma  \inchsym{)}  \triangleright  \gamma'  \sim  \text{\textsl{v}\nilmacro}  \triangleright  \inchsym{(}  \gamma  \inchsym{;}  \gamma'  \inchsym{)} ) $.
+
+\rulecase{\inchdrulestepXXkpush{}} \\
+If $ \mathbf{A}_{ \inchmv{k} }( \inchsym{(}  \dataCon{K} \, \inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}} \, \delta  \inchsym{)}  \triangleright  \gamma  \sim  \inchsym{(}  \dataCon{K} \, \inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}} \, \delta  \inchsym{)}  \triangleright  \gamma ) $
+then the definition gives
+$ \mathbf{A}_{ \inchmv{k} }( \dataCon{K} \, \inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}} \, \delta  \sim  \dataCon{K} \, \inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}} \, \delta ) $ and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \gamma  :  \typeCon{D} \, \inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}}  \sim  \typeCon{D} \, \inchcomp{\upsilon_{\inchmv{i}}}{\inchmv{i}} ) $.
+Lemma~\ref{lem:evidence:alive-h-telco} gives
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchcomp{\inchsym{(}  \tau_{\inchmv{i}}  \inchsym{,}  \upsilon_{\inchmv{i}}  \inchsym{,}   \inchkw{nth}^{ \inchmv{i} }\,  \gamma   \inchsym{)}}{\inchmv{i}}  :  \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{i}}} }{ \kappa_{\inchmv{i}} } }{\inchmv{i}} ) $
+and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchcomp{\inchsym{(}  \tau_{\inchmv{i}}  \inchsym{,}  \upsilon_{\inchmv{i}}  \inchsym{,}   \inchkw{nth}^{ \inchmv{i} }\,  \gamma   \inchsym{)}}{\inchmv{i}}  \inchsym{,}  \omega  :  \inchcomp{ \phasebind{  \allphase  }{ \mathit{a_{\inchmv{i}}} }{ \kappa_{\inchmv{i}} } }{\inchmv{i}}  \inchsym{,}  \Delta ) $
+follows from the definition on coerced types since telescoped coercion
+extension appends coerced copies of types.
+Hence
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \dataCon{K} \, \inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}} \,  \overleftarrow{ \omega }   \sim  \dataCon{K} \, \inchcomp{\upsilon_{\inchmv{i}}}{\inchmv{i}} \,  \overrightarrow{ \omega }  ) $ 
+and so
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{(}  \dataCon{K} \, \inchcomp{\tau_{\inchmv{i}}}{\inchmv{i}} \, \delta  \inchsym{)}  \triangleright  \gamma  \sim  \dataCon{K} \, \inchcomp{\upsilon_{\inchmv{i}}}{\inchmv{i}} \,  \overrightarrow{ \omega }  ) $
+as required.
+\end{proof}
+
+
+To prove congruence for case analysis, I need that whenever an
+expression is equivalent to an applied constructor, the expression
+reduces to the same head constructor (possibly under a coercion).
+This follows from the definition of compatibility on structural
+expressions.
+
+\begin{lemma}
+\label{lem:evidence:alive-matchH}
+If $ \mathbf{A}_{ \inchmv{k} }( \Conid{H} \, \delta  \sim  \tau ) $ then either $ \tau  \longrightarrow^*  \Conid{H} \, \delta' $ or
+$ \tau  \longrightarrow^*  \Conid{H} \, \delta'  \triangleright  \gamma $, and $ \mathbf{A}_{ \inchmv{k} }( \Conid{H} \, \delta  \sim  \Conid{H} \, \delta' ) $.
+\end{lemma}
+
+\begin{proof}
+By induction on the length of $\delta$ and the structure of
+$\tau$.
+\end{proof}
+
+
+
+\lemEvidenceCongCase*
+\label{apx:proofs:cong-case}
+
+\begin{proof}
+By induction on $\inchmv{k}$, $\varepsilon$ and $\varepsilon'$.
+
+If $ \varepsilon  \xrightarrow{\mathrm{kpush} }  \varepsilon_{{\mathrm{0}}} $ and $ \varepsilon'  \xrightarrow{\mathrm{kpush} }  \varepsilon'_{{\mathrm{0}}} $, then
+Lemma~\longref{lem:evidence:alive-reduction} and transitivity give
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \! \, \varepsilon_{{\mathrm{0}}}  \sim  \! \, \varepsilon'_{{\mathrm{0}}} ) $, and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchkw{(d)case} \, \! \, \varepsilon_{{\mathrm{0}}} \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \sim  \inchkw{(d)case} \, \! \, \varepsilon'_{{\mathrm{0}}} \, \inchkw{of} \, \inchcomp{\branch'_{\inchmv{i}}}{\inchmv{i}} ) $
+by induction, so the result follows.
+
+Suppose without loss of generality that $\varepsilon$ cannot step, then
+by Lemma~\ref{lem:evidence:alive-progress} either $\inchmv{k} \, \!=\! \,  0 $ (and
+the result is trivial) or $\varepsilon$ is a value.  It
+cannot have an outermost coercion, since
+Lemma~\ref{lem:evidence:alive-matchH} ensures the case scrutinee push step would be
+applicable.  The canonical forms lemma
+(Lemma~\ref{lem:evidence:canonical-forms}) means that
+$\varepsilon \, \!=\! \, \dataCon{K} \, \inchcomp{\tau_{\inchmv{j}}}{\inchmv{i}} \, \delta$.  By
+Lemma~\ref{lem:evidence:alive-matchH},
+$ \varepsilon'  \longrightarrow^*  \dataCon{K} \, \inchcomp{\tau'_{\inchmv{j}}}{\inchmv{i}} \, \delta' $ and
+$ \mathbf{A}_{ \inchmv{k} }( \dataCon{K} \, \inchcomp{\tau_{\inchmv{j}}}{\inchmv{i}} \, \delta  \sim  \dataCon{K} \, \inchcomp{\tau'_{\inchmv{j}}}{\inchmv{i}} \, \delta' ) $.
+
+For $\inchkw{case}$ expressions, there are
+$\dataCon{K} \, \Delta_{{\mathrm{0}}}  \rightarrow  \tau_{{\mathrm{0}}}  \in  \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}$ and
+$\dataCon{K} \, \Delta'_{{\mathrm{0}}}  \rightarrow  \tau'_{{\mathrm{0}}}  \in  \inchcomp{\branch'_{\inchmv{i}}}{\inchmv{i}}$, so
+$$ \inchkw{case} \, \dataCon{K} \, \inchcomp{\tau_{\inchmv{j}}}{\inchmv{i}} \, \delta \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \longrightarrow  \inchsym{[}  \delta  \inchsym{/}  \Delta_{{\mathrm{0}}}  \inchsym{]} \, \tau_{{\mathrm{0}}} 
+\text{  and  } 
+ \inchkw{case} \, \dataCon{K} \, \inchcomp{\tau'_{\inchmv{j}}}{\inchmv{i}} \, \delta' \, \inchkw{of} \, \inchcomp{\branch'_{\inchmv{i}}}{\inchmv{i}}  \longrightarrow  \inchsym{[}  \delta'  \inchsym{/}  \Delta'_{{\mathrm{0}}}  \inchsym{]} \, \tau'_{{\mathrm{0}}} .$$
+Moreover $ \mathbf{A}_{ \inchmv{k} }( \dataCon{K} \, \Delta_{{\mathrm{0}}}  \rightarrow  \tau_{{\mathrm{0}}}  \approx  \dataCon{K} \, \Delta'_{{\mathrm{0}}}  \rightarrow  \tau'_{{\mathrm{0}}} ) $ gives
+$ \mathbf{A}_{ \inchmv{k} }(  \quantTel{  \Delta_{{\mathrm{0}}}  \,\merge\,  \Delta'_{{\mathrm{0}}}  }{ \inchsym{(}  \tau_{{\mathrm{0}}}  \sim  \tau'  \inchsym{)} }  ) $.  Instantiating
+this with $\delta$ and $\delta'$ yields
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}  \delta  \inchsym{/}  \Delta_{{\mathrm{0}}}  \inchsym{]} \, \tau_{{\mathrm{0}}}  \sim  \inchsym{[}  \delta'  \inchsym{/}  \Delta'_{{\mathrm{0}}}  \inchsym{]} \, \tau'_{{\mathrm{0}}} ) $, so
+$$ \mathbf{A}_{ \inchmv{k} }( \inchkw{case} \, \dataCon{K} \, \inchcomp{\tau_{\inchmv{j}}}{\inchmv{i}} \, \delta \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \sim  \inchkw{case} \, \dataCon{K} \, \inchcomp{\tau'_{\inchmv{j}}}{\inchmv{i}} \, \delta' \, \inchkw{of} \, \inchcomp{\branch'_{\inchmv{i}}}{\inchmv{i}} ) .$$
+Now 
+$ \mathbf{A}_{ \inchmv{k} }( \inchkw{case} \, \! \, \varepsilon' \, \inchkw{of} \, \inchcomp{\branch'_{\inchmv{i}}}{\inchmv{i}}  \sim  \inchkw{case} \, \dataCon{K} \, \inchcomp{\tau'_{\inchmv{j}}}{\inchmv{i}} \, \delta' \, \inchkw{of} \, \inchcomp{\branch'_{\inchmv{i}}}{\inchmv{i}} ) $
+follows from Lemma~\ref{lem:evidence:alive-reduction} since the left side
+reduces to the right side, so
+$ \mathbf{A}_{ \inchmv{k} }( \inchkw{case} \, \! \, \varepsilon \, \inchkw{of} \, \inchcomp{\branch_{\inchmv{i}}}{\inchmv{i}}  \sim  \inchkw{case} \, \! \, \varepsilon' \, \inchkw{of} \, \inchcomp{\branch'_{\inchmv{i}}}{\inchmv{i}} ) $.
+
+The argument for $\inchkw{dcase}$ expressions is similar: $\delta$ and
+$\delta'$ are replaced with $\delta  \inchsym{,}   \langle  \dataCon{K} \, \inchcomp{\tau_{\inchmv{j}}}{\inchmv{i}} \, \delta  \rangle $ and
+$\delta'  \inchsym{,}   \langle  \dataCon{K} \, \inchcomp{\tau'_{\inchmv{j}}}{\inchmv{i}} \, \delta'  \rangle $; proof irrelevance means
+nothing more is needed.
+\end{proof}
+
+
+If $\delta$ is a vector then let $ \langle\!\langle  \delta  \rangle\!\rangle $ be the telescoped
+coercion with
+$ \overleftarrow{  \langle\!\langle  \delta  \rangle\!\rangle  }  = \delta =  \overrightarrow{  \langle\!\langle  \delta  \rangle\!\rangle  } $ and the coercion 
+proofs given by reflexivity.  Note that
+$ \Gamma  \vdash  \delta  \,:\,  \Delta $ is equivalent to
+$ \Gamma  \vdash^\mathrm{tc}   \langle\!\langle  \delta  \rangle\!\rangle   \,:\,  \Delta $.
+
+Finally, I can prove the key result, that well-typed coercions are
+compatible.  This is a massive mutual structural induction on typing
+derivations, using the preceding results.  Unlike most of the previous
+results, however, $k$ is quantified inside the inductive hypothesis,
+because some cases need to increase it when making appeals to
+induction.
+
+\clearpage
+
+\lemEvidenceBasic*
+\label{apx:proofs:basic}
+
+\begin{proof}[Proof of part (\ref{itm:evidence:basic:type})]
+Fix $\inchmv{k}$ and $\omega_{{\mathrm{0}}}$ such that $ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  :  \Gamma ) $.
+Proceed by induction on the derivation of
+$ \Gamma  \vdash  \tau  \,:^{  \allphase  }\,  \kappa $ to show
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau ) $.
+
+\rulecase{\inchdruletyXXvar{}}
+Here $ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  :  \Gamma ) $ gives
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \mathit{a}  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \mathit{a} ) $.
+
+\rulecases{\inchdruletyXXdatacon{}}{{\inchdruletyXXtycon{}}}
+Trivial.
+
+\rulecase{\noimplicitbreaks{\inchdruletyXXfn{}}}
+Let $\omega \, \!=\! \, \inchsym{[}  \omega_{{\mathrm{0}}}  \inchsym{/}  \Gamma  \inchsym{]}   \langle\!\langle  \delta  \rangle\!\rangle $ so that
+$ \overleftarrow{ \omega }  \, \!=\! \, \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \delta$ and
+$ \overrightarrow{ \omega }  \, \!=\! \, \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \delta$.
+Then the goal
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, f  \inchsym{(}  \delta  \inchsym{)}  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, f  \inchsym{(}  \delta  \inchsym{)} ) $
+is
+$ \mathbf{A}_{ \inchmv{k} }( f  \inchsym{(}   \overleftarrow{ \omega }   \inchsym{)}  \sim  f  \inchsym{(}   \overrightarrow{ \omega }   \inchsym{)} ) $.
+Now $ f  \inchsym{(}   \overleftarrow{ \omega }   \inchsym{)}  \longrightarrow  \inchsym{[}   \overleftarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \tau $ and
+$ f  \inchsym{(}   \overrightarrow{ \omega }   \inchsym{)}  \longrightarrow  \inchsym{[}   \overrightarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \tau $ where
+$\Sigma  \ni   \phaseparambinddefn{ \phase }{ f }{ \kappa }{ \tau }{ \SchTel } $.
+Moreover, induction using part (\ref{itm:evidence:basic:telco}) gives
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \omega  :  \Delta ) $, and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}   \overleftarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overrightarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \tau ) $
+follows since the function definition is good.  Hence
+$ \mathbf{A}_{ \inchmv{k} }( f  \inchsym{(}   \overleftarrow{ \omega }   \inchsym{)}  \sim  f  \inchsym{(}   \overrightarrow{ \omega }   \inchsym{)} ) $ as required.
+
+\rulecase{\noimplicitbreaks{\inchdruletyXXapp{}}} \\
+By induction,
+$ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \rho  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \rho ) $
+and
+$ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \rho'  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \rho' ) $.
+Now
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}   \quant{ \phase }{ \mathit{a} }{ \kappa_{{\mathrm{1}}} }{ \kappa_{{\mathrm{2}}} }   \inchsym{)}  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}   \quant{ \phase }{ \mathit{a} }{ \kappa_{{\mathrm{1}}} }{ \kappa_{{\mathrm{2}}} }   \inchsym{)} ) $
+by Lemma~\ref{lem:evidence:kind-equality}, so
+the definition on quantifiers gives
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{[}  \rho'  \inchsym{/}  \mathit{a}  \inchsym{]} \, \kappa_{{\mathrm{2}}}  \inchsym{)}  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{[}  \rho'  \inchsym{/}  \mathit{a}  \inchsym{]} \, \kappa_{{\mathrm{2}}}  \inchsym{)} ) $.
+Hence
+$ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \rho \, \rho'  \inchsym{)}  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \rho \, \rho'  \inchsym{)} ) $
+as required.
+
+\rulecase{\noimplicitbreaks{\inchdruletyXXquant{}}} \\
+To show
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}   \quant{ \phase }{ \mathit{a} }{ \kappa }{ \tau }   \inchsym{)}  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}   \quant{ \phase }{ \mathit{a} }{ \kappa }{ \tau }   \inchsym{)} ) $,
+first observe that
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \kappa  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \kappa ) $
+follows by induction.
+Suppose $l< k$, $\upsilon$ and $\upsilon'$ with
+$ \mathbf{A}_{ \inchmv{l} }( \upsilon  \sim  \upsilon' ) $, then
+$ \mathbf{A}_{ \inchmv{l} }( \inchsym{[}  \upsilon  \inchsym{/}  \mathit{a}  \inchsym{]} \, \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau  \sim  \inchsym{[}  \upsilon'  \inchsym{/}  \mathit{a}  \inchsym{]} \, \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau ) $
+also follows by induction.
+
+\rulecase{\noimplicitbreaks{\inchdruletyXXcast{}}} \\
+Here
+$ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \rho  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \rho ) $
+by induction, and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \kappa  \sim  \kappa'  \inchsym{)} ) $ and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \kappa  \sim  \kappa'  \inchsym{)} ) $
+by part (\ref{itm:evidence:basic:coercion}).  Hence
+$ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \rho  \triangleright  \gamma  \inchsym{)}  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \rho  \triangleright  \gamma  \inchsym{)} ) $.
+
+\rulecases{\inchdruletyXXstar{}}{\inchdruletyXXeq{}}
+Trivial.
+
+\rulecase{\inchdruletyXXcase{}}
+By induction, using part (\ref{itm:evidence:basic:alt}), and
+congruence for case analysis (Lemma~\ref{lem:evidence:cong-case}).
+
+\rulecase{\inchdruletyXXdcase{}}
+As previous case.
+\end{proof}
+
+
+\begin{proof}[Proof of part (\ref{itm:evidence:basic:alt})]
+Fix $\inchmv{k}$ and $\omega_{{\mathrm{0}}}$ such that $ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  :  \Gamma ) $.
+Proceed by induction on the derivation to show
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \branch  \approx  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \branch ) $.
+
+\rulecase{\inchdrulealt{}}
+First let $\Delta' \, \!=\! \, \inchsym{[} \, \inchcomp{\upsilon_{\inchmv{i}}  \inchsym{/}  \mathit{a_{\inchmv{i}}}}{\inchmv{i}} \, \inchsym{]} \, \Delta$ and
+$\Delta'' \, \!=\! \,  \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \Delta'  \,\merge\,  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \Delta' $.
+The goal is
+$ \mathbf{A}_{ \inchmv{k} }(  \,  \quantTel{ \Delta'' }{ \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \rho }   \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \rho ) $.
+Equivalently, suppose $\omega$ is such that
+$ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  \inchsym{,}  \omega  :  \Gamma  \inchsym{,}  \Delta' ) $, then 
+it suffices to show
+$ \mathbf{A}_{ \inchmv{k} }(  \, \inchsym{[}   \overleftarrow{ \inchsym{(}  \omega_{{\mathrm{0}}}  \inchsym{,}  \omega  \inchsym{)} }   \inchsym{/}  \Gamma  \inchsym{,}  \Delta'  \inchsym{]} \, \rho  \sim  \inchsym{[}   \overrightarrow{ \inchsym{(}  \omega_{{\mathrm{0}}}  \inchsym{,}  \omega  \inchsym{)} }   \inchsym{/}  \Gamma  \inchsym{,}  \Delta'  \inchsym{]} \, \rho ) $,
+which follows from part (\ref{itm:evidence:basic:type}).
+
+\rulecase{\inchdruledalt{}} 
+Similar.
+\end{proof}
+
+
+\begin{proof}[Proof of part (\ref{itm:evidence:basic:coercion})]
+Fix $\inchmv{k}$ and $\omega_{{\mathrm{0}}}$ such that $ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  :  \Gamma ) $.
+Proceed by induction on the derivation of
+$ \Gamma  \vdash  \gamma  \,:^{  \prfphase  }\,  \varphi $ to show
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi ) $.
+In each case, it is straightforward to further show
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi ) $.
+
+\rulecase{\inchdruleevXXextraXXvar{}} 
+Here the definition of $ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  :  \Gamma ) $ gives
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi ) $.
+
+\rulecase{\inchdruleevXXextraXXappXXnonprf{}}
+Here $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}   \quant{ \phase }{ \mathit{a} }{ \kappa }{ \varphi }   \inchsym{)} ) $
+by induction, and part (\ref{itm:evidence:basic:type}) gives
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau ) $, so
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{[}  \tau  \inchsym{/}  \mathit{a}  \inchsym{]} \, \varphi ) $ 
+follows immediately from the definition.
+
+\rulecase{\inchdruleevXXextraXXappXXprf{}}
+Induction gives
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \,  \quant{  \prfphase  }{ \mathit{c} }{ \varphi' }{ \varphi }  ) $ from
+the first hypothesis and
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi' ) $ from the second, so
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{[}  \eta  \inchsym{/}  \mathit{c}  \inchsym{]} \, \varphi ) $
+follows from the definition.
+%% Similarly
+%% $ \mathbf{A}_{  \inchmv{k} \, \inchsym{+} \,  1   }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \,  \quant{  \prfphase  }{ \mathit{c} }{ \varphi' }{ \varphi }   \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \,  \quant{  \prfphase  }{ \mathit{c} }{ \varphi' }{ \varphi }  ) $ and
+%% $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi'  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi' ) $, so
+%% $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{[}  \eta  \inchsym{/}  \mathit{c}  \inchsym{]} \, \varphi  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{[}  \eta  \inchsym{/}  \mathit{c}  \inchsym{]} \, \varphi ) $.
+
+\rulecase{\inchdruleevXXextraXXabs{}}
+First suppose $\phase \, \neq \,  \prfphase $, and let $\tau$ be such that
+$ \cdot \, \,  \vdash  \tau  \,:^{  \allphase  }\,  \kappa $ and
+$ \mathbf{A}_{ \inchmv{k} }( \tau  \sim  \tau ) $.  Induction gives
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}  \inchsym{(}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{,}  \tau  \inchsym{)}  \inchsym{/}  \Gamma  \inchsym{,}   \phasebind{ \phase }{ \mathit{a} }{ \kappa }   \inchsym{]} \, \varphi ) $, so
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}   \quant{ \phase }{ \mathit{a} }{ \kappa }{ \varphi }   \inchsym{)} ) $
+as required.  The case $\phase \, \!=\! \,  \prfphase $ is similar.
+
+\rulecase{\inchdruleevXXaxiom{}}
+Here the goodness of $\Sigma$ gives $ \mathbf{A}_{ \inchmv{k} }( \varphi ) $ and
+hence $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi ) $
+since $\varphi$ is closed.
+%% Similarly $ \mathbf{A}_{ \inchmv{k} }( \varphi  \sim  \varphi ) $ and hence
+%% $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi ) $.
+
+\rulecase{\inchdruleevXXresp{}}
+Part (\ref{itm:evidence:basic:telco}) gives
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}  \omega_{{\mathrm{0}}}  \inchsym{/}  \Gamma  \inchsym{]}  \omega  :  \Delta ) $,
+then part (\ref{itm:evidence:basic:type}) gives
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{[}   \overleftarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overrightarrow{ \omega }   \inchsym{/}  \Delta  \inchsym{]} \, \tau  \inchsym{)} ) $
+as required.
+
+%% \rulecase{\inchdruleevXXsym{}}
+%% By induction and symmetry (Lemma~\ref{lem:evidence:alive-sym}).
+
+%% \rulecase{\inchdruleevXXtrans{}}
+%% By induction and transitivity (Lemma~\ref{lem:evidence:alive-trans}).
+
+\rulecase{\inchdruleevXXlft{}}
+By induction,
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \tau \, \tau'  \sim  \upsilon \, \upsilon'  \inchsym{)} ) $,
+and hence $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \tau  \sim  \upsilon  \inchsym{)} ) $
+by definition.
+
+\rulecase{\inchdruleevXXrgt{}}
+Similar to the previous case.
+
+\rulecase{\inchdruleevXXdom{}} \\
+By induction,
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{(}   \quant{ \phase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \inchsym{)}  \sim  \inchsym{(}   \quant{ \phase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }   \inchsym{)}  \inchsym{)} ) $,
+and hence $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}}  \inchsym{)} ) $ 
+by definition.
+%% Similarly
+%% $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{(}   \quant{ \phase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \inchsym{)}  \sim  \inchsym{(}   \quant{ \phase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }   \inchsym{)}  \inchsym{)}  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{(}   \quant{ \phase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \inchsym{)}  \sim  \inchsym{(}   \quant{ \phase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }   \inchsym{)}  \inchsym{)} ) $,
+%% so
+%% $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}}  \inchsym{)}  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}}  \inchsym{)} ) $
+%% by definition.
+
+\rulecase{\inchdruleevXXcod{}}
+Here the inductive hypothesis gives
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{(}  \kappa_{{\mathrm{1}}}  \rightarrow  \tau_{{\mathrm{1}}}  \inchsym{)}  \sim  \inchsym{(}  \kappa_{{\mathrm{2}}}  \rightarrow  \tau_{{\mathrm{2}}}  \inchsym{)}  \inchsym{)} ) $, so
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}}  \inchsym{)} ) $ by definition.
+
+\rulecase{\inchdruleevXXappXXty{}} \\
+By induction,
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{+} \,  1   }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}}  \inchsym{)} ) $ and
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \upsilon_{{\mathrm{1}}}  \sim  \upsilon_{{\mathrm{2}}}  \inchsym{)} ) $.
+Moreover Lemma~\ref{lem:evidence:kind-equality} gives
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{(}   \quant{ \phase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \kappa'_{{\mathrm{1}}} }   \inchsym{)}  \sim  \inchsym{(}   \quant{ \phase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \kappa'_{{\mathrm{2}}} }   \inchsym{)}  \inchsym{)} ) $
+and hence
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{[}  \upsilon_{{\mathrm{1}}}  \inchsym{/}  \mathit{a_{{\mathrm{1}}}}  \inchsym{]} \, \kappa'_{{\mathrm{1}}}  \sim  \inchsym{[}  \upsilon_{{\mathrm{2}}}  \inchsym{/}  \mathit{a_{{\mathrm{2}}}}  \inchsym{]} \, \kappa'_{{\mathrm{2}}}  \inchsym{)} ) $.
+Thus
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \tau_{{\mathrm{1}}} \, \upsilon_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}} \, \upsilon_{{\mathrm{2}}}  \inchsym{)} ) $
+as required.  Note that this case relies on the fact that $\inchmv{k}$
+is universally quantified inside the inductive hypothesis.
+
+\rulecase{\inchdruleevXXappXXprf{}} \\
+Similar to previous case.
+
+\rulecase{\inchdruleevXXquantXXty{}} \\
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}}  \inchsym{)} ) $
+and
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}   \quantTel{  \phasebind{ \phase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }   \inchsym{,}   \phasebind{ \phase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }   \inchsym{,}   \phasebind{  \prfphase  }{ \mathit{c} }{ \mathit{a_{{\mathrm{1}}}}  \sim  \mathit{a_{{\mathrm{2}}}} }  }{ \tau_{{\mathrm{1}}} }   \sim  \tau_{{\mathrm{2}}}  \inchsym{)} ) $ by induction.
+Hence
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{(}   \quant{ \phase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \inchsym{)}  \sim  \inchsym{(}   \quant{ \phase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }   \inchsym{)}  \inchsym{)} ) $.
+
+\rulecase{\inchdruleevXXquantXXprf{}} \\
+Similar to previous case.
+
+\rulecase{\inchdruleevXXdcase{}} \\
+By induction and Lemma~\ref{lem:evidence:cong-case}.
+
+\rulecase{\inchdruleevXXcast{}}
+By induction,
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \varphi ) $
+and
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \varphi  \sim  \varphi'  \inchsym{)} ) $.
+Then Lemma~\ref{lem:evidence:cast-cast} gives the required result.
+
+\rulecase{\inchdruleevXXinstXXty{}} \\
+Here induction gives
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{+} \,  1   }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{(}   \quant{ \typhase }{ \mathit{a_{{\mathrm{1}}}} }{ \kappa_{{\mathrm{1}}} }{ \tau_{{\mathrm{1}}} }   \inchsym{)}  \sim  \inchsym{(}   \quant{ \typhase }{ \mathit{a_{{\mathrm{2}}}} }{ \kappa_{{\mathrm{2}}} }{ \tau_{{\mathrm{2}}} }   \inchsym{)}  \inchsym{)} ) $
+and
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \upsilon_{{\mathrm{1}}}  \sim  \upsilon_{{\mathrm{2}}}  \inchsym{)} ) $,
+so by definition,
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \inchsym{[}  \upsilon_{{\mathrm{1}}}  \inchsym{/}  \mathit{a_{{\mathrm{1}}}}  \inchsym{]} \, \tau_{{\mathrm{1}}}  \sim  \inchsym{[}  \upsilon_{{\mathrm{2}}}  \inchsym{/}  \mathit{a_{{\mathrm{2}}}}  \inchsym{]} \, \tau_{{\mathrm{2}}}  \inchsym{)} ) $.
+
+\rulecase{\inchdruleevXXinstXXprf{}}
+Similar to previous case.
+
+\rulecase{\inchdruleevXXcoh{}}
+By induction,
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \tau_{{\mathrm{1}}}  \sim  \tau_{{\mathrm{2}}}  \inchsym{)} ) $
+and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \kappa_{{\mathrm{1}}}  \sim  \kappa_{{\mathrm{2}}}  \inchsym{)} ) $.
+Hence
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \tau_{{\mathrm{1}}}  \triangleright  \eta  \sim  \tau_{{\mathrm{2}}}  \inchsym{)} ) $
+as required.
+
+\rulecase{\inchdruleevXXstep{}} \\
+Here induction using part (\ref{itm:evidence:basic:type}) gives
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{+} \,  1   }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \tau  \sim  \tau  \inchsym{)} ) $,
+and Lemma~\ref{lem:evidence:stepsubst} gives
+$ \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau  \xrightarrow{\mathrm{kpush} }  \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau' $,
+so Lemma~\ref{lem:evidence:alive-reduction} gives
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \tau  \sim  \tau'  \inchsym{)} ) $.
+
+\rulecase{\inchdruleevXXkind{}}
+By induction and Lemma~\ref{lem:evidence:kind-equality}.
+
+%% \rulecase{\inchdruleevXXirrel{}}
+%% Here we have
+%% $ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \inchsym{(}  \varphi  \sim  \varphi'  \inchsym{)} ) $
+%% by induction, so
+%% $\texttt{\textcolor{red}{<< no parses (char 57): Alive\_k([lefts telco0/Gam] ((gam : phi) ~ (gam' : phi')))*** >>}}$
+%% by definition.
+\end{proof}
+
+
+\begin{proof}[Proof of part (\ref{itm:evidence:basic:telco})]
+Fix $\inchmv{k}$ and $\omega_{{\mathrm{0}}}$ such that $ \mathbf{A}_{ \inchmv{k} }( \omega_{{\mathrm{0}}}  :  \Gamma ) $.
+Proceed by induction on the derivation of
+$ \Gamma  \vdash^\mathrm{tc}  \omega  \,:\,  \Delta $ to show
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}  \omega_{{\mathrm{0}}}  \inchsym{/}  \Gamma  \inchsym{]}  \omega  :  \Delta ) $.
+
+\rulecase{\inchdruletcXXnil{}}
+Trivial.
+
+\rulecase{\inchdruletcXXty{}}
+Here $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}  \omega_{{\mathrm{0}}}  \inchsym{/}  \Gamma  \inchsym{]}  \omega  :  \Delta ) $ by induction, and
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \upsilon ) $ and
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \upsilon ) $
+from part (\ref{itm:evidence:basic:coercion}).  Moreover
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau ) $ from
+part (\ref{itm:evidence:basic:type}).  Hence symmetry and
+transitivity give
+$ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}   \overleftarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \tau  \sim  \inchsym{[}   \overrightarrow{ \omega_{{\mathrm{0}}} }   \inchsym{/}  \Gamma  \inchsym{]} \, \upsilon ) $
+as required.
+
+\rulecase{\inchdruletcXXprf{}}
+Let $\omega' \, \!=\! \, \omega_{{\mathrm{0}}}  \inchsym{,}  \inchsym{[}  \omega_{{\mathrm{0}}}  \inchsym{/}  \Gamma  \inchsym{]}  \omega$.
+By induction, $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}  \omega_{{\mathrm{0}}}  \inchsym{/}  \Gamma  \inchsym{]}  \omega  :  \Delta ) $,
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}   \overleftarrow{ \omega' }   \inchsym{/}  \Gamma  \inchsym{,}  \Delta  \inchsym{]} \, \varphi ) $ and
+$ \mathbf{A}_{  \inchmv{k} \, \inchsym{-} \,  1   }( \inchsym{[}   \overrightarrow{ \omega' }   \inchsym{/}  \Gamma  \inchsym{,}  \Delta  \inchsym{]} \, \varphi ) $
+as required.
+
+\rulecase{\inchdruletcXXdyn{}}
+By induction, $ \mathbf{A}_{ \inchmv{k} }( \inchsym{[}  \omega_{{\mathrm{0}}}  \inchsym{/}  \Gamma  \inchsym{]}  \omega  :  \Delta ) $.
+\end{proof}
