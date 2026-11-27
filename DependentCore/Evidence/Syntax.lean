@@ -147,11 +147,15 @@ inductive Tele where
   | snoc (Δ : Tele) (p : Phase) (κ : Tm)
 
 /-- Telescoped coercions `ω`.  Entries are triples `(τ, υ, γ)` for type-phase
-bindings and pairs `(ρ, ρ')` for proof and runtime bindings. -/
+bindings and pairs `(ρ, ρ')` for proof bindings.  In the thesis, runtime
+bindings have pairs `(e, e')` of runtime terms; the repaired rules
+(`DependentCore.Evidence.Typing`) instead use `snocDyn`, which carries no terms,
+since runtime variables cannot occur in types. -/
 inductive Telco where
   | nil
   | snocTy (ω : Telco) (τ υ γ : Tm)
   | snocNon (ω : Telco) (t t' : Tm)
+  | snocDyn (ω : Telco)
 
 /-- Case branches `K Δ → ρ`; `Δ` binds its variables in `ρ`. -/
 inductive Alt where
@@ -226,23 +230,31 @@ def length : Telco → Nat
   | nil => 0
   | snocTy ω _ _ _ => ω.length + 1
   | snocNon ω _ _ => ω.length + 1
+  | snocDyn ω => ω.length + 1
 
 def append (ω : Telco) : Telco → Telco
   | nil => ω
   | snocTy ω' τ υ γ => snocTy (ω.append ω') τ υ γ
   | snocNon ω' t t' => snocNon (ω.append ω') t t'
+  | snocDyn ω' => snocDyn (ω.append ω')
 
-/-- `lefts ω` (an over-left-arrow in the thesis). -/
+/-- `lefts ω` (an over-left-arrow in the thesis).  An entry `snocDyn` contributes
+the placeholder `*`: the substitution `[lefts ω/Δ]` needs some term for each
+variable of `Δ`, but runtime variables do not occur in the types it is applied
+to, so the choice does not matter. -/
 def lefts : Telco → Vec
   | nil => .nil
   | snocTy ω τ _ _ => .snoc ω.lefts τ
   | snocNon ω t _ => .snoc ω.lefts t
+  | snocDyn ω => .snoc ω.lefts (.rigid .star)
 
-/-- `rights ω` (an over-right-arrow in the thesis). -/
+/-- `rights ω` (an over-right-arrow in the thesis), with the same placeholder as
+`lefts` for `snocDyn` entries. -/
 def rights : Telco → Vec
   | nil => .nil
   | snocTy ω _ υ _ => .snoc ω.rights υ
   | snocNon ω _ t' => .snoc ω.rights t'
+  | snocDyn ω => .snoc ω.rights (.rigid .star)
 
 /-- Build a telescoped coercion of type-phase triples, leftmost first. -/
 def ofTriples (l : List (Tm × Tm × Tm)) : Telco :=

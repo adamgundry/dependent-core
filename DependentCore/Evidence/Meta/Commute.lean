@@ -111,17 +111,20 @@ theorem Vec.ofList_subst (σ : Nat → Tm) (l : List Tm) :
   | .nil => rfl
   | .snocTy ω _ _ _ => by simp [Telco.subst, Telco.lefts, Vec.subst, Telco.lefts_subst σ ω]
   | .snocNon ω _ _ => by simp [Telco.subst, Telco.lefts, Vec.subst, Telco.lefts_subst σ ω]
+  | .snocDyn ω => by simp [Telco.subst, Telco.lefts, Vec.subst, Telco.lefts_subst σ ω]
 
 @[simp] theorem Telco.rights_subst (σ : Nat → Tm) : ∀ ω : Telco, (ω.subst σ).rights = ω.rights.subst σ
   | .nil => rfl
   | .snocTy ω _ _ _ => by simp [Telco.subst, Telco.rights, Vec.subst, Telco.rights_subst σ ω]
   | .snocNon ω _ _ => by simp [Telco.subst, Telco.rights, Vec.subst, Telco.rights_subst σ ω]
+  | .snocDyn ω => by simp [Telco.subst, Telco.rights, Vec.subst, Telco.rights_subst σ ω]
 
 theorem Telco.append_subst (σ : Nat → Tm) (ω : Telco) : ∀ ω' : Telco,
     (ω.append ω').subst σ = (ω.subst σ).append (ω'.subst σ)
   | .nil => rfl
   | .snocTy ω' _ _ _ => by simp [Telco.append, Telco.subst, Telco.append_subst σ ω ω']
   | .snocNon ω' _ _ => by simp [Telco.append, Telco.subst, Telco.append_subst σ ω ω']
+  | .snocDyn ω' => by simp [Telco.append, Telco.subst, Telco.append_subst σ ω ω']
 
 theorem Alts.toList_subst (σ : Nat → Tm) : ∀ as : Alts, (as.subst σ).toList = as.toList.map (Alt.subst σ)
   | .nil => rfl
@@ -344,16 +347,19 @@ theorem Telco.length_append (ω : Telco) : ∀ ω' : Telco, (ω.append ω').leng
   | .nil => rfl
   | .snocTy ω' _ _ _ => by simp [Telco.append, Telco.length, Telco.length_append ω ω']; omega
   | .snocNon ω' _ _ => by simp [Telco.append, Telco.length, Telco.length_append ω ω']; omega
+  | .snocDyn ω' => by simp [Telco.append, Telco.length, Telco.length_append ω ω']; omega
 
 theorem Telco.length_lefts : ∀ ω : Telco, ω.lefts.length = ω.length
   | .nil => rfl
   | .snocTy ω _ _ _ => by simp [Telco.lefts, Telco.length, Telco.length_lefts ω]
   | .snocNon ω _ _ => by simp [Telco.lefts, Telco.length, Telco.length_lefts ω]
+  | .snocDyn ω => by simp [Telco.lefts, Telco.length, Telco.length_lefts ω]
 
 theorem Telco.length_rights : ∀ ω : Telco, ω.rights.length = ω.length
   | .nil => rfl
   | .snocTy ω _ _ _ => by simp [Telco.rights, Telco.length, Telco.length_rights ω]
   | .snocNon ω _ _ => by simp [Telco.rights, Telco.length, Telco.length_rights ω]
+  | .snocDyn ω => by simp [Telco.rights, Telco.length, Telco.length_rights ω]
 
 theorem tcext_length (ω : Telco) (Θ₀ : Tele) : ∀ (δ : Vec) (Θ : Tele), δ.length = Θ.length →
     (tcext ω Θ₀ δ Θ).1.length = Θ.length ∧ (tcext ω Θ₀ δ Θ).2.length = Θ.length

@@ -147,7 +147,7 @@ theorem TelcoTy.scope {S : Sig} {Γ : Tele} {ω : Telco} {Δ : Tele} :
         (VarsOK.or (hυ.scope.2.mono fun _ => by decide) (hγ.scope.2.mono fun _ => by decide)))⟩
   | .prf hω h₁ h₂ => ⟨hω.scope.1, VarsOK.or hω.scope.2
       (VarsOK.or (h₁.scope.2.mono fun _ => by decide) (h₂.scope.2.mono fun _ => by decide))⟩
-  | .dyn hω => ⟨hω.scope.1, VarsOK.or hω.scope.2 (VarsOK.or VarsOK.false VarsOK.false)⟩
+  | .dyn hω => ⟨hω.scope.1, hω.scope.2⟩
 
 theorem AltTy.scope {S : Sig} {Γ : Tele} {q : Phase} {a : Alt} {υ τ : Tm} :
     AltTy S Γ q a υ τ → CtxOK Γ ∧ VarsOK Γ (q ≠ .dyn) a.Occ

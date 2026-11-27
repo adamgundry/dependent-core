@@ -73,10 +73,10 @@ kept in `DependentCore.Evidence.Thesis`).  The rules below differ as follows.
    proofs (through `resp`), and substituting a promoted argument (checked only
    at `∀`) for them breaks typing.  Here type entries are checked at `∀` (that
    is, `ω : Δ ⊘ ∀`, as needed to substitute `lefts ω` into the body of `resp`)
-   and runtime pairs are always `(*, *)`, so that runtime variables genuinely
-   cannot occur in types, as the thesis intends.  Since runtime pairs no
-   longer carry the coerced arguments, `kpush` computes the new runtime
-   arguments directly (see `tcext`).
+   and runtime bindings carry no terms (`Telco.snocDyn`), so that runtime
+   variables genuinely cannot occur in types, as the thesis intends.  Since
+   telescoped coercions no longer carry the coerced runtime arguments, `kpush`
+   computes the new runtime arguments directly (see `tcext`).
 2. *The push rules.*  The typing premises of `tpush`, `cpush`, `push` and `coe`
    refer to the context in which the redex is typed, so the reduction
    relations are indexed by a context.
@@ -406,7 +406,7 @@ inductive TelcoTy : Sig → Tele → Telco → Tele → Prop where
       TelcoTy S Γ (.snocNon ω η η') (.snoc Δ .prf φ)
   | dyn {S : Sig} {Γ Δ : Tele} {ω : Telco} {τ : Tm} :
       TelcoTy S Γ ω Δ →
-      TelcoTy S Γ (.snocNon ω .star .star) (.snoc Δ .dyn τ)
+      TelcoTy S Γ (.snocDyn ω) (.snoc Δ .dyn τ)
 
 /-- The premises `Γ ⊢ ηᵢ :^prf altᵢ ≈ alt'ᵢ` of the case congruence rule, where
 `(K Δ → τ) ≈ (K Δ' → τ') = (Δ ⋈ Δ') ⊳ (τ ~ τ')`. -/

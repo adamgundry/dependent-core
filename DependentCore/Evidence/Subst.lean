@@ -63,6 +63,7 @@ def Telco.ren (ρ : Nat → Nat) : Telco → Telco
   | .nil => .nil
   | .snocTy ω τ υ γ => .snocTy (ω.ren ρ) (τ.ren ρ) (υ.ren ρ) (γ.ren ρ)
   | .snocNon ω t t' => .snocNon (ω.ren ρ) (t.ren ρ) (t'.ren ρ)
+  | .snocDyn ω => .snocDyn (ω.ren ρ)
 
 def Alt.ren (ρ : Nat → Nat) : Alt → Alt
   | .mk K Δ b => .mk K (Δ.ren ρ) (b.ren (upRenN Δ.length ρ))
@@ -127,6 +128,7 @@ def Telco.subst (σ : Nat → Tm) : Telco → Telco
   | .nil => .nil
   | .snocTy ω τ υ γ => .snocTy (ω.subst σ) (τ.subst σ) (υ.subst σ) (γ.subst σ)
   | .snocNon ω t t' => .snocNon (ω.subst σ) (t.subst σ) (t'.subst σ)
+  | .snocDyn ω => .snocDyn (ω.subst σ)
 
 def Alt.subst (σ : Nat → Tm) : Alt → Alt
   | .mk K Δ b => .mk K (Δ.subst σ) (b.subst (upSubN Δ.length σ))
@@ -208,8 +210,8 @@ result `ω'` is such that `ω, ω'` is a telescoped coercion in `Γ, Δ`.  Here 
 and `Δ` are telescopes relative to the ambient context, while `ω` and `δ` live
 in the ambient context.
 
-In the repaired system runtime pairs in telescoped coercions are always
-`(*, *)`, so the coerced runtime arguments cannot be read off `rights ω'`.
+In the repaired system telescoped coercions carry no runtime terms, so the
+coerced runtime arguments cannot be read off `rights ω'`.
 Instead the coerced arguments `δ'` are returned alongside `ω'`; for type and
 proof bindings they coincide with `rights ω'`. -/
 def tcext (ω : Telco) (Γ : Tele) : Vec → Tele → Telco × List Tm
@@ -224,7 +226,7 @@ def tcext (ω : Telco) (Γ : Tele) : Vec → Tele → Telco × List Tm
       (.snocTy r.1 τ (.cast τ γ) (Tm.sym κr κl (.cast τ γ) τ (.coh (Tm.refl τ) γ)),
        r.2 ++ [.cast τ γ])
     | .prf => (.snocNon r.1 τ (.cast τ γ), r.2 ++ [.cast τ γ])
-    | .dyn => (.snocNon r.1 .star .star, r.2 ++ [.cast τ γ])
+    | .dyn => (.snocDyn r.1, r.2 ++ [.cast τ γ])
   | _, _ => (.nil, [])
 
 /-! ## Equality of case branches (figure "Evidence for equality of case branches") -/

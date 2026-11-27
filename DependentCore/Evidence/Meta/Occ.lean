@@ -61,6 +61,7 @@ def Telco.Occ (i : Nat) : Telco → Prop
   | .nil => False
   | .snocTy x0 x1 x2 x3 => Telco.Occ i x0 ∨ Tm.Occ i x1 ∨ Tm.Occ i x2 ∨ Tm.Occ i x3
   | .snocNon x0 x1 x2 => Telco.Occ i x0 ∨ Tm.Occ i x1 ∨ Tm.Occ i x2
+  | .snocDyn x0 => Telco.Occ i x0
 /-- Variable `i` occurs free. -/
 def Alt.Occ (i : Nat) : Alt → Prop
   | .mk _ x1 x2 => Tele.Occ i x1 ∨ Tm.Occ (i + x1.length) x2
@@ -172,6 +173,9 @@ theorem Telco.subst_congr : ∀ (x : Telco) (σ σ' : Nat → Tm), (∀ i, x.Occ
     rw [Telco.subst_congr x0 σ σ' (fun i hi => h i (Or.inl hi))]
     rw [Tm.subst_congr x1 σ σ' (fun i hi => h i (Or.inr (Or.inl hi)))]
     rw [Tm.subst_congr x2 σ σ' (fun i hi => h i (Or.inr (Or.inr (hi))))]
+  | .snocDyn x0, σ, σ', h => by
+    simp only [Telco.subst]
+    rw [Telco.subst_congr x0 σ σ' (fun i hi => h i (hi))]
 theorem Alt.subst_congr : ∀ (x : Alt) (σ σ' : Nat → Tm), (∀ i, x.Occ i → σ i = σ' i) → x.subst σ = x.subst σ'
   | .mk _ x1 x2, σ, σ', h => by
     simp only [Alt.subst]

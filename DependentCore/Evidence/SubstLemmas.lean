@@ -91,6 +91,7 @@ theorem Telco.ren_ren : ∀ (x : Telco) (ρ ρ' : Nat → Nat), (x.ren ρ).ren �
   | .nil, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tele.length_ren, upRen_comp, upRenN_comp]
   | .snocTy x0 x1 x2 x3, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tele.length_ren, upRen_comp, upRenN_comp, Telco.ren_ren x0, Tm.ren_ren x1, Tm.ren_ren x2, Tm.ren_ren x3]
   | .snocNon x0 x1 x2, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tele.length_ren, upRen_comp, upRenN_comp, Telco.ren_ren x0, Tm.ren_ren x1, Tm.ren_ren x2]
+  | .snocDyn x0, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tele.length_ren, upRen_comp, upRenN_comp, Telco.ren_ren x0]
 theorem Alt.ren_ren : ∀ (x : Alt) (ρ ρ' : Nat → Nat), (x.ren ρ).ren ρ' = x.ren (ρ' ∘ ρ)
   | .mk _ x1 x2, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tele.length_ren, upRen_comp, upRenN_comp, Tele.ren_ren x1, Tm.ren_ren x2]
 theorem Alts.ren_ren : ∀ (x : Alts) (ρ ρ' : Nat → Nat), (x.ren ρ).ren ρ' = x.ren (ρ' ∘ ρ)
@@ -134,6 +135,7 @@ theorem Telco.subst_ren : ∀ (x : Telco) (ρ : Nat → Nat) (σ : Nat → Tm), 
   | .nil, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_ren, upSub_upRen, upSubN_upRenN]
   | .snocTy x0 x1 x2 x3, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_ren, upSub_upRen, upSubN_upRenN, Telco.subst_ren x0, Tm.subst_ren x1, Tm.subst_ren x2, Tm.subst_ren x3]
   | .snocNon x0 x1 x2, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_ren, upSub_upRen, upSubN_upRenN, Telco.subst_ren x0, Tm.subst_ren x1, Tm.subst_ren x2]
+  | .snocDyn x0, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_ren, upSub_upRen, upSubN_upRenN, Telco.subst_ren x0]
 theorem Alt.subst_ren : ∀ (x : Alt) (ρ : Nat → Nat) (σ : Nat → Tm), (x.ren ρ).subst σ = x.subst (σ ∘ ρ)
   | .mk _ x1 x2, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_ren, upSub_upRen, upSubN_upRenN, Tele.subst_ren x1, Tm.subst_ren x2]
 theorem Alts.subst_ren : ∀ (x : Alts) (ρ : Nat → Nat) (σ : Nat → Tm), (x.ren ρ).subst σ = x.subst (σ ∘ ρ)
@@ -194,6 +196,7 @@ theorem Telco.ren_subst : ∀ (x : Telco) (σ : Nat → Tm) (ρ : Nat → Nat), 
   | .nil, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_subst, upRen_upSub, upRenN_upSubN]
   | .snocTy x0 x1 x2 x3, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_subst, upRen_upSub, upRenN_upSubN, Telco.ren_subst x0, Tm.ren_subst x1, Tm.ren_subst x2, Tm.ren_subst x3]
   | .snocNon x0 x1 x2, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_subst, upRen_upSub, upRenN_upSubN, Telco.ren_subst x0, Tm.ren_subst x1, Tm.ren_subst x2]
+  | .snocDyn x0, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_subst, upRen_upSub, upRenN_upSubN, Telco.ren_subst x0]
 theorem Alt.ren_subst : ∀ (x : Alt) (σ : Nat → Tm) (ρ : Nat → Nat), (x.subst σ).ren ρ = x.subst (Tm.ren ρ ∘ σ)
   | .mk _ x1 x2, _, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_subst, upRen_upSub, upRenN_upSubN, Tele.ren_subst x1, Tm.ren_subst x2]
 theorem Alts.ren_subst : ∀ (x : Alts) (σ : Nat → Tm) (ρ : Nat → Nat), (x.subst σ).ren ρ = x.subst (Tm.ren ρ ∘ σ)
@@ -254,6 +257,7 @@ theorem Telco.subst_subst : ∀ (x : Telco) (σ τ : Nat → Tm), (x.subst σ).s
   | .nil, _, _ => by simp only [Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_subst, upSub_upSub, upSubN_upSubN]
   | .snocTy x0 x1 x2 x3, _, _ => by simp only [Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_subst, upSub_upSub, upSubN_upSubN, Telco.subst_subst x0, Tm.subst_subst x1, Tm.subst_subst x2, Tm.subst_subst x3]
   | .snocNon x0 x1 x2, _, _ => by simp only [Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_subst, upSub_upSub, upSubN_upSubN, Telco.subst_subst x0, Tm.subst_subst x1, Tm.subst_subst x2]
+  | .snocDyn x0, _, _ => by simp only [Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_subst, upSub_upSub, upSubN_upSubN, Telco.subst_subst x0]
 theorem Alt.subst_subst : ∀ (x : Alt) (σ τ : Nat → Tm), (x.subst σ).subst τ = x.subst (Tm.subst τ ∘ σ)
   | .mk _ x1 x2, _, _ => by simp only [Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_subst, upSub_upSub, upSubN_upSubN, Tele.subst_subst x1, Tm.subst_subst x2]
 theorem Alts.subst_subst : ∀ (x : Alts) (σ τ : Nat → Tm), (x.subst σ).subst τ = x.subst (Tm.subst τ ∘ σ)
@@ -297,6 +301,7 @@ theorem Telco.subst_var : ∀ (x : Telco) , x.subst Tm.var = x
   | .nil => by simp only [Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, upSub_var, upSubN_var]
   | .snocTy x0 x1 x2 x3 => by simp only [Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, upSub_var, upSubN_var, Telco.subst_var x0, Tm.subst_var x1, Tm.subst_var x2, Tm.subst_var x3]
   | .snocNon x0 x1 x2 => by simp only [Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, upSub_var, upSubN_var, Telco.subst_var x0, Tm.subst_var x1, Tm.subst_var x2]
+  | .snocDyn x0 => by simp only [Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, upSub_var, upSubN_var, Telco.subst_var x0]
 theorem Alt.subst_var : ∀ (x : Alt) , x.subst Tm.var = x
   | .mk _ x1 x2 => by simp only [Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, upSub_var, upSubN_var, Tele.subst_var x1, Tm.subst_var x2]
 theorem Alts.subst_var : ∀ (x : Alts) , x.subst Tm.var = x
@@ -340,6 +345,7 @@ theorem Telco.ren_eq_subst : ∀ (x : Telco) (ρ : Nat → Nat), x.ren ρ = x.su
   | .nil, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_ren, upSub_varRen, upSubN_varRen]
   | .snocTy x0 x1 x2 x3, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_ren, upSub_varRen, upSubN_varRen, Telco.ren_eq_subst x0, Tm.ren_eq_subst x1, Tm.ren_eq_subst x2, Tm.ren_eq_subst x3]
   | .snocNon x0 x1 x2, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_ren, upSub_varRen, upSubN_varRen, Telco.ren_eq_subst x0, Tm.ren_eq_subst x1, Tm.ren_eq_subst x2]
+  | .snocDyn x0, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_ren, upSub_varRen, upSubN_varRen, Telco.ren_eq_subst x0]
 theorem Alt.ren_eq_subst : ∀ (x : Alt) (ρ : Nat → Nat), x.ren ρ = x.subst (Tm.var ∘ ρ)
   | .mk _ x1 x2, _ => by simp only [Tm.ren, Vec.ren, Tele.ren, Telco.ren, Alt.ren, Alts.ren, Tm.subst, Vec.subst, Tele.subst, Telco.subst, Alt.subst, Alts.subst, Tele.length_ren, upSub_varRen, upSubN_varRen, Tele.ren_eq_subst x1, Tm.ren_eq_subst x2]
 theorem Alts.ren_eq_subst : ∀ (x : Alts) (ρ : Nat → Nat), x.ren ρ = x.subst (Tm.var ∘ ρ)

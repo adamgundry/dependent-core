@@ -81,8 +81,8 @@ The main repair concerns telescoped coercions.  In the thesis, an entry for a
 type binding is checked at that binding's phase, and a runtime pair is checked
 at phase `dyn`.  This lets `Π` and runtime variables occur inside types, and
 substituting promoted arguments (checked only at `∀`) then breaks typing.  In
-the repaired rules, type entries are checked at `∀` and runtime pairs are
-`(*, *)`.
+the repaired rules, type entries are checked at `∀` and runtime bindings
+carry no terms (`Telco.snocDyn`).
 
 Other changes:
 
