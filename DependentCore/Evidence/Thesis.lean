@@ -15,7 +15,8 @@ conventions in `Typing.lean`): kinds of unkinded equations are made explicit,
 the access policy omits `prf ↪ ∀`, metavariables are omitted, the derivable
 coercions are definitions, `coe` has typing premises, case expressions have at
 least one branch, the reduction rules check vector lengths, and the case
-congruence coercion records its branches.
+congruence coercion records its branches.  (Type constructor declarations
+also list their constructors, which these rules ignore.)
 -/
 
 namespace DependentCore.Evidence.Thesis
@@ -56,10 +57,10 @@ mutual
 /-- `Σ ⊢ sig`: `Σ` is a valid signature (figure "Validity of signatures and contexts"). -/
 inductive WfSig : Sig → Prop where
   | empty : WfSig []
-  | tycon {S : Sig} {D : Name} {params : Tele} :
+  | tycon {S : Sig} {D : Name} {params : Tele} {Ks : List Name} :
       WfSig S → S.Fresh .tycon D →
       params.AllAt .all → WfCtx S params →
-      WfSig (.tycon D params :: S)
+      WfSig (.tycon D params Ks :: S)
   | con {S : Sig} {p : Phase} {K D : Name} {params fields : Tele} :
       WfSig S → S.Fresh .con K → p ≠ .prf →
       params.AllAt .all →
@@ -94,8 +95,8 @@ inductive HasType : Sig → Tele → Phase → Tm → Tm → Prop where
   | var {S : Sig} {Γ : Tele} {i : Nat} {p q : Phase} {κ : Tm} :
       WfCtx S Γ → Lookup Γ i p κ → PhaseIn p q →
       HasType S Γ q (.var i) κ
-  | tycon {S : Sig} {Γ : Tele} {D : Name} {params : Tele} :
-      WfCtx S Γ → .tycon D params ∈ S →
+  | tycon {S : Sig} {Γ : Tele} {D : Name} {params : Tele} {Ks : List Name} :
+      WfCtx S Γ → .tycon D params Ks ∈ S →
       HasType S Γ .all (.rigid (.tycon D)) (tyconKind params)
   | con {S : Sig} {Γ : Tele} {p q : Phase} {K D : Name} {params fields : Tele} :
       WfCtx S Γ → .con p K D params fields ∈ S → PhaseIn p q →

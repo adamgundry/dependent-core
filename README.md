@@ -12,7 +12,8 @@ The formalisation contains:
   thesis;
 * a machine-checked counterexample showing that subject reduction fails for
   those rules;
-* a repaired version of the rules, with a full proof of subject reduction.
+* a repaired version of the rules, with a full proof of subject reduction, and
+  a proof of progress and type safety assuming consistency of closed coercions.
 
 ## Building
 
@@ -75,6 +76,7 @@ Metatheory of the repaired rules:
 | `Spine.lean`, `Inversion.lean` | Typing of application spines, and further inversion lemmas. |
 | `KPush.lean`, `Reducts.lean` | Typing of telescoped coercion extension and of the reducts of `case`, `dcase` and the push rules. |
 | `SubjectReduction.lean` | `subject_reduction`, `subject_reduction_kpush` and `subject_reduction_steps`. |
+| `Progress.lean` | Canonical forms, `progress` and `type_safety`, assuming `Consistent S` (closed coercions between value types relate types with the same head) and `Complete S` (every declared function is defined). |
 
 ## Differences from the thesis
 
@@ -90,7 +92,13 @@ Other changes:
 * the reduction relations are indexed by a context;
 * reduction is deterministic;
 * data constructors share their type constructor's parameters;
-* the case congruence coercion records its branches.
+* the case congruence coercion records its branches;
+* case analysis must be exhaustive: type constructor declarations list their
+  constructors, and the `case`/`dcase` rules require a branch for each (without
+  this, progress fails).
+
+Consistency, which the thesis proves with a step-indexed compatibility relation
+on types, is not yet formalised: progress takes it as a hypothesis.
 
 Some conventions are also needed to state the rules precisely, such as making
 explicit the kinds in equations.  Full details are in the header of

@@ -164,6 +164,14 @@ theorem HasType.eqKind_kind {S : Sig} {Γ : Tele} (hΓ : WfCtx S Γ) :
       (.var 1)) := .ty hv₁' (by decide)
   exact .quant (.star hΓ) (.quant (.star h₁) (.quant hv₁ (.quant hv₁' (.star h₄))))
 
+theorem AltTy.tau_kind {S : Sig} {Γ : Tele} {q : Phase} {a : Alt} {υ τ : Tm} :
+    AltTy S Γ q a υ τ → HasType S Γ .all τ .star
+  | .alt _ _ _ hτ _ => hτ
+
+theorem DAltTy.tau_kind {S : Sig} {Γ : Tele} {q : Phase} {a : Alt} {s υ τ : Tm} :
+    DAltTy S Γ q a s υ τ → HasType S Γ .all τ .star
+  | .dalt _ _ _ hτ _ => hτ
+
 /-! ## The sanity lemma -/
 
 theorem HasType.sanity {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
@@ -189,14 +197,12 @@ theorem HasType.sanity {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
   | .star hΓ => .star hΓ
   | .eq hΓ => HasType.eqKind_kind hΓ
   | .lam _ h => .quant h.wfCtx.snoc_inv.1 h.sanity
-  | .case _ _ hne hs => by
+  | .case _ _ hne _ _ hs => by
     obtain ⟨a, ha⟩ := Alts.exists_mem hne
-    cases hs a ha with
-    | alt _ _ _ hτ _ => exact hτ
-  | .dcase _ _ hne hs => by
+    exact (hs a ha).tau_kind
+  | .dcase _ _ hne _ _ hs => by
     obtain ⟨a, ha⟩ := Alts.exists_mem hne
-    cases hs a ha with
-    | dalt _ _ _ hτ _ => exact hτ
+    exact (hs a ha).tau_kind
   | .resp hω hτ => by
     have hκ := hτ.sanity
     exact HasType.eqTy (by simpa using hκ.telco true hω) (by simpa using hκ.telco false hω)

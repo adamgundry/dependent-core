@@ -52,8 +52,8 @@ theorem HasType.pre {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} : HasType S Γ
   | .star h => h.pre
   | .eq h => h.pre
   | .lam _ h => h.pre.snoc
-  | .case h _ _ _ => h.pre
-  | .dcase h _ _ _ => h.pre
+  | .case h _ _ _ _ _ => h.pre
+  | .dcase h _ _ _ _ _ => h.pre
   | .resp h _ => h.pre
   | .left h _ _ => h.pre
   | .right h _ _ => h.pre

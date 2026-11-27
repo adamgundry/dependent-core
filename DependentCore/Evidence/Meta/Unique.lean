@@ -179,7 +179,7 @@ theorem HasType.unique {S : Sig} (hS : WfSig S) {Γ : Tele} {q : Phase} {t κ : 
     | var _ hl' _ => exact (Lookup.unique hl hl').2
   | .tycon _ hm, _, _, h' => by
     cases h' with
-    | tycon _ hm' => rw [hS.tycon_unique hm hm']
+    | tycon _ hm' => rw [(hS.tycon_unique hm hm').1]
   | .con _ hm _, _, _, h' => by
     cases h' with
     | con _ hm' _ => obtain ⟨-, rfl, rfl, rfl⟩ := hS.con_unique hm hm'; rfl
@@ -202,14 +202,14 @@ theorem HasType.unique {S : Sig} (hS : WfSig S) {Γ : Tele} {q : Phase} {t κ : 
   | .lam _ h, _, _, h' => by
     cases h' with
     | lam _ h'' => rw [HasType.unique hS h h'']
-  | .case (as := as) _ _ hne hs, _, _, h' => by
+  | .case (as := as) _ _ hne _ _ hs, _, _, h' => by
     cases h' with
-    | case _ _ _ hs' =>
+    | case _ _ _ _ _ hs' =>
       obtain ⟨a, ha⟩ := Alts.exists_mem hne
       exact AltTy.unique hS (hs a ha) (hs' a ha)
-  | .dcase (as := as) _ _ hne hs, _, _, h' => by
+  | .dcase (as := as) _ _ hne _ _ hs, _, _, h' => by
     cases h' with
-    | dcase _ _ _ hs' =>
+    | dcase _ _ _ _ _ hs' =>
       obtain ⟨a, ha⟩ := Alts.exists_mem hne
       exact DAltTy.unique hS (hs a ha) (hs' a ha)
   | .resp _ hτ, _, _, h' => by

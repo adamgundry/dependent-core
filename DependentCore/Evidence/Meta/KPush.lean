@@ -45,7 +45,7 @@ theorem zip_replicate (p : Phase) : ∀ l : List Tm, (List.replicate l.length p)
 
 /-- Applying a type constructor to a prefix of its parameters. -/
 theorem dtApp_prefix_ty {S : Sig} {Γ : Tele} {D : Name} {params : Tele} {τs : List Tm}
-    (hΓ : WfCtx S Γ) (hD : .tycon D params ∈ S) (hall : params.AllAt .all)
+    (hΓ : WfCtx S Γ) {Ks : List Name} (hD : .tycon D params Ks ∈ S) (hall : params.AllAt .all)
     (hτ : VecTy S Γ (Vec.ofList τs) params) (m : Nat) (hm : m ≤ τs.length) :
     ∃ K, HasType S Γ .all (dtApp D (τs.take m)) K := by
   have hl : τs.length = params.length := by rw [← hτ.length, Vec.length_ofList]

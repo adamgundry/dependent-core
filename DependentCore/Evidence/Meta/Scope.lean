@@ -105,9 +105,9 @@ theorem HasType.scope {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
   | .star hΓ => ⟨hΓ.scope, VarsOK.false⟩
   | .eq hΓ => ⟨hΓ.scope, VarsOK.false⟩
   | .lam _ h => ⟨h.scope.1.1, VarsOK.or (h.scope.1.2.mono fun _ => trivial) h.scope.2.under1⟩
-  | .case h _ _ hs => ⟨h.scope.1, VarsOK.or h.scope.2
+  | .case h _ _ _ _ hs => ⟨h.scope.1, VarsOK.or h.scope.2
       (VarsOK.alts fun a ha => (hs a ha).scope.2)⟩
-  | .dcase h _ _ hs => ⟨h.scope.1, VarsOK.or (h.scope.2.mono fun hq => Phase.rel_ne_dyn _ _ hq)
+  | .dcase h _ _ _ _ hs => ⟨h.scope.1, VarsOK.or (h.scope.2.mono fun hq => Phase.rel_ne_dyn _ _ hq)
       (VarsOK.alts fun a ha => (hs a ha).scope.2)⟩
   | .resp hω hτ => ⟨hω.scope.1, VarsOK.or (hω.scope.2.mono fun _ => trivial)
       (VarsOK.or ((CtxOK.append hτ.scope.1).2.mono fun _ => trivial)

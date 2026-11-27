@@ -242,31 +242,31 @@ theorem DAltTy.dcast {S : Sig} {Γ : Tele} {q : Phase} {a a' : Alt} {s s' υ τ 
 
 theorem HasType.tycon_inv {S : Sig} {Γ : Tele} {q : Phase} {D : Name} {T : Tm}
     (h : HasType S Γ q (.rigid (.tycon D)) T) :
-    q = .all ∧ ∃ params, .tycon D params ∈ S ∧ T = tyconKind params := by
+    q = .all ∧ ∃ params Ks, .tycon D params Ks ∈ S ∧ T = tyconKind params := by
   cases h with
-  | tycon _ hm => exact ⟨rfl, _, hm, rfl⟩
+  | tycon _ hm => exact ⟨rfl, _, _, hm, rfl⟩
 
 theorem HasType.tycon_spine {S : Sig} {Γ : Tele} {q : Phase} {D : Name} {l : List (Phase × Tm)}
     (h : HasType S Γ q (Tm.apps (.rigid (.tycon D)) l) .star) :
-    ∃ params, .tycon D params ∈ S ∧ l.map Prod.fst = params.phases ∧
+    ∃ params Ks, .tycon D params Ks ∈ S ∧ l.map Prod.fst = params.phases ∧
       VecTy S Γ (Vec.ofList (l.map Prod.snd)) (params.rel q) := by
   have hS := h.wfSig
   obtain ⟨F, hF⟩ := HasType.apps_head _ l rfl h
-  obtain ⟨rfl, params, hm, rfl⟩ := hF.tycon_inv
+  obtain ⟨rfl, params, Ks, hm, rfl⟩ := hF.tycon_inv
   obtain ⟨Θ₁, Θ₂, e, hph, hv, eR⟩ := HasType.apps_inv hS NotQuant.star _ l rfl hF h
   rcases Θ₂ with _ | ⟨Θ₂₀, p₂, κ₂⟩
   · simp only [Tele.append_nil] at e
     subst e
-    exact ⟨_, hm, hph, hv⟩
+    exact ⟨_, _, hm, hph, hv⟩
   · obtain ⟨p', κ', Θ₃, e₃⟩ := Tele.cons_view (Θ := .snoc Θ₂₀ p₂ κ₂) (by simp)
     rw [e₃, Tele.discharge_append] at eR
     exact absurd eR (by simp [Tele.discharge, Tm.subst])
 
 theorem dtApp_params_ty {S : Sig} {Γ : Tele} {D : Name} {params : Tele} {τs : List Tm}
-    (h : HasType S Γ .all (dtApp D τs) .star) (hD : .tycon D params ∈ S)
+    {Ks : List Name} (h : HasType S Γ .all (dtApp D τs) .star) (hD : .tycon D params Ks ∈ S)
     (hall : params.AllAt .all) : VecTy S Γ (Vec.ofList τs) params := by
-  obtain ⟨params', hD', -, hv⟩ := h.tycon_spine
-  obtain rfl := h.wfSig.tycon_unique hD hD'
+  obtain ⟨params', Ks', hD', -, hv⟩ := h.tycon_spine
+  obtain ⟨rfl, -⟩ := h.wfSig.tycon_unique hD hD'
   rw [Tele.rel_allAt_all hall] at hv
   simpa [dtApp, List.map_map, Function.comp_def] using hv
 
@@ -279,7 +279,7 @@ theorem kpush_ty {S : Sig} {Γ : Tele} {q p : Phase} {K D : Name} {params fields
     HasType S Γ q (kpushResult K params fields γ τs υs args) (dtApp D υs) := by
   have hS := hscr.wfSig
   have hΓ := hscr.wfCtx
-  obtain ⟨-, hall, hD, hty⟩ := hS.entry hm
+  obtain ⟨-, hall, ⟨_, hD, -⟩, hty⟩ := hS.entry hm
   obtain ⟨-, hph, hvδ, hpq⟩ := con_spine_split hscr hm rfl ha
   obtain ⟨-, -, -, -, hdτ, hdυ⟩ := hγ.sanity.eqTy_inv
   have hτv := dtApp_params_ty hdτ hD hall

@@ -21,6 +21,7 @@ import DependentCore.Evidence.Meta.KPush
 import DependentCore.Evidence.Meta.Inversion
 import DependentCore.Evidence.Meta.Reducts
 import DependentCore.Evidence.Meta.SubjectReduction
+import DependentCore.Evidence.Meta.Progress
 
 /-!
 # A formalisation of the evidence language
@@ -40,5 +41,6 @@ The "evidence" language of Chapter 6 of Adam Gundry's PhD thesis
   generalised substitution lemma (`Meta.Substitution`) with weakening, phase
   inclusion and instantiation as corollaries (`Meta.Weakening`), uniqueness of
   types and determinism of reduction (`Meta.Unique`), and the sanity conditions
-  (`Meta.Sanity`).
+  (`Meta.Sanity`).  `Evidence.Meta.Progress` proves progress and type safety,
+  assuming consistency of closed coercions.
 -/

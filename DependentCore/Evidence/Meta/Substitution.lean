@@ -86,6 +86,12 @@ theorem daltTele_length (K D : Name) (fields : Tele) (υs : Vec) (s : Tm) :
 
 theorem Tm.subst1_eq (κ s : Tm) : κ.subst1 s = κ.subst (Vec.snoc .nil s).toSubst := rfl
 
+theorem Alts.exhaustive_subst {as : Alts} {Ks : List Name} (σ : Nat → Tm)
+    (h : ∀ K ∈ Ks, ∃ Δ b, as.find? K = some (Δ, b)) :
+    ∀ K ∈ Ks, ∃ Δ b, (as.subst σ).find? K = some (Δ, b) := fun K hK => by
+  obtain ⟨Δ, b, hf⟩ := h K hK
+  exact ⟨_, _, Alts.find?_subst σ K as hf⟩
+
 section
 
 variable {S : Sig} {r : Phase} {Δ₀ : Tele} {σ : Nat → Tm} {Γ₀ : Tele}
@@ -148,15 +154,20 @@ theorem HasType.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀
   | .eq hΓ, Γ', e, _ => by exact .eq (WfCtx.substGen hσ hΔ hΓ Γ' e)
   | .lam hq h, Γ', e, hr => by
     exact .lam hq (h.substGen hσ hΔ (.snoc Γ' _ _) (by rw [e]; rfl) hr)
-  | .case h hq hne hs, Γ', e, hr => by
-    refine .case (h.substGen hσ hΔ Γ' e hr) hq (Alts.ne_nil_subst _ hne) fun a ha => ?_
+  | .case h hq hne hD hex hs, Γ', e, hr => by
+    have ih := h.substGen hσ hΔ Γ' e hr
+    rw [dtApp_subst] at ih
+    refine .case ih hq (Alts.ne_nil_subst _ hne) hD (Alts.exhaustive_subst _ hex) fun a ha => ?_
     obtain ⟨a₀, ha₀, rfl⟩ := Alts.mem_subst _ ha
-    exact (hs a₀ ha₀).substGen hσ hΔ Γ' e hr
-  | .dcase h hq hne hs, Γ', e, hr => by
-    refine .dcase (h.substGen hσ hΔ Γ' e (Phase.Reach.rel _ _ _ hr)) hq
-      (Alts.ne_nil_subst _ hne) fun a ha => ?_
+    have := (hs a₀ ha₀).substGen hσ hΔ Γ' e hr
+    rwa [dtApp_subst] at this
+  | .dcase h hq hne hD hex hs, Γ', e, hr => by
+    have ih := h.substGen hσ hΔ Γ' e (Phase.Reach.rel _ _ _ hr)
+    rw [dtApp_subst] at ih
+    refine .dcase ih hq (Alts.ne_nil_subst _ hne) hD (Alts.exhaustive_subst _ hex) fun a ha => ?_
     obtain ⟨a₀, ha₀, rfl⟩ := Alts.mem_subst _ ha
-    exact (hs a₀ ha₀).substGen hσ hΔ Γ' e hr
+    have := (hs a₀ ha₀).substGen hσ hΔ Γ' e hr
+    rwa [dtApp_subst] at this
   | .resp (Δ := Δ) hω hτ, Γ', e, _ => by
     have ihω := hω.substGen hσ hΔ Γ' e
     have ihτ := hτ.substGen hσ hΔ (Γ'.append Δ) (by rw [e, Tele.append_assoc]) (Phase.Reach.all r)

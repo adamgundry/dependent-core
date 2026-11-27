@@ -24,6 +24,17 @@ theorem DCastAlts.mem {γ s' : Tm} : ∀ {as as' : Alts}, DCastAlts γ s' as as'
     · obtain ⟨a, hm, had⟩ := DCastAlts.mem hs h
       exact ⟨a, List.mem_cons_of_mem _ hm, had⟩
 
+theorem DCastAlts.find? {γ s' : Tm} {K : Name} : ∀ {as as' : Alts}, DCastAlts γ s' as as' →
+    (∃ Δ b, as.find? K = some (Δ, b)) → ∃ Δ b, as'.find? K = some (Δ, b)
+  | _, _, .nil, h => h
+  | _, _, .cons ha hs, ⟨Δ, b, h⟩ => by
+    cases ha with
+    | mk =>
+      simp only [Alts.find?] at h ⊢
+      split at h
+      · rename_i hK; exact ⟨_, _, by rw [if_pos hK]⟩
+      · rename_i hK; simp only [hK, if_false]; exact DCastAlts.find? hs ⟨Δ, b, h⟩
+
 theorem Phase.isTy_rel_ne_prf (p q : Phase) (hp : p.IsTy) : p.rel q ≠ .prf :=
   Phase.rel_ne_prf p q (by cases p <;> simp_all [Phase.IsTy])
 
@@ -42,21 +53,21 @@ theorem Step.preserve {S : Sig} {Γ : Tele} {t t' : Tm} :
     exact .app (Step.preserve h h₁) h₂
   | .cx_case h, _, _, ht => by
     cases ht with
-    | case h₀ hq hne hs => exact .case (KStep.preserve h h₀) hq hne hs
+    | case h₀ hq hne hD hex hs => exact .case (KStep.preserve h h₀) hq hne hD hex hs
   | .cx_dcase h hd, q, _, ht => by
     cases ht with
-    | dcase h₀ hq hne hs =>
+    | dcase h₀ hq hne hD hex hs =>
       have h₀' := KStep.preserve h h₀
-      refine .dcase h₀' hq (hd.ne_nil hne) fun a' ha' => ?_
+      refine .dcase h₀' hq (hd.ne_nil hne) hD (fun K hK => hd.find? (hex K hK)) fun a' ha' => ?_
       obtain ⟨a, ha, had⟩ := hd.mem ha'
       exact (hs a ha).dcast h (h₀.phaseIn (Phase.pi_rel_in_all q))
         (h₀'.phaseIn (Phase.pi_rel_in_all q)) had
   | .case hf hl, _, _, ht => by
     cases ht with
-    | case h₀ _ _ hs => exact case_reduct_ty h₀ (hs _ (Alts.find?_mem _ _ hf)) hl
+    | case h₀ _ _ _ _ hs => exact case_reduct_ty h₀ (hs _ (Alts.find?_mem _ _ hf)) hl
   | .dcase hf hl, _, _, ht => by
     cases ht with
-    | dcase h₀ _ _ hs => exact dcase_reduct_ty h₀ (hs _ (Alts.find?_mem _ _ hf)) hl
+    | dcase h₀ _ _ _ _ hs => exact dcase_reduct_ty h₀ (hs _ (Alts.find?_mem _ _ hf)) hl
   | .defn hm _, _, _, ht => by
     cases ht with
     | fn hm' hv hp =>

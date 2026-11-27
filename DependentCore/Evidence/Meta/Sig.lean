@@ -28,8 +28,8 @@ theorem HasType.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) 
   | .star h0 => .star (WfCtx.sigW hS hsub h0)
   | .eq h0 => .eq (WfCtx.sigW hS hsub h0)
   | .lam h0 h1 => .lam h0 (HasType.sigW hS hsub h1)
-  | .case h0 h1 h2 h3 => .case (HasType.sigW hS hsub h0) h1 h2 (fun a ha => AltTy.sigW hS hsub (h3 a ha))
-  | .dcase h0 h1 h2 h3 => .dcase (HasType.sigW hS hsub h0) h1 h2 (fun a ha => DAltTy.sigW hS hsub (h3 a ha))
+  | .case h0 h1 h2 h3 h4 h5 => .case (HasType.sigW hS hsub h0) h1 h2 (hsub _ h3) h4 (fun a ha => AltTy.sigW hS hsub (h5 a ha))
+  | .dcase h0 h1 h2 h3 h4 h5 => .dcase (HasType.sigW hS hsub h0) h1 h2 (hsub _ h3) h4 (fun a ha => DAltTy.sigW hS hsub (h5 a ha))
   | .resp h0 h1 => .resp (TelcoTy.sigW hS hsub h0) (HasType.sigW hS hsub h1)
   | .left h0 h1 h2 => .left (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
   | .right h0 h1 h2 => .right (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
@@ -84,8 +84,9 @@ end
 
 /-- The conditions checked when an entry is added to a signature `S`. -/
 def SigEnt.Ok (S : Sig) : SigEnt → Prop
-  | .tycon _ params => params.AllAt .all ∧ WfCtx S params
-  | .con p _ D params fields => p ≠ .prf ∧ params.AllAt .all ∧ .tycon D params ∈ S ∧
+  | .tycon _ params _ => params.AllAt .all ∧ WfCtx S params
+  | .con p K D params fields => p ≠ .prf ∧ params.AllAt .all ∧
+      (∃ Ks, .tycon D params Ks ∈ S ∧ K ∈ Ks) ∧
       HasType S (params.append fields) .all
         (Tm.apps (.rigid (.tycon D)) (params.vars fields.length)) .star
   | .fn p _ Δ κ => p ≠ .prf ∧ HasType S Δ .all κ .star
@@ -95,7 +96,7 @@ def SigEnt.Ok (S : Sig) : SigEnt → Prop
 theorem SigEnt.Ok.weaken {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) :
     ∀ {e : SigEnt}, SigEnt.Ok S' e → SigEnt.Ok S e
   | .tycon .., ⟨h₁, h₂⟩ => ⟨h₁, h₂.sigW hS hsub⟩
-  | .con .., ⟨h₁, h₂, h₃, h₄⟩ => ⟨h₁, h₂, hsub _ h₃, h₄.sigW hS hsub⟩
+  | .con .., ⟨h₁, h₂, ⟨Ks, h₃, hK⟩, h₄⟩ => ⟨h₁, h₂, ⟨Ks, hsub _ h₃, hK⟩, h₄.sigW hS hsub⟩
   | .fn .., ⟨h₁, h₂⟩ => ⟨h₁, h₂.sigW hS hsub⟩
   | .fndef .., ⟨h₁, h₂⟩ => ⟨hsub _ h₁, h₂.sigW hS hsub⟩
   | .ax .., ⟨h₁, h₂⟩ => ⟨h₁, h₂.sigW hS hsub⟩
@@ -107,10 +108,11 @@ theorem WfSig.entry {S : Sig} (hS : WfSig S) {e : SigEnt} (he : e ∈ S) : SigEn
     rcases List.mem_cons.1 he with rfl | he
     · exact ⟨hall, hctx.sigW (.tycon h hf hall hctx) (fun _ h => List.mem_cons_of_mem _ h)⟩
     · exact (h.entry he).weaken (.tycon h hf hall hctx) (fun _ h => List.mem_cons_of_mem _ h)
-  | con h hf hp hall hD hty =>
+  | con h hf hp hall hD hK hty =>
     rcases List.mem_cons.1 he with rfl | he
-    · exact ⟨hp, hall, (fun _ h => List.mem_cons_of_mem _ h) _ hD, hty.sigW (.con h hf hp hall hD hty) (fun _ h => List.mem_cons_of_mem _ h)⟩
-    · exact (h.entry he).weaken (.con h hf hp hall hD hty) (fun _ h => List.mem_cons_of_mem _ h)
+    · exact ⟨hp, hall, ⟨_, (fun _ h => List.mem_cons_of_mem _ h) _ hD, hK⟩,
+        hty.sigW (.con h hf hp hall hD hK hty) (fun _ h => List.mem_cons_of_mem _ h)⟩
+    · exact (h.entry he).weaken (.con h hf hp hall hD hK hty) (fun _ h => List.mem_cons_of_mem _ h)
   | fn hf hp h hty =>
     rcases List.mem_cons.1 he with rfl | he
     · exact ⟨hp, hty.sigW (.fn hf hp h hty) (fun _ h => List.mem_cons_of_mem _ h)⟩
@@ -138,7 +140,7 @@ theorem WfSig.decl_unique {S : Sig} (hS : WfSig S) {e₁ e₂ : SigEnt} (h₁ : 
     · simp only [SigEnt.decl, Option.some.injEq] at hd₁; subst hd₁; exact (hf _ h₂ hd₂).elim
     · simp only [SigEnt.decl, Option.some.injEq] at hd₂; subst hd₂; exact (hf _ h₁ hd₁).elim
     · exact h.decl_unique h₁ h₂ hd₁ hd₂
-  | con h hf _ _ _ _ =>
+  | con h hf _ _ _ _ _ =>
     rcases List.mem_cons.1 h₁ with rfl | h₁ <;> rcases List.mem_cons.1 h₂ with rfl | h₂
     · rfl
     · simp only [SigEnt.decl, Option.some.injEq] at hd₁; subst hd₁; exact (hf _ h₂ hd₂).elim
@@ -163,9 +165,9 @@ theorem WfSig.decl_unique {S : Sig} (hS : WfSig S) {e₁ e₂ : SigEnt} (h₁ : 
     · simp only [SigEnt.decl, Option.some.injEq] at hd₂; subst hd₂; exact (hf _ h₁ hd₁).elim
     · exact h.decl_unique h₁ h₂ hd₁ hd₂
 
-theorem WfSig.tycon_unique {S : Sig} (hS : WfSig S) {D : Name} {Δ Δ' : Tele}
-    (h₁ : .tycon D Δ ∈ S) (h₂ : .tycon D Δ' ∈ S) : Δ = Δ' := by
-  have := hS.decl_unique h₁ h₂ rfl rfl; cases this; rfl
+theorem WfSig.tycon_unique {S : Sig} (hS : WfSig S) {D : Name} {Δ Δ' : Tele} {Ks Ks' : List Name}
+    (h₁ : .tycon D Δ Ks ∈ S) (h₂ : .tycon D Δ' Ks' ∈ S) : Δ = Δ' ∧ Ks = Ks' := by
+  have := hS.decl_unique h₁ h₂ rfl rfl; cases this; exact ⟨rfl, rfl⟩
 
 theorem WfSig.con_unique {S : Sig} (hS : WfSig S) {p p' : Phase} {K D D' : Name}
     {params params' fields fields' : Tele}
@@ -204,8 +206,8 @@ theorem WfSig.fndef_unique {S : Sig} (hS : WfSig S) {p p' : Phase} {F : Name} {�
 
 /-! ## Closedness of signature entries -/
 
-theorem WfSig.tycon_closed {S : Sig} (hS : WfSig S) {D : Name} {params : Tele}
-    (h : .tycon D params ∈ S) (σ : Nat → Tm) :
+theorem WfSig.tycon_closed {S : Sig} (hS : WfSig S) {D : Name} {params : Tele} {Ks : List Name}
+    (h : .tycon D params Ks ∈ S) (σ : Nat → Tm) :
     params.subst σ = params ∧ (tyconKind params).subst σ = tyconKind params := by
   have hc : params.subst σ = params :=
     Tele.subst_closed (k := 0) (fun _ hi => ((hS.entry h).2.closed hi).elim) σ

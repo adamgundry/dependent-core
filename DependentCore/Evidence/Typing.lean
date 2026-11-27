@@ -50,8 +50,7 @@ defined as a single mutual inductive family.
   reduction rule, whose result uses `;`, gets typing premises from which these
   types are recovered (just as the `tpush`, `cpush` and `push` rules already do).
 * Case expressions are required to have at least one branch, following the
-  thesis's `alt₀ … altₙ` notation.  Exhaustiveness is not checked (nor is it in
-  the thesis).
+  thesis's `alt₀ … altₙ` notation.
 * The reduction rules for `case` and function definitions require the vector
   lengths to match the telescope (implicit in the thesis's use of `[δ/Δ]`).
 * The case congruence coercion records the branches of the two case
@@ -89,6 +88,11 @@ kept in `DependentCore.Evidence.Thesis`).  The rules below differ as follows.
    only required to be compatible, via the premise `ā : κ̄, Δ ⊢ D ā :^∀ *`.)
 5. *Case congruence.*  The case congruence coercion records its branches (see
    above), so that types are unique.
+6. *Exhaustiveness.*  The thesis does not check that case analysis is
+   exhaustive, so progress fails (a case expression on a constructor with no
+   branch is stuck).  Here a type constructor declaration lists the names of
+   its constructors, the typing rules for `case` and `dcase` make the datatype
+   of the scrutinee explicit, and they require a branch for each constructor.
 
 The metatheory of these rules, including subject reduction, is in
 `DependentCore.Evidence.Meta`.
@@ -213,13 +217,13 @@ mutual
 /-- `Σ ⊢ sig`: `Σ` is a valid signature (figure "Validity of signatures and contexts"). -/
 inductive WfSig : Sig → Prop where
   | empty : WfSig []
-  | tycon {S : Sig} {D : Name} {params : Tele} :
+  | tycon {S : Sig} {D : Name} {params : Tele} {Ks : List Name} :
       WfSig S → S.Fresh .tycon D →
       params.AllAt .all → WfCtx S params →
-      WfSig (.tycon D params :: S)
-  | con {S : Sig} {p : Phase} {K D : Name} {params fields : Tele} :
+      WfSig (.tycon D params Ks :: S)
+  | con {S : Sig} {p : Phase} {K D : Name} {params fields : Tele} {Ks : List Name} :
       WfSig S → S.Fresh .con K → p ≠ .prf →
-      params.AllAt .all → .tycon D params ∈ S →
+      params.AllAt .all → .tycon D params Ks ∈ S → K ∈ Ks →
       HasType S (params.append fields) .all
         (Tm.apps (.rigid (.tycon D)) (params.vars fields.length)) .star →
       WfSig (.con p K D params fields :: S)
@@ -251,8 +255,8 @@ inductive HasType : Sig → Tele → Phase → Tm → Tm → Prop where
   | var {S : Sig} {Γ : Tele} {i : Nat} {p q : Phase} {κ : Tm} :
       WfCtx S Γ → Lookup Γ i p κ → PhaseIn p q →
       HasType S Γ q (.var i) κ
-  | tycon {S : Sig} {Γ : Tele} {D : Name} {params : Tele} :
-      WfCtx S Γ → .tycon D params ∈ S →
+  | tycon {S : Sig} {Γ : Tele} {D : Name} {params : Tele} {Ks : List Name} :
+      WfCtx S Γ → .tycon D params Ks ∈ S →
       HasType S Γ .all (.rigid (.tycon D)) (tyconKind params)
   | con {S : Sig} {Γ : Tele} {p q : Phase} {K D : Name} {params fields : Tele} :
       WfCtx S Γ → .con p K D params fields ∈ S → PhaseIn p q →
@@ -276,13 +280,17 @@ inductive HasType : Sig → Tele → Phase → Tm → Tm → Prop where
   | lam {S : Sig} {Γ : Tele} {p q : Phase} {κ t τ : Tm} :
       q.IsNonTy → HasType S (.snoc Γ p κ) q t τ →
       HasType S Γ q (.lam p κ t) (.quant p κ τ)
-  | case {S : Sig} {Γ : Tele} {q : Phase} {t υ τ : Tm} {as : Alts} :
-      HasType S Γ q t υ → q ≠ .prf → as ≠ .nil →
-      (∀ a ∈ as.toList, AltTy S Γ q a υ τ) →
+  | case {S : Sig} {Γ : Tele} {q : Phase} {t τ : Tm} {as : Alts} {D : Name} {υs : List Tm}
+      {params : Tele} {Ks : List Name} :
+      HasType S Γ q t (dtApp D υs) → q ≠ .prf → as ≠ .nil →
+      .tycon D params Ks ∈ S → (∀ K ∈ Ks, ∃ Δ b, as.find? K = some (Δ, b)) →
+      (∀ a ∈ as.toList, AltTy S Γ q a (dtApp D υs) τ) →
       HasType S Γ q (.case .case t as) τ
-  | dcase {S : Sig} {Γ : Tele} {q : Phase} {s υ τ : Tm} {as : Alts} :
-      HasType S Γ (Phase.pi.rel q) s υ → q ≠ .prf → as ≠ .nil →
-      (∀ a ∈ as.toList, DAltTy S Γ q a s υ τ) →
+  | dcase {S : Sig} {Γ : Tele} {q : Phase} {s τ : Tm} {as : Alts} {D : Name} {υs : List Tm}
+      {params : Tele} {Ks : List Name} :
+      HasType S Γ (Phase.pi.rel q) s (dtApp D υs) → q ≠ .prf → as ≠ .nil →
+      .tycon D params Ks ∈ S → (∀ K ∈ Ks, ∃ Δ b, as.find? K = some (Δ, b)) →
+      (∀ a ∈ as.toList, DAltTy S Γ q a s (dtApp D υs) τ) →
       HasType S Γ q (.case .dcase s as) τ
   -- Coercions
   | resp {S : Sig} {Γ Δ : Tele} {ω : Telco} {τ κ : Tm} :

@@ -27,7 +27,7 @@ open NatExample (Nat' zero suc S S₀ S₁)
 theorem S₀_ok : Thesis.WfSig S₀ :=
   .tycon .empty (by simp [Sig.Fresh]) trivial (.empty .empty)
 
-theorem nat_kind {S' : Sig} {Γ : Tele} (h : .tycon "Nat" .nil ∈ S') (hΓ : Thesis.WfCtx S' Γ) :
+theorem nat_kind {S' : Sig} {Γ : Tele} (h : .tycon "Nat" .nil ["Zero", "Suc"] ∈ S') (hΓ : Thesis.WfCtx S' Γ) :
     Thesis.HasType S' Γ .all Nat' .star :=
   .tycon hΓ h
 

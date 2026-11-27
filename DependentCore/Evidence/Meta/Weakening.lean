@@ -82,10 +82,10 @@ theorem HasType.phaseIn {S : Sig} {Γ : Tele} {p q : Phase} {t κ : Tm} :
   | d@(.star _), h => by cases h; exact d
   | d@(.eq _), h => by cases h; exact d
   | d@(.lam hq _), h => by cases h <;> first | exact d | simp [Phase.IsNonTy] at hq
-  | .case h₁ hq hne hs, h => .case (h₁.phaseIn h) (by cases h <;> simp_all) hne
+  | .case h₁ hq hne hD hex hs, h => .case (h₁.phaseIn h) (by cases h <;> simp_all) hne hD hex
       fun a ha => (hs a ha).phaseIn h
-  | .dcase h₁ hq hne hs, h => .dcase (h₁.phaseIn (Phase.rel_mono _ _ _ h))
-      (by cases h <;> simp_all) hne fun a ha => (hs a ha).phaseIn h
+  | .dcase h₁ hq hne hD hex hs, h => .dcase (h₁.phaseIn (Phase.rel_mono _ _ _ h))
+      (by cases h <;> simp_all) hne hD hex fun a ha => (hs a ha).phaseIn h
   | d@(.resp _ _), h => by cases h; exact d
   | d@(.left _ _ _), h => by cases h; exact d
   | d@(.right _ _ _), h => by cases h; exact d

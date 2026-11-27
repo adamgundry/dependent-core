@@ -327,8 +327,9 @@ inductive IsVal : Tm → Prop where
 directly, we record its structure `∀ ā : κ̄, Δ ⊳ D ā` as in rule `sig_datacon`,
 since case branches need access to the parameter and field telescopes. -/
 inductive SigEnt where
-  /-- `∀ D : (∀ ā : κ̄) ⊳ *` -/
-  | tycon (D : Name) (params : Tele)
+  /-- `∀ D : (∀ ā : κ̄) ⊳ *`, together with the names of its constructors (used
+  to check exhaustiveness of case analysis in the repaired rules) -/
+  | tycon (D : Name) (params : Tele) (ctors : List Name)
   /-- `φ K : (∀ ā : κ̄, Δ) ⊳ D ā` -/
   | con (p : Phase) (K : Name) (D : Name) (params fields : Tele)
   /-- function declaration `φ F Δ : κ` (κ lives under Δ) -/
@@ -345,7 +346,7 @@ inductive NameSort where
 
 /-- The name declared by an entry (function definitions declare nothing). -/
 def SigEnt.decl : SigEnt → Option (NameSort × Name)
-  | tycon D _ => some (.tycon, D)
+  | tycon D _ _ => some (.tycon, D)
   | con _ K _ _ _ => some (.con, K)
   | fn _ F _ _ => some (.fn, F)
   | fndef .. => none
