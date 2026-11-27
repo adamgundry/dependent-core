@@ -22,6 +22,7 @@ import DependentCore.Evidence.Meta.Inversion
 import DependentCore.Evidence.Meta.Reducts
 import DependentCore.Evidence.Meta.SubjectReduction
 import DependentCore.Evidence.Meta.Progress
+import DependentCore.Evidence.Inconsistency
 
 /-!
 # A formalisation of the evidence language
@@ -43,4 +44,7 @@ The "evidence" language of Chapter 6 of Adam Gundry's PhD thesis
   types and determinism of reduction (`Meta.Unique`), and the sanity conditions
   (`Meta.Sanity`).  `Evidence.Meta.Progress` proves progress and type safety,
   assuming consistency of closed coercions.
+* `Evidence.Inconsistency`: consistency fails, under both the repaired rules
+  and those of the thesis, for a valid signature with no axioms (a type-level
+  Curry paradox), and with it progress.
 -/

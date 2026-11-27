@@ -10,7 +10,10 @@ The thesis derives progress from the consistency of closed coercions (Theorem
 "Consistency"), which it proves using a step-indexed compatibility relation on
 types.  Here consistency is an explicit hypothesis (`Consistent`), as is the
 requirement that every declared function has a definition (`Complete`; the
-thesis's notion of a "good" signature includes both).
+thesis's notion of a "good" signature includes both).  Consistency cannot
+be proved for all good signatures: `DependentCore.Evidence.Inconsistency`
+gives a valid, complete, axiom-free signature for which it fails, together
+with a stuck closed term.
 -/
 
 namespace DependentCore.Evidence

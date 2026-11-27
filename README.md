@@ -13,7 +13,9 @@ The formalisation contains:
 * a machine-checked counterexample showing that subject reduction fails for
   those rules;
 * a repaired version of the rules, with a full proof of subject reduction, and
-  a proof of progress and type safety assuming consistency of closed coercions.
+  a proof of progress and type safety assuming consistency of closed coercions;
+* a machine-checked counterexample showing that consistency fails, for both
+  versions of the rules, and hence that progress fails too.
 
 ## Building
 
@@ -55,6 +57,7 @@ language is described in `evidence.lhs`, and its grammar and rules are in
 | `Thesis.lean` | The typing rules and operational semantics exactly as in the thesis. |
 | `Counterexample.lean` | A well-typed type-level `case` expression whose reduct is ill-typed under the thesis rules. |
 | `Typing.lean` | The repaired rules: signature and context validity, typing of expressions and coercions, case branches, vectors, telescoped coercions, and the reduction relations.  Its header documents the conventions and every difference from the thesis. |
+| `Inconsistency.lean` | A valid, axiom-free signature with a closed coercion between distinct type constructors (a type-level Curry paradox), under both the repaired rules and those of the thesis, and a well-typed closed term that is stuck. |
 | `Examples.lean` | Sanity checks: a natural number signature, promotion of `Suc Zero` to a type, typing of `case`/`dcase`, a reduction step. |
 
 ### `DependentCore/Evidence/Meta/`
@@ -97,8 +100,28 @@ Other changes:
   constructors, and the `case`/`dcase` rules require a branch for each (without
   this, progress fails).
 
-Consistency, which the thesis proves with a step-indexed compatibility relation
-on types, is not yet formalised: progress takes it as a hypothesis.
+## Consistency
+
+The thesis proves consistency (closed coercions relate only types with the
+same head) for "good" signatures, using a step-indexed compatibility relation
+on types.  The theorem is false: `Inconsistency.lean` gives a counterexample
+with no axioms.  Mutually recursive static functions
+
+```
+F : * = prf c : (F() ~ G()) . A
+G : * = prf c : (F() ~ G()) . B
+```
+
+make the proposition `φ = F() ~ G()` equivalent to `φ ⇒ A ~ B`, and the rules
+for congruence and instantiation of coercion quantifiers (`quant_prf` and
+`inst_prf`) then derive a closed coercion `A ~ B` by Curry's paradox.  Using
+it, `case (a ▷ γ) of { b → a }` is a closed, well-typed term that is stuck,
+so progress fails as well.
+
+The progress theorem therefore keeps consistency as an explicit hypothesis.
+Restoring consistency needs a change to the language, such as forbidding
+recursion at the type level or restricting how coercion assumptions may be
+used under binders.
 
 Some conventions are also needed to state the rules precisely, such as making
 explicit the kinds in equations.  Full details are in the header of
