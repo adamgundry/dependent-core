@@ -23,8 +23,9 @@ dependencies.
 lake build
 ```
 
-The build has no `sorry`s; subject reduction depends only on Lean's standard
-axioms (`propext`, `Classical.choice`, `Quot.sound`).
+The build has no `sorry`s, and the development is constructive: no result
+depends on `Classical.choice`.  Subject reduction depends only on `propext` and
+`Quot.sound` (the latter via function extensionality).
 
 ## Layout
 

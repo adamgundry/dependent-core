@@ -69,10 +69,10 @@ theorem HasType.apps_head {S : Sig} {Γ : Tele} {q : Phase} {f : Tm} :
   | succ n ih =>
     intro l hl R h
     rcases List.eq_nil_or_concat l with rfl | ⟨l', ⟨p, a⟩, rfl⟩
-    · simp at hl
+    · exact (Nat.succ_ne_zero _ hl.symm).elim
     simp only [List.concat_eq_append, Tm.apps_concat] at h
     obtain ⟨A, B, h₁, -, -⟩ := h.app_inv
-    exact ih l' (by simp at hl; omega) h₁
+    exact ih l' (Nat.succ.inj ((List.length_concat ..).symm.trans hl)) h₁
 
 theorem Vec.appendV_assoc (a b : Vec) : ∀ c : Vec, (a.appendV b).appendV c = a.appendV (b.appendV c)
   | .nil => rfl
@@ -84,10 +84,10 @@ theorem Tele.vars_toSubst : ∀ (Θ : Tele) (δ₁ δ₂ : Vec), δ₁.length = 
       Θ.phases.zip δ₁.toList
   | .nil, .nil, _, _ => rfl
   | .snoc Θ p _, .snoc δ₁ t, δ₂, hl => by
-    have hl' : δ₁.length = Θ.length := by simpa [Vec.length] using hl
+    have hl' : δ₁.length = Θ.length := Nat.succ.inj hl
     have ih := Tele.vars_toSubst Θ δ₁ ((Vec.snoc .nil t).appendV δ₂) hl'
     have e₁ : ((Vec.snoc .nil t).appendV δ₂).length = δ₂.length + 1 := by
-      simp [Vec.length]; omega
+      rw [Vec.length_appendV]; exact Nat.add_comm _ _
     have e₂ : δ₁.appendV ((Vec.snoc .nil t).appendV δ₂) = (Vec.snoc δ₁ t).appendV δ₂ := by
       rw [← Vec.appendV_assoc]; rfl
     rw [e₁, e₂] at ih
@@ -99,8 +99,8 @@ theorem Tele.vars_toSubst : ∀ (Θ : Tele) (δ₁ δ₂ : Vec), δ₁.length = 
       Vec.appendV_toSubst_add _ _ _
     simp only [Nat.zero_add] at this
     rw [this]
-  | .nil, .snoc _ _, _, hl => by simp [Vec.length] at hl
-  | .snoc _ _ _, .nil, _, hl => by simp [Vec.length] at hl
+  | .nil, .snoc _ _, _, hl => (Nat.succ_ne_zero _ hl).elim
+  | .snoc _ _ _, .nil, _, hl => (Nat.succ_ne_zero _ hl.symm).elim
 
 /-- A fully applied data constructor. -/
 theorem HasType.con_spine {S : Sig} {Γ : Tele} {q : Phase} {K : Name} {l : List (Phase × Tm)} {R : Tm}

@@ -169,17 +169,21 @@ theorem Tm.ren_subst_comm {n m : Nat} {ρ : Nat → Nat} (h : RenOK n m ρ) (t :
     rw [h.1, upSubN_add, upSubN_add]
     simp only [Tm.shift, Tm.ren_ren]; congr 1; funext k; simp [Function.comp, h.1]
 
+theorem lt_one_eq_zero : ∀ {i : Nat}, i < 1 → i = 0
+  | 0, _ => rfl
+  | _ + 1, h => absurd (Nat.lt_of_succ_lt_succ h) (Nat.not_lt_zero _)
+
 theorem renOK_quant₁ : RenOK 1 3 quantRen₁ :=
-  ⟨fun _ => rfl, fun i hi => by cases i <;> simp_all [quantRen₁]⟩
+  ⟨fun _ => rfl, fun i hi => by rw [lt_one_eq_zero hi]; decide⟩
 
 theorem renOK_quant₂ : RenOK 1 3 quantRen₂ :=
-  ⟨fun _ => rfl, fun i hi => by cases i <;> simp_all [quantRen₂]⟩
+  ⟨fun _ => rfl, fun i hi => by rw [lt_one_eq_zero hi]; decide⟩
 
 theorem renOK_quantPrf₁ : RenOK 1 2 quantPrfRen₁ :=
-  ⟨fun _ => rfl, fun i hi => by cases i <;> simp_all [quantPrfRen₁]⟩
+  ⟨fun _ => rfl, fun i hi => by rw [lt_one_eq_zero hi]; decide⟩
 
 theorem renOK_quantPrf₂ : RenOK 1 2 quantPrfRen₂ :=
-  ⟨fun _ => rfl, fun i hi => by cases i <;> simp_all [quantPrfRen₂]⟩
+  ⟨fun _ => rfl, fun i hi => by rw [lt_one_eq_zero hi]; decide⟩
 
 theorem congQuantTele_subst (p : Phase) (κ₁ κ₂ : Tm) (σ : Nat → Tm) :
     (congQuantTele p κ₁ κ₂).subst σ = congQuantTele p (κ₁.subst σ) (κ₂.subst σ) := by
@@ -364,11 +368,12 @@ theorem Telco.length_rights : ∀ ω : Telco, ω.rights.length = ω.length
 theorem tcext_length (ω : Telco) (Θ₀ : Tele) : ∀ (δ : Vec) (Θ : Tele), δ.length = Θ.length →
     (tcext ω Θ₀ δ Θ).1.length = Θ.length ∧ (tcext ω Θ₀ δ Θ).2.length = Θ.length
   | .nil, .nil, _ => ⟨rfl, rfl⟩
-  | .nil, .snoc _ _ _, h => by simp [Vec.length] at h
-  | .snoc _ _, .nil, h => by simp [Vec.length] at h
+  | .nil, .snoc _ _ _, h => (Nat.succ_ne_zero _ h.symm).elim
+  | .snoc _ _, .nil, h => (Nat.succ_ne_zero _ h).elim
   | .snoc δ τ, .snoc Θ p κ, h => by
-    have ih := tcext_length ω Θ₀ δ Θ (by simpa [Vec.length] using h)
-    cases p <;> simp [tcext, Telco.length, ih.1, ih.2]
+    have ih := tcext_length ω Θ₀ δ Θ (Nat.succ.inj h)
+    cases p <;> exact ⟨congrArg (· + 1) ih.1,
+      (List.length_append ..).trans (congrArg (· + 1) ih.2)⟩
 
 theorem Tele.occ_append (Γ : Tele) : ∀ (Δ : Tele) (i : Nat),
     (Γ.append Δ).Occ i ↔ Γ.Occ i ∨ Δ.Occ (i + Γ.length)
@@ -392,10 +397,10 @@ theorem tcext_subst (σ : Nat → Tm) (ω : Telco) (Θ₀ : Tele) (hω : ω.leng
     (tcext (ω.subst σ) Θ₀ (δ.subst σ) Θ).1 = (tcext ω Θ₀ δ Θ).1.subst σ ∧
     (tcext (ω.subst σ) Θ₀ (δ.subst σ) Θ).2 = (tcext ω Θ₀ δ Θ).2.map (Tm.subst σ)
   | .nil, .nil, _, _ => ⟨rfl, rfl⟩
-  | .nil, .snoc _ _ _, h, _ => by simp [Vec.length] at h
-  | .snoc _ _, .nil, h, _ => by simp [Vec.length] at h
+  | .nil, .snoc _ _ _, h, _ => (Nat.succ_ne_zero _ h.symm).elim
+  | .snoc _ _, .nil, h, _ => (Nat.succ_ne_zero _ h).elim
   | .snoc δ τ, .snoc Θ p κ, hl, hc => by
-    have hl' : δ.length = Θ.length := by simpa [Vec.length] using hl
+    have hl' : δ.length = Θ.length := Nat.succ.inj hl
     have ih := tcext_subst σ ω Θ₀ hω δ Θ hl' (Tele.closed_init hc)
     have hlen := (tcext_length ω Θ₀ δ Θ hl').1
     -- the coercion `γ` used for this entry is unaffected by `σ`
@@ -433,11 +438,11 @@ theorem kpushTelco_subst (σ : Nat → Tm) (γ : Tm) (τs υs : List Tm) :
 
 theorem kpushTelcoV_length (n : Nat) (γ : Tm) : ∀ (τs υs : Vec), τs.length = υs.length →
     (kpushTelcoV n γ τs υs).length = τs.length
-  | .snoc τs _, .snoc υs _, h => by
-    simp [kpushTelcoV, Telco.length, kpushTelcoV_length n γ τs υs (by simpa [Vec.length] using h)]
+  | .snoc τs _, .snoc υs _, h =>
+    congrArg (· + 1) (kpushTelcoV_length n γ τs υs (Nat.succ.inj h))
   | .nil, .nil, _ => rfl
-  | .nil, .snoc _ _, h => by simp [Vec.length] at h
-  | .snoc _ _, .nil, h => by simp [Vec.length] at h
+  | .nil, .snoc _ _, h => (Nat.succ_ne_zero _ h.symm).elim
+  | .snoc _ _, .nil, h => (Nat.succ_ne_zero _ h).elim
 
 theorem kpushTelco_length (γ : Tm) (τs υs : List Tm) (h : τs.length = υs.length) :
     (kpushTelco γ τs υs).length = τs.length := by

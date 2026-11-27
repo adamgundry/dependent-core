@@ -22,11 +22,11 @@ theorem Tm.shift_shift (t : Tm) (m n : Nat) : (t.shift m).shift n = t.shift (m +
 
 theorem upSubN_lt {n i : Nat} (σ : Nat → Tm) (h : i < n) : upSubN n σ i = .var i := by
   induction n generalizing i with
-  | zero => omega
+  | zero => exact absurd h (Nat.not_lt_zero _)
   | succ n ih =>
     cases i with
     | zero => rfl
-    | succ i => simp only [upSubN, upSub, ih (by omega : i < n)]; rfl
+    | succ i => simp only [upSubN, upSub, ih (Nat.lt_of_succ_lt_succ h)]; rfl
 
 theorem upSubN_add (n i : Nat) (σ : Nat → Tm) : upSubN n σ (i + n) = (σ i).shift n := by
   induction n with
@@ -37,11 +37,11 @@ theorem upSubN_add (n i : Nat) (σ : Nat → Tm) : upSubN n σ (i + n) = (σ i).
 
 theorem upRenN_lt {n i : Nat} (ρ : Nat → Nat) (h : i < n) : upRenN n ρ i = i := by
   induction n generalizing i with
-  | zero => omega
+  | zero => exact absurd h (Nat.not_lt_zero _)
   | succ n ih =>
     cases i with
     | zero => rfl
-    | succ i => simp only [upRenN, upRen, ih (by omega : i < n)]
+    | succ i => simp only [upRenN, upRen, ih (Nat.lt_of_succ_lt_succ h)]
 
 theorem upRenN_add (n i : Nat) (ρ : Nat → Nat) : upRenN n ρ (i + n) = ρ i + n := by
   induction n with
@@ -117,8 +117,8 @@ theorem Vec.subst_toSubst_lt (σ : Nat → Tm) : ∀ (δ : Vec) (i : Nat), i < �
   | .snoc δ _, i + 1, h => Vec.subst_toSubst_lt σ δ i (by simp [Vec.length] at h; omega)
 
 theorem Vec.toSubst_ge : ∀ (δ : Vec) (i : Nat), δ.length ≤ i → δ.toSubst i = .var (i - δ.length)
-  | .nil, i, _ => by simp [Vec.toSubst, Vec.length]
-  | .snoc _ _, 0, h => by simp [Vec.length] at h
+  | .nil, i, _ => by show Tm.var i = Tm.var (i - 0); rw [Nat.sub_zero]
+  | .snoc _ _, 0, h => absurd h (Nat.not_succ_le_zero _)
   | .snoc δ _, i + 1, h => by
     simp only [Vec.toSubst, Vec.length] at h ⊢
     rw [Vec.toSubst_ge δ i (by omega)]; congr 1; omega
@@ -276,10 +276,10 @@ theorem Lookup.append_inv {Γ : Tele} : ∀ (Θ : Tele) {j : Nat} {p : Phase} {�
   | .snoc Θ p' κ', j, p, κ, h, hj => by
     simp only [Tele.append_snoc] at h
     cases h with
-    | here => simp at hj
+    | here => exact absurd hj (Nat.not_succ_le_zero _)
     | there h' =>
       rename_i i κ₁
-      obtain ⟨κ₀, h0, rfl⟩ := Lookup.append_inv Θ h' (by simp at hj; omega)
+      obtain ⟨κ₀, h0, rfl⟩ := Lookup.append_inv Θ h' (Nat.le_of_succ_le_succ hj)
       refine ⟨κ₀, ?_, ?_⟩
       · simpa using h0
       · simp [Tm.shift_shift]

@@ -112,12 +112,12 @@ theorem VecTy.split {S : Sig} {Γ : Tele} {δ₁ : Vec} {Θ₁ : Tele} :
   | .snoc δ₂ t, .snoc Θ₂ p κ, h, hl => by
     cases h with
     | snoc hv ht =>
-      have hl' : δ₂.length = Θ₂.length := by simpa [Vec.length] using hl
+      have hl' : δ₂.length = Θ₂.length := Nat.succ.inj hl
       obtain ⟨h₁, h₂⟩ := VecTy.split hv hl'
       refine ⟨h₁, .snoc h₂ ?_⟩
       rw [Tm.subst_appendV, hl'] at ht; exact ht
-  | .nil, .snoc _ _ _, _, hl => by simp [Vec.length] at hl
-  | .snoc _ _, .nil, _, hl => by simp [Vec.length] at hl
+  | .nil, .snoc _ _ _, _, hl => (Nat.succ_ne_zero _ hl.symm).elim
+  | .snoc _ _, .nil, _, hl => (Nat.succ_ne_zero _ hl).elim
 
 theorem Tele.rel_append (q : Phase) (Γ : Tele) : ∀ Δ : Tele,
     (Γ.append Δ).rel q = (Γ.rel q).append (Δ.rel q)
@@ -177,10 +177,11 @@ theorem HasType.apps_inv {S : Sig} (hS : WfSig S) {Γ : Tele} {q : Phase} {f B :
   | succ n ih =>
     intro args hl Θ R hf h
     rcases List.eq_nil_or_concat args with rfl | ⟨args', ⟨p, a⟩, rfl⟩
-    · simp at hl
+    · exact (Nat.succ_ne_zero _ hl.symm).elim
     simp only [List.concat_eq_append, Tm.apps_concat] at h
     obtain ⟨A, Bq, h₁, h₂, rfl⟩ := h.app_inv
-    obtain ⟨Θ₁, Θ₂, rfl, hph, hv, e⟩ := ih args' (by simp at hl; omega) hf h₁
+    obtain ⟨Θ₁, Θ₂, rfl, hph, hv, e⟩ :=
+      ih args' (Nat.succ.inj ((List.length_concat ..).symm.trans hl)) hf h₁
     rcases Θ₂ with _ | ⟨Θ₂₀, p₂, κ₂⟩
     · exact absurd e.symm (hB _ _ _ _)
     · obtain ⟨p', κ', Θ₃, e₃⟩ := Tele.cons_view (Θ := .snoc Θ₂₀ p₂ κ₂) (by simp)
