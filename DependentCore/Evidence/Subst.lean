@@ -225,7 +225,7 @@ def tcext (ω : Telco) (Γ : Tele) : Vec → Tele → Telco × List Tm
       let κr := κ.subst (ω.append r.1).rights.toSubst
       (.snocTy r.1 τ (.cast τ γ) (Tm.sym κr κl (.cast τ γ) τ (.coh (Tm.refl τ) γ)),
        r.2 ++ [.cast τ γ])
-    | .prf => (.snocNon r.1 τ (.cast τ γ), r.2 ++ [.cast τ γ])
+    | .prf | .irr => (.snocNon r.1 τ (.cast τ γ), r.2 ++ [.cast τ γ])
     | .dyn => (.snocDyn r.1, r.2 ++ [.cast τ γ])
   | _, _ => (.nil, [])
 
@@ -235,13 +235,15 @@ def tcext (ω : Telco) (Γ : Tele) : Vec → Tele → Telco × List Tm
 (`Tel <~> Tel'` in ott).  Returns the merged telescope together with renamings
 that map the variables of `Γ, Δ` (respectively `Γ, Δ'`) to those of `Γ, Δ ⋈ Δ'`.
 Corresponding bindings must be at the same phase; type-phase bindings
-additionally get a coercion relating the two variables.  Returns `none` if the
-telescopes do not match. -/
-def Tele.merge : Tele → Tele → Option (Tele × (Nat → Nat) × (Nat → Nat))
+additionally get a coercion relating the two variables, and proof bindings
+are merged at phase `pp` (`prf` in the thesis; `irr` in the repaired rules, so
+that the merged proof variables are unavailable as evidence).  Returns `none`
+if the telescopes do not match. -/
+def Tele.merge (pp : Phase) : Tele → Tele → Option (Tele × (Nat → Nat) × (Nat → Nat))
   | .nil, .nil => some (.nil, id, id)
   | .snoc Δ p κ, .snoc Δ' p' κ' =>
     if p = p' then
-      (Tele.merge Δ Δ').map fun (M, ρ, ρ') =>
+      (Tele.merge pp Δ Δ').map fun (M, ρ, ρ') =>
         match p with
         | .all | .pi =>
           -- `M, p a : κ, p a' : κ', prf c : a ~ a'`
@@ -249,9 +251,14 @@ def Tele.merge : Tele → Tele → Option (Tele × (Nat → Nat) × (Nat → Nat
               (Tm.eqTy ((κ.ren ρ).shift 2) ((κ'.ren ρ').shift 2) (.var 1) (.var 0)),
            fun | 0 => 2 | i + 1 => ρ i + 3,
            fun | 0 => 1 | i + 1 => ρ' i + 3)
-        | .prf | .dyn =>
-          -- `M, p x : τ, p x' : τ'`
-          (.snoc (.snoc M p (κ.ren ρ)) p ((κ'.ren ρ').shift 1),
+        | .prf | .irr =>
+          -- `M, pp x : τ, pp x' : τ'`
+          (.snoc (.snoc M pp (κ.ren ρ)) pp ((κ'.ren ρ').shift 1),
+           fun | 0 => 1 | i + 1 => ρ i + 2,
+           fun | 0 => 0 | i + 1 => ρ' i + 2)
+        | .dyn =>
+          -- `M, dyn x : τ, dyn x' : τ'`
+          (.snoc (.snoc M .dyn (κ.ren ρ)) .dyn ((κ'.ren ρ').shift 1),
            fun | 0 => 1 | i + 1 => ρ i + 2,
            fun | 0 => 0 | i + 1 => ρ' i + 2)
     else none

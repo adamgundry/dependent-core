@@ -97,6 +97,16 @@ theorem IsVal.subst {v : Tm} (h : IsVal v) (σ : Nat → Tm) : IsVal (v.subst σ
   | quant => exact .quant _ _ _
   | lam => exact .lam _ _ _
 
+theorem RigidSpine.subst {t : Tm} (h : RigidSpine t) (σ : Nat → Tm) : RigidSpine (t.subst σ) := by
+  induction h with
+  | rigid => exact .rigid _
+  | app p s _ ih => exact .app p _ ih
+
+theorem RigidSpine.ren {t : Tm} (h : RigidSpine t) (ρ : Nat → Nat) : RigidSpine (t.ren ρ) := by
+  induction h with
+  | rigid => exact .rigid _
+  | app p s _ ih => exact .app p _ ih
+
 /-! ## Vectors, telescoped coercions and branches -/
 
 theorem Vec.toList_subst (σ : Nat → Tm) : ∀ δ : Vec, (δ.subst σ).toList = δ.toList.map (Tm.subst σ)
@@ -270,10 +280,10 @@ theorem DCastAlts.subst {γ s' : Tm} {as as' : Alts} (h : DCastAlts γ s' as as'
 
 /-! ## Merging telescopes -/
 
-theorem Tele.merge_spec : ∀ (Δ Δ' : Tele) {M : Tele} {ρ ρ' : Nat → Nat},
-    Δ.merge Δ' = some (M, ρ, ρ') →
+theorem Tele.merge_spec (pp : Phase) : ∀ (Δ Δ' : Tele) {M : Tele} {ρ ρ' : Nat → Nat},
+    Δ.merge pp Δ' = some (M, ρ, ρ') →
     Δ.length = Δ'.length ∧ RenOK Δ.length M.length ρ ∧ RenOK Δ'.length M.length ρ' ∧
-    ∀ σ : Nat → Tm, (Δ.subst σ).merge (Δ'.subst σ) = some (M.subst σ, ρ, ρ')
+    ∀ σ : Nat → Tm, (Δ.subst σ).merge pp (Δ'.subst σ) = some (M.subst σ, ρ, ρ')
   | .nil, .nil, M, ρ, ρ', h => by
     simp only [Tele.merge, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl, rfl⟩ := h
@@ -286,11 +296,11 @@ theorem Tele.merge_spec : ∀ (Δ Δ' : Tele) {M : Tele} {ρ ρ' : Nat → Nat},
     split at h
     · rename_i hp
       subst hp
-      cases hm : Δ.merge Δ' with
+      cases hm : Δ.merge pp Δ' with
       | none => simp [hm] at h
       | some r =>
         obtain ⟨M₀, ρ₀, ρ₀'⟩ := r
-        obtain ⟨hl, hρ, hρ', hs⟩ := Tele.merge_spec Δ Δ' hm
+        obtain ⟨hl, hρ, hρ', hs⟩ := Tele.merge_spec pp Δ Δ' hm
         simp only [hm, Option.map_some, Option.some.injEq] at h
         have e1 : ∀ σ, (κ.subst (upSubN Δ.length σ)).ren ρ₀ = (κ.ren ρ₀).subst (upSubN M₀.length σ) :=
           fun σ => (Tm.ren_subst_comm hρ κ σ).symm
@@ -317,7 +327,7 @@ theorem Tele.merge_spec : ∀ (Δ Δ' : Tele) {M : Tele} {ρ ρ' : Nat → Nat},
             rw [← upSubN_upSubN_add 1, ← upSubN_upSubN_add 2, Tm.shift_subst_upSubN,
               Tm.shift_subst_upSubN, Tm.shift_subst_upSubN]
             rfl
-        | prf | dyn =>
+        | prf | irr | dyn =>
           simp only [Prod.mk.injEq] at h
           obtain ⟨rfl, rfl, rfl⟩ := h
           refine ⟨by simp [hl], ⟨fun i => ?_, fun i hi => ?_⟩, ⟨fun i => ?_, fun i hi => ?_⟩, fun σ => ?_⟩

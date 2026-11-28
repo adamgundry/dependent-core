@@ -12,10 +12,10 @@ The formalisation contains:
   thesis;
 * a machine-checked counterexample showing that subject reduction fails for
   those rules;
-* a repaired version of the rules, with a full proof of subject reduction, and
-  a proof of progress and type safety assuming consistency of closed coercions;
-* a machine-checked counterexample showing that consistency fails, for both
-  versions of the rules, and hence that progress fails too.
+* a machine-checked counterexample showing that consistency of coercions fails
+  for those rules;
+* a repaired version of the rules, with full proofs of subject reduction,
+  consistency (for signatures without axioms), progress and type safety.
 
 ## Building
 
@@ -27,8 +27,9 @@ lake build
 ```
 
 The build has no `sorry`s, and the development is constructive: no result
-depends on `Classical.choice`.  Subject reduction depends only on `propext` and
-`Quot.sound` (the latter via function extensionality).
+depends on `Classical.choice`.  Subject reduction, consistency and type safety
+depend only on `propext` and `Quot.sound` (the latter via function
+extensionality).
 
 ## Layout
 
@@ -57,7 +58,7 @@ language is described in `evidence.lhs`, and its grammar and rules are in
 | `Thesis.lean` | The typing rules and operational semantics exactly as in the thesis. |
 | `Counterexample.lean` | A well-typed type-level `case` expression whose reduct is ill-typed under the thesis rules. |
 | `Typing.lean` | The repaired rules: signature and context validity, typing of expressions and coercions, case branches, vectors, telescoped coercions, and the reduction relations.  Its header documents the conventions and every difference from the thesis. |
-| `Inconsistency.lean` | A valid, axiom-free signature with a closed coercion between distinct type constructors (a type-level Curry paradox), under both the repaired rules and those of the thesis, and a well-typed closed term that is stuck. |
+| `Inconsistency.lean` | A valid, axiom-free signature with a closed coercion between distinct type constructors under the rules of the thesis (a type-level Curry paradox); the same signature is consistent under the repaired rules. |
 | `Examples.lean` | Sanity checks: a natural number signature, promotion of `Suc Zero` to a type, typing of `case`/`dcase`, a reduction step. |
 
 ### `DependentCore/Evidence/Meta/`
@@ -79,7 +80,13 @@ Metatheory of the repaired rules:
 | `Spine.lean`, `Inversion.lean` | Typing of application spines, and further inversion lemmas. |
 | `KPush.lean`, `Reducts.lean` | Typing of telescoped coercion extension and of the reducts of `case`, `dcase` and the push rules. |
 | `SubjectReduction.lean` | `subject_reduction`, `subject_reduction_kpush` and `subject_reduction_steps`. |
-| `Progress.lean` | Canonical forms, `progress` and `type_safety`, assuming `Consistent S` (closed coercions between value types relate types with the same head) and `Complete S` (every declared function is defined). |
+| `Progress.lean` | Canonical forms, `progress` and `type_safety` for runtime expressions, assuming `Consistent S` (closed coercions between value types relate types with the same head) and `Complete S` (every declared function is defined). |
+| `Erase.lean` | Erasure of proofs and casts from expressions. |
+| `ParRed.lean` | Parallel reduction of erased expressions, its confluence (by complete developments) and joinability. |
+| `EraseScope.lean` | Proof variables do not occur in the erasures of types. |
+| `Simulation.lean` | Reduction of types is simulated by joinability of their erasures. |
+| `Model.lean` | The model: propositions as statements about joinability of erased types, and its properties. |
+| `Consistency.lean` | Soundness of the model, `consistent` and `type_safety_of_no_axioms`. |
 
 ## Differences from the thesis
 
@@ -98,14 +105,18 @@ Other changes:
 * the case congruence coercion records its branches;
 * case analysis must be exhaustive: type constructor declarations list their
   constructors, and the `case`/`dcase` rules require a branch for each (without
-  this, progress fails).
+  this, progress fails);
+* coercion assumptions bound under congruence binders are unavailable as
+  evidence, `left`/`right` only apply to rigid heads, and `step` on a cast needs
+  a relevant coercion (see below).
 
 ## Consistency
 
 The thesis proves consistency (closed coercions relate only types with the
 same head) for "good" signatures, using a step-indexed compatibility relation
-on types.  The theorem is false: `Inconsistency.lean` gives a counterexample
-with no axioms.  Mutually recursive static functions
+on types.  For the rules of the thesis the theorem is false:
+`Inconsistency.lean` gives a counterexample with no axioms.  Mutually recursive
+static functions
 
 ```
 F : * = prf c : (F() ~ G()) . A
@@ -114,14 +125,30 @@ G : * = prf c : (F() ~ G()) . B
 
 make the proposition `φ = F() ~ G()` equivalent to `φ ⇒ A ~ B`, and the rules
 for congruence and instantiation of coercion quantifiers (`quant_prf` and
-`inst_prf`) then derive a closed coercion `A ~ B` by Curry's paradox.  Using
-it, `case (a ▷ γ) of { b → a }` is a closed, well-typed term that is stuck,
-so progress fails as well.
+`inst_prf`) then derive a closed coercion `A ~ B` by Curry's paradox.  With
+it, `case (a ▷ γ) of { b → a }` would be a closed, well-typed term that is
+stuck, so progress fails as well.
 
-The progress theorem therefore keeps consistency as an explicit hypothesis.
-Restoring consistency needs a change to the language, such as forbidding
-recursion at the type level or restricting how coercion assumptions may be
-used under binders.
+The repaired rules restore consistency by limiting the use of coercion
+assumptions under binders, following Weirich et al.'s System D.  Proofs are
+checked at one of two phases: `prf` for relevant proofs, whose types must hold,
+and a new phase `irr` for irrelevant ones, such as the casts and proof
+arguments inside types.  The assumptions bound by `quant_prf` (and the proof
+fields merged by case congruence) are bound at `irr`, so they can be used inside
+types but not as evidence.  Two further restrictions are needed for the proof:
+`left` and `right` only take apart applications with a rigid head (so that the
+kinds of the parts are related), and `step` on a cast requires the cast's
+coercion to be relevant (pushing a coercion into a data constructor changes its
+type arguments).
+
+The proof (`Meta/Consistency.lean`) erases proofs and casts from types,
+interprets each proposition as joinability of erased types under a confluent
+parallel reduction, and shows that every relevant proof is sound for this
+interpretation.  The result holds for valid signatures without axioms (more
+generally, whose axioms hold in the model); with progress, it gives type
+safety for complete signatures without axioms.  Progress is stated for runtime
+expressions (phases `Π` and `dyn`; the thesis states it for `dyn`): types may
+contain irrelevant casts, which need not be consistent.
 
 Some conventions are also needed to state the rules precisely, such as making
 explicit the kinds in equations.  Full details are in the header of

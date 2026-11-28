@@ -14,15 +14,42 @@ namespace DependentCore.Evidence
 
 /-! ## Miscellaneous -/
 
-theorem Tele.rel_rel (r q : Phase) : ∀ Δ : Tele, (Δ.rel r).rel q = Δ.rel (r.rel q)
+theorem Tele.rel_rel (r q : Phase) (hq : q ≠ .prf) :
+    ∀ Δ : Tele, (Δ.rel r).rel q = Δ.rel (r.rel q)
   | .nil => rfl
-  | .snoc Δ p _ => by simp [Tele.rel, Tele.rel_rel r q Δ, Phase.rel_assoc]
+  | .snoc Δ p _ => by simp [Tele.rel, Tele.rel_rel r q hq Δ, Phase.rel_assoc p r q hq]
 
 theorem zip_map_fst_snd : ∀ l : List (Phase × Tm), (l.map Prod.fst).zip (l.map Prod.snd) = l
   | [] => rfl
   | a :: l => by simp [zip_map_fst_snd l]
 
 theorem Phase.pi_rel_in_all : ∀ q : Phase, PhaseIn (Phase.pi.rel q) .all := by decide
+
+theorem Phase.prf_rel_isPrf : ∀ q : Phase, (Phase.prf.rel q).IsPrf := by decide
+
+theorem Phase.dcast_phaseIn : ∀ q q' : Phase, ¬ q.IsPrf → Phase.Reach q q' → PhaseIn .prf q' →
+    PhaseIn (Phase.pi.rel q).coe q' := by decide
+
+theorem Phase.IsPrf.ne_prf_of_not {q : Phase} (hq : ¬ q.IsPrf) : q ≠ .prf := by
+  rintro rfl; exact hq trivial
+
+/-- The coercion of a cast is a proof, at least an irrelevant one. -/
+theorem HasType.cast_coe {S : Sig} {Γ : Tele} {q : Phase} {t γ κ : Tm}
+    (h : HasType S Γ q (.cast t γ) κ) : ∃ φ, HasType S Γ .irr γ φ := by
+  cases h with
+  | cast _ hγ _ => exact ⟨_, hγ.phaseIn (Phase.coe_isPrf _).phaseIn_irr⟩
+  | cast_prf hq _ hη _ => exact ⟨_, hη.phaseIn hq.phaseIn_irr⟩
+
+/-- The relevance premise of `step τ` at the phase of the casts in `τ`. -/
+theorem HasType.step_premise {S : Sig} {Γ : Tele} {q : Phase} {τ κ : Tm}
+    (h : HasType S Γ q τ κ) (hq : ¬ q.IsPrf) :
+    ∃ φ, ∀ t γ, τ = .cast t γ → HasType S Γ q.coe γ φ := by
+  cases τ with
+  | cast t γ =>
+    cases h with
+    | cast _ hγ _ => exact ⟨_, fun _ _ e => by cases e; exact hγ⟩
+    | cast_prf hq' => exact absurd hq' hq
+  | _ => exact ⟨.star, fun _ _ e => nomatch e⟩
 
 theorem Tm.eq_shift_of_not_occ0 {τ : Tm} (h : ¬ τ.Occ 0) (a : Tm) : τ = (τ.subst1 a).shift 1 := by
   conv => lhs; rw [← Tm.subst_var τ]
@@ -99,7 +126,7 @@ theorem case_reduct_ty {S : Sig} {Γ : Tele} {q : Phase} {K : Name} {Δ : Tele} 
     Tm.shift_subst_toSubst] at this
 
 theorem dcase_reduct_ty {S : Sig} {Γ : Tele} {q : Phase} {K : Name} {Δ : Tele} {b υ τ : Tm}
-    {tys args : List (Phase × Tm)}
+    {tys args : List (Phase × Tm)} (hq : ¬ q.IsPrf)
     (hscr : HasType S Γ (Phase.pi.rel q) (Tm.apps (.rigid (.con K)) (tys ++ args)) υ)
     (halt : DAltTy S Γ q (.mk K Δ b) (Tm.apps (.rigid (.con K)) (tys ++ args)) υ τ)
     (hl : args.length + 1 = Δ.length) :
@@ -111,9 +138,10 @@ theorem dcase_reduct_ty {S : Sig} {Γ : Tele} {q : Phase} {K : Name} {Δ : Tele}
   obtain ⟨htys, hph, hv, -⟩ := con_spine_split hscr hm rfl hl'
   rw [Vec.ofList_toList] at hv
   -- the proof that the scrutinee is equal to itself
-  have hrefl : HasType S Γ .prf (Tm.refl (Tm.apps (.rigid (.con K)) (tys ++ args)))
+  have hrefl : HasType S Γ (Phase.prf.rel q) (Tm.refl (Tm.apps (.rigid (.con K)) (tys ++ args)))
       (Tm.eqTy (dtApp D υs.toList) (dtApp D υs.toList) (Tm.apps (.rigid (.con K)) (tys ++ args))
-        (Tm.apps (.rigid (.con K)) (tys ++ args))) := HasType.refl' (hscr.phaseIn (Phase.pi_rel_in_all q))
+        (Tm.apps (.rigid (.con K)) (tys ++ args))) :=
+    HasType.refl' (hscr.phaseIn (Phase.pi_rel_in_all q)) (Phase.prf_rel_isPrf q)
   have hδ : (Vec.ofList (args.map Prod.snd)).length = fields.length := by simp [hl']
   have hc : (Tm.eqTy ((dtApp D υs.toList).shift fields.length) ((dtApp D υs.toList).shift fields.length)
       ((Tm.apps (.rigid (.con K)) (tys ++ args)).shift fields.length)
@@ -139,7 +167,7 @@ theorem dcase_reduct_ty {S : Sig} {Γ : Tele} {q : Phase} {K : Name} {Δ : Tele}
       (Tm.refl (Tm.apps (.rigid (.con K)) (tys ++ args))))
       ((daltTele K D fields υs (Tm.apps (.rigid (.con K)) (tys ++ args))).rel q) := by
     simp only [daltTele, Tele.rel, Phase.rel]
-    rw [Tele.rel_rel]
+    rw [Tele.rel_rel _ _ (by rintro rfl; exact hq trivial)]
     refine .snoc hv ?_
     rw [hc]; exact hrefl
   have := hb.instantiate hv'
@@ -172,7 +200,8 @@ theorem daltTele_eq (K D : Name) (fields : Tele) (υs : Vec) (s : Tm) :
   rfl
 
 theorem DAltTy.dcast {S : Sig} {Γ : Tele} {q : Phase} {a a' : Alt} {s s' υ τ : Tm}
-    (h : DAltTy S Γ q a s υ τ) (hk : KStep S Γ s s') (hs : HasType S Γ .all s υ)
+    (hq : ¬ q.IsPrf) (h : DAltTy S Γ q a s υ τ) (hk : KStep S Γ s s')
+    (hsq : HasType S Γ (Phase.pi.rel q) s υ)
     (hs' : HasType S Γ .all s' υ) (hd : DCastAlt (.step s) s' a a') :
     DAltTy S Γ q a' s' υ τ := by
   cases hd with
@@ -201,12 +230,17 @@ theorem DAltTy.dcast {S : Sig} {Γ : Tele} {q : Phase} {a a' : Alt} {s s' υ τ 
     rw [hn] at hs'n
     have hΔ₀ : WfCtx S (Γ.append (daltTele K D fields υs s')) :=
       .prf (HasType.eqTy hυn hυn hs'n hkυ') (.eq _ _ _ _)
-    -- `step s ; c'` has the type of `c`
-    have hstep : HasType S Γ .prf (.step s) (Tm.eqTy (dtApp D υs.toList) (dtApp D υs.toList) s s') :=
-      .step hs hs' hk
+    -- `step s ; c'` has the type of `c`, at the phase of the casts in `s`
+    have hs := hsq.phaseIn (Phase.pi_rel_in_all q)
+    have hqc := Phase.coe_isPrf (Phase.pi.rel q)
+    obtain ⟨φ, hφ⟩ := hsq.step_premise (Phase.rel_not_isPrf _ _ (by decide))
+    have hstep : HasType S Γ (Phase.pi.rel q).coe (.step s)
+        (Tm.eqTy (dtApp D υs.toList) (dtApp D υs.toList) s s') :=
+      .step hqc hs hs' hk hφ
     have hstep' := hstep.weaken hΔ₀
     simp only [daltTele_length] at hstep'
-    have hvar := HasType.var (q := .prf) hΔ₀ .here (.refl _)
+    have hvar := HasType.var (q := (Phase.pi.rel q).coe) hΔ₀ .here
+      (by cases q <;> simp_all [Phase.IsPrf, Phase.rel, Phase.coe] <;> constructor)
     have sh : ∀ t : Tm, (t.shift fields.length).shift 1 = t.shift (fields.length + 1) :=
       fun t => Tm.shift_shift t _ _
     have htrans := HasType.trans' (S := S) (Γ := Γ.append (daltTele K D fields υs s'))
@@ -218,18 +252,17 @@ theorem DAltTy.dcast {S : Sig} {Γ : Tele} {q : Phase} {a a' : Alt} {s s' υ τ 
       (by rw [sh, sh]; exact hstep')
       (by simpa only [daltEq, Tm.eqTy_shift, sh] using hvar)
       (hυn.weaken1 hΔ₀) (hυn.weaken1 hΔ₀) (hυn.weaken1 hΔ₀)
-      (hsn'.weaken1 hΔ₀) (by rw [← sh]; exact hs'n.weaken1 hΔ₀) (hkυ'.weaken1 hΔ₀)
+      (hsn'.weaken1 hΔ₀) (by rw [← sh]; exact hs'n.weaken1 hΔ₀) (hkυ'.weaken1 hΔ₀) hqc
     have hσ : SubstOK S q (Γ.append (daltTele K D fields υs s'))
         (dcastSubst fields.length ((dtApp D υs.toList).shift fields.length)
           ((dtApp D υs.toList).shift fields.length) (s.shift fields.length) s'
           (daltRhs K fields υs) (.step s)) (Γ.append (daltTele K D fields υs s)) := by
-      intro i p' T hl Θ hw q' _ hp'
+      intro i p' T hl Θ hw q' hr hp'
       rw [daltTele_eq, Tele.append_snoc] at hl
       cases hl with
       | here =>
-        cases hp'
         rw [Tm.shift_succ_subst_dcast (k := 0)]
-        exact htrans.weaken hw
+        exact (htrans.weaken hw).phaseIn (Phase.dcast_phaseIn q q' hq hr hp')
       | there hl' =>
         rename_i j T₀
         rw [Tm.shift_succ_subst_dcast (k := 0)]
@@ -273,7 +306,8 @@ theorem dtApp_params_ty {S : Sig} {Γ : Tele} {D : Name} {params : Tele} {τs : 
 theorem kpush_ty {S : Sig} {Γ : Tele} {q p : Phase} {K D : Name} {params fields : Tele}
     {γ : Tm} {τs υs : List Tm} {args : List (Phase × Tm)}
     (hscr : HasType S Γ q (Tm.apps (.rigid (.con K)) (τs.map (.all, ·) ++ args)) (dtApp D τs))
-    (hγ : HasType S Γ .prf γ (Tm.eqTy .star .star (dtApp D τs) (dtApp D υs)))
+    (hq : ¬ q.IsPrf)
+    (hγ : HasType S Γ q.coe γ (Tm.eqTy .star .star (dtApp D τs) (dtApp D υs)))
     (hm : .con p K D params fields ∈ S) (hτ : τs.length = params.length)
     (hυ : υs.length = params.length) (ha : args.length = fields.length) :
     HasType S Γ q (kpushResult K params fields γ τs υs args) (dtApp D υs) := by
@@ -286,12 +320,12 @@ theorem kpush_ty {S : Sig} {Γ : Tele} {q p : Phase} {K D : Name} {params fields
   have hυv := dtApp_params_ty hdυ hD hall
   have hτpre := fun m hm => dtApp_prefix_ty (τs := τs) hΓ hD hall hτv m (by omega)
   have hυpre := fun m hm => dtApp_prefix_ty (τs := υs) hΓ hD hall hυv m (by omega)
-  obtain ⟨hω₀, hL, hR⟩ := kpushTelcoV_ty (n := τs.length) hγ hτpre
+  obtain ⟨hω₀, hL, hR⟩ := kpushTelcoV_ty (n := τs.length) (Phase.coe_isPrf q) hγ hτpre
     (fun m hm => hυpre m (by omega)) rfl (by omega) params (Vec.ofList τs) (Vec.ofList υs) hall
     hτv hυv ⟨[], by simp⟩ ⟨[], by simp⟩
   have hlω : (kpushTelcoV τs.length γ (Vec.ofList τs) (Vec.ofList υs)).length = params.length := by
     rw [kpushTelcoV_length _ _ _ _ (by simp; omega)]; simp [hτ]
-  obtain ⟨-, hvnew, -, -⟩ := tcext_ty (q := q) hω₀ (by rw [hL]; exact Agree.refl _ _)
+  obtain ⟨-, hvnew, -, -⟩ := tcext_ty (q := q) hq hω₀ (by rw [hL]; exact Agree.refl _ _)
     (by rw [hR]; exact Agree.refl _ _) hlω (by simp [hτ]) (by simp [hυ]) fields
     (Vec.ofList (args.map Prod.snd)) hty.wfCtx hvδ
   have hlr := (tcext_length (kpushTelcoV τs.length γ (Vec.ofList τs) (Vec.ofList υs)) params

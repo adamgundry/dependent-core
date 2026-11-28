@@ -64,8 +64,8 @@ theorem HasType.strengthen_dyn {S : Sig} {Γ : Tele} {κ' t κ : Tm}
 
 /-! ## Telescoped coercions as substitutions -/
 
-theorem TelcoTy.lookup {S : Sig} {Γ : Tele} (left : Bool) : ∀ {ω : Telco} {Δ : Tele},
-    TelcoTy S Γ ω Δ → ∀ {i : Nat} {p : Phase} {T : Tm}, Lookup (Γ.append Δ) i p T → i < Δ.length →
+theorem TelcoTy.lookup {S : Sig} {Γ : Tele} {q₀ : Phase} (left : Bool) : ∀ {ω : Telco} {Δ : Tele},
+    TelcoTy S Γ q₀ ω Δ → ∀ {i : Nat} {p : Phase} {T : Tm}, Lookup (Γ.append Δ) i p T → i < Δ.length →
     ∀ q', Phase.Reach .all q' → PhaseIn p q' →
     HasType S Γ q' ((if left then ω.lefts else ω.rights).toSubst i)
       (T.subst (if left then ω.lefts else ω.rights).toSubst)
@@ -87,12 +87,14 @@ theorem TelcoTy.lookup {S : Sig} {Γ : Tele} (left : Bool) : ∀ {ω : Telco} {�
       cases left
       · simpa [Telco.rights, Vec.toSubst] using ih
       · simpa [Telco.lefts, Vec.toSubst] using ih
-  | _, _, .prf hω h₁ h₂, i, p, T, hl, hi, q', hr, hp => by
+  | _, _, .prf (p := p₀) hω hp₀ h₁ h₂, i, p, T, hl, hi, q', hr, hp => by
     simp only [Tele.append_snoc] at hl
     cases hl with
     | here =>
       rw [Tm.shift_subst]
-      cases hp
+      have : q' = .irr := by
+        cases p₀ <;> simp [Phase.IsPrf] at hp₀ <;> cases hp <;> simp_all [Phase.Reach]
+      subst this
       cases left
       · simpa [Telco.rights, Vec.toSubst] using h₂
       · simpa [Telco.lefts, Vec.toSubst] using h₁
@@ -114,8 +116,8 @@ theorem TelcoTy.lookup {S : Sig} {Γ : Tele} (left : Bool) : ∀ {ω : Telco} {�
       · simpa [Telco.lefts, Vec.toSubst] using ih
 
 /-- Substituting either side of a telescoped coercion into a static judgment. -/
-theorem HasType.telco {S : Sig} {Γ Δ : Tele} {ω : Telco} {t κ : Tm} (left : Bool)
-    (h : HasType S (Γ.append Δ) .all t κ) (hω : TelcoTy S Γ ω Δ) :
+theorem HasType.telco {S : Sig} {Γ Δ : Tele} {q : Phase} {ω : Telco} {t κ : Tm} (left : Bool)
+    (h : HasType S (Γ.append Δ) .all t κ) (hω : TelcoTy S Γ q ω Δ) :
     HasType S Γ .all (t.subst (if left then ω.lefts else ω.rights).toSubst)
       (κ.subst (if left then ω.lefts else ω.rights).toSubst) := by
   have hΓ := hω.wfCtx
@@ -203,18 +205,18 @@ theorem HasType.sanity {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
   | .dcase _ _ hne _ _ hs => by
     obtain ⟨a, ha⟩ := Alts.exists_mem hne
     exact (hs a ha).tau_kind
-  | .resp hω hτ => by
+  | .resp _ hω hτ => by
     have hκ := hτ.sanity
     exact HasType.eqTy (by simpa using hκ.telco true hω) (by simpa using hκ.telco false hω)
       (by simpa using hτ.telco true hω) (by simpa using hτ.telco false hω)
-  | .left _ hτ hυ => HasType.eqTy hτ.sanity hυ.sanity hτ hυ
-  | .right _ hτ hυ => HasType.eqTy hτ.sanity hυ.sanity hτ hυ
-  | .dom h => by
+  | .left _ _ hτ hυ _ _ => HasType.eqTy hτ.sanity hυ.sanity hτ hυ
+  | .right _ _ hτ hυ _ _ => HasType.eqTy hτ.sanity hυ.sanity hτ hυ
+  | .dom _ h => by
     obtain ⟨-, -, -, -, h₁, h₂⟩ := h.sanity.eqTy_inv
     obtain ⟨-, -, hκ₁, -⟩ := h₁.quant_inv
     obtain ⟨-, -, hκ₂, -⟩ := h₂.quant_inv
     exact HasType.eqTy (.star h.wfCtx) (.star h.wfCtx) hκ₁ hκ₂
-  | .cod h => by
+  | .cod _ h => by
     obtain ⟨-, -, -, -, h₁, h₂⟩ := h.sanity.eqTy_inv
     obtain ⟨-, -, -, hτ₁⟩ := h₁.quant_inv
     obtain ⟨-, -, -, hτ₂⟩ := h₂.quant_inv
@@ -222,10 +224,10 @@ theorem HasType.sanity {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
     have e₂ := hτ₂.strengthen_dyn
     simp only [Tm.shift1_subst1] at e₁ e₂
     exact HasType.eqTy (.star h.wfCtx) (.star h.wfCtx) (by simpa using e₁) (by simpa using e₂)
-  | .ax hΓ hm => by
+  | .ax _ hΓ hm => by
     obtain ⟨-, hty⟩ := hΓ.wfSig.entry hm
     simpa using hty.weaken_nil hΓ
-  | .app_ty (p := p) (υ₁ := υ₁) (υ₂ := υ₂) (κ₁ := κ₁) (κ₂ := κ₂) hp h₁ h₂ => by
+  | .app_ty (p := p) (υ₁ := υ₁) (υ₂ := υ₂) (κ₁ := κ₁) (κ₂ := κ₂) _ hp h₁ h₂ => by
     obtain ⟨-, -, hk₁, hk₂, hτ₁, hτ₂⟩ := h₁.sanity.eqTy_inv
     obtain ⟨-, -, -, -, hυ₁, hυ₂⟩ := h₂.sanity.eqTy_inv
     obtain ⟨-, -, -, hκ₁'⟩ := hk₁.quant_inv
@@ -236,7 +238,7 @@ theorem HasType.sanity {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
     have hυ₂' : HasType S Γ (p.rel .all) υ₂ κ₂ := by rw [hrel _ hp]; exact hυ₂
     exact HasType.eqTy (by simpa using hκ₁'.instantiate1Static hυ₁')
       (by simpa using hκ₂'.instantiate1Static hυ₂') (.app hτ₁ hυ₁') (.app hτ₂ hυ₂')
-  | .app_prf h₁ h₂ h₃ => by
+  | .app_prf _ h₁ h₂ h₃ => by
     obtain ⟨-, -, hk₁, hk₂, hτ₁, hτ₂⟩ := h₁.sanity.eqTy_inv
     obtain ⟨-, -, -, hκ₁'⟩ := hk₁.quant_inv
     obtain ⟨-, -, -, hκ₂'⟩ := hk₂.quant_inv
@@ -244,15 +246,15 @@ theorem HasType.sanity {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
     have h₃' : HasType S _ (Phase.prf.rel .all) _ _ := h₃
     exact HasType.eqTy (by simpa using hκ₁'.instantiate1Static h₂')
       (by simpa using hκ₂'.instantiate1Static h₃') (.app hτ₁ h₂') (.app hτ₂ h₃')
-  | .quant_ty _ h₁ h₂ hη _ => by
+  | .quant_ty _ _ h₁ h₂ hη _ => by
     obtain ⟨-, -, -, -, hκ₁, hκ₂⟩ := hη.sanity.eqTy_inv
     exact HasType.eqTy (.star hη.wfCtx) (.star hη.wfCtx) (.quant hκ₁ h₁) (.quant hκ₂ h₂)
-  | .quant_prf h₁ h₂ hη _ => by
+  | .quant_prf _ h₁ h₂ hη _ => by
     obtain ⟨-, -, -, -, hκ₁, hκ₂⟩ := hη.sanity.eqTy_inv
     exact HasType.eqTy (.star hη.wfCtx) (.star hη.wfCtx) (.quant hκ₁ h₁) (.quant hκ₂ h₂)
-  | .dcase_cong _ _ h₁ h₂ => HasType.eqTy h₁.sanity h₂.sanity h₁ h₂
-  | .cast_prf _ h₂ _ => (h₂.sanity.eqTy_inv).2.2.2.2.2
-  | .inst_ty (p := p) (υ₁ := υ₁) (υ₂ := υ₂) (κ₁ := κ₁) (κ₂ := κ₂) hp h₁ h₂ => by
+  | .dcase_cong _ _ _ h₁ h₂ => HasType.eqTy h₁.sanity h₂.sanity h₁ h₂
+  | .cast_prf _ _ h₂ _ => (h₂.sanity.eqTy_inv).2.2.2.2.2
+  | .inst_ty (p := p) (υ₁ := υ₁) (υ₂ := υ₂) (κ₁ := κ₁) (κ₂ := κ₂) _ hp h₁ h₂ => by
     obtain ⟨-, -, -, -, hq₁, hq₂⟩ := h₁.sanity.eqTy_inv
     obtain ⟨-, -, -, -, hυ₁, hυ₂⟩ := h₂.sanity.eqTy_inv
     obtain ⟨-, -, -, hτ₁⟩ := hq₁.quant_inv
@@ -263,20 +265,21 @@ theorem HasType.sanity {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
     have hυ₂' : HasType S Γ (p.rel .all) υ₂ κ₂ := by rw [hrel _ hp]; exact hυ₂
     exact HasType.eqTy (.star h₁.wfCtx) (.star h₁.wfCtx)
       (by simpa using hτ₁.instantiate1Static hυ₁') (by simpa using hτ₂.instantiate1Static hυ₂')
-  | .inst_prf h₁ h₂ h₃ => by
+  | .inst_prf (p := p) _ hp h₁ h₂ h₃ => by
     obtain ⟨-, -, -, -, hq₁, hq₂⟩ := h₁.sanity.eqTy_inv
     obtain ⟨-, -, -, hτ₁⟩ := hq₁.quant_inv
     obtain ⟨-, -, -, hτ₂⟩ := hq₂.quant_inv
-    have h₂' : HasType S _ (Phase.prf.rel .all) _ _ := h₂
-    have h₃' : HasType S _ (Phase.prf.rel .all) _ _ := h₃
+    have e : p.rel .all = .irr := by cases p <;> simp_all [Phase.IsPrf, Phase.rel]
+    have h₂' := h₂; rw [← e] at h₂'
+    have h₃' := h₃; rw [← e] at h₃'
     exact HasType.eqTy (.star h₁.wfCtx) (.star h₁.wfCtx)
       (by simpa using hτ₁.instantiate1Static h₂') (by simpa using hτ₂.instantiate1Static h₃')
-  | .coh h₁ h₂ => by
+  | .coh hq h₁ h₂ => by
     obtain ⟨-, -, hκ₁, hκ₂, hτ₁, hτ₂⟩ := h₁.sanity.eqTy_inv
     obtain ⟨-, -, -, -, -, hυ⟩ := h₂.sanity.eqTy_inv
-    exact HasType.eqTy hυ hκ₂ (.cast hτ₁ h₂ (by decide)) hτ₂
-  | .step h₁ h₂ _ => HasType.eqTy h₁.sanity h₁.sanity h₁ h₂
-  | .kind h => by
+    exact HasType.eqTy hυ hκ₂ (.cast hτ₁ (h₂.phaseIn hq.phaseIn_irr) (by decide)) hτ₂
+  | .step _ h₁ h₂ _ _ => HasType.eqTy h₁.sanity h₁.sanity h₁ h₂
+  | .kind _ h => by
     obtain ⟨-, -, hκ₁, hκ₂, -, -⟩ := h.sanity.eqTy_inv
     exact HasType.eqTy (.star h.wfCtx) (.star h.wfCtx) hκ₁ hκ₂
 

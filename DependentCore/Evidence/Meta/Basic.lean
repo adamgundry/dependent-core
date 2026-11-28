@@ -316,14 +316,15 @@ theorem Lookup.append_nil {Γ : Tele} : ∀ (Θ : Tele) {i : Nat} {p : Phase} {�
 namespace Phase
 
 instance decForall {P : Phase → Prop} [DecidablePred P] : Decidable (∀ p, P p) :=
-  if h : P .all ∧ P .pi ∧ P .prf ∧ P .dyn then
+  if h : P .all ∧ P .pi ∧ P .prf ∧ P .dyn ∧ P .irr then
     .isTrue (fun p => by cases p <;> simp_all)
-  else .isFalse (fun h' => h ⟨h' _, h' _, h' _, h' _⟩)
+  else .isFalse (fun h' => h ⟨h' _, h' _, h' _, h' _, h' _⟩)
 
 instance (p q : Phase) : Decidable (PhaseIn p q) :=
   if h : p = q then .isTrue (h ▸ .refl p)
   else if h' : p = .pi ∧ q = .all then .isTrue (h'.1 ▸ h'.2 ▸ .pi_all)
   else if h'' : p = .pi ∧ q = .dyn then .isTrue (h''.1 ▸ h''.2 ▸ .pi_dyn)
+  else if h''' : p = .prf ∧ q = .irr then .isTrue (h'''.1 ▸ h'''.2 ▸ .prf_irr)
   else .isFalse (by intro hp; cases hp <;> simp_all)
 
 instance (p : Phase) : Decidable p.IsTy := by
@@ -332,23 +333,36 @@ instance (p : Phase) : Decidable p.IsTy := by
 instance (p : Phase) : Decidable p.IsNonTy := by
   cases p <;> simp only [Phase.IsNonTy] <;> infer_instance
 
+instance (p : Phase) : Decidable p.IsPrf := by
+  cases p <;> simp only [Phase.IsPrf] <;> infer_instance
+
 /-- `Reach q q'`: a judgment at phase `q` may have premises at phase `q'`.  The
 phases reachable from `dyn` are all phases; from `Π`, all but `dyn`; from `∀`
-and `prf`, only `∀` and `prf`. -/
+and `irr`, only `∀` and `irr`; from `prf`, `∀`, `prf` and `irr`.  In
+particular, relevant proofs (`prf`) are not reachable from types. -/
 def Reach : Phase → Phase → Prop
   | dyn, _ => True
   | pi, q => q ≠ dyn
-  | all, q => q = all ∨ q = prf
-  | prf, q => q = all ∨ q = prf
+  | all, q => q = all ∨ q = irr
+  | irr, q => q = all ∨ q = irr
+  | prf, q => q = all ∨ q = prf ∨ q = irr
 
 instance (q q' : Phase) : Decidable (Reach q q') := by
   cases q <;> simp only [Reach] <;> infer_instance
+
+theorem isPrf_prf : Phase.prf.IsPrf := trivial
+
+theorem isPrf_irr : Phase.irr.IsPrf := trivial
 
 theorem Reach.refl : ∀ q : Phase, Reach q q := by decide
 
 theorem Reach.all : ∀ q : Phase, Reach q .all := by decide
 
-theorem Reach.prf : ∀ q : Phase, Reach q .prf := by decide
+theorem Reach.irr : ∀ q : Phase, Reach q .irr := by decide
+
+theorem coe_isPrf : ∀ q : Phase, q.coe.IsPrf := by decide
+
+theorem Reach.coe : ∀ r q : Phase, Reach r q → ¬ q.IsPrf → Reach r q.coe := by decide
 
 theorem Reach.rel : ∀ (q q' p : Phase), Reach q q' → Reach q (p.rel q') := by decide
 
@@ -365,7 +379,7 @@ theorem PhaseIn.trans' : ∀ (p q r : Phase), PhaseIn p q → PhaseIn q r → Ph
 theorem rel_mono : ∀ (p q q' : Phase), PhaseIn q q' → PhaseIn (p.rel q) (p.rel q') := by
   decide
 
-theorem rel_assoc : ∀ (p r q : Phase), (p.rel r).rel q = p.rel (r.rel q) := by
+theorem rel_assoc : ∀ (p r q : Phase), q ≠ .prf → (p.rel r).rel q = p.rel (r.rel q) := by
   decide
 
 end Phase

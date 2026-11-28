@@ -85,12 +85,18 @@ theorem PhaseIn.ne_dyn {p q : Phase} (h : PhaseIn p q) (hq : q ≠ .dyn) : p ≠
 theorem Phase.rel_ne_dyn (p q : Phase) (hq : q ≠ .dyn) : p.rel q ≠ .dyn := by
   cases p <;> cases q <;> simp_all [Phase.rel]
 
+theorem Phase.coe_ne_dyn : ∀ q : Phase, q.coe ≠ .dyn := by decide
+
+theorem Phase.IsPrf.ne_dyn {q : Phase} (hq : q.IsPrf) : q ≠ .dyn := by
+  cases q <;> simp_all [Phase.IsPrf]
+
 mutual
 
 theorem WfCtx.scope {S : Sig} {Γ : Tele} : WfCtx S Γ → CtxOK Γ
   | .empty _ => trivial
   | .ty h _ => ⟨h.scope.1, h.scope.2.mono fun _ => by decide⟩
   | .prf h _ => ⟨h.scope.1, h.scope.2.mono fun _ => by decide⟩
+  | .irr h _ => ⟨h.scope.1, h.scope.2.mono fun _ => by decide⟩
 
 theorem HasType.scope {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
     HasType S Γ q t κ → CtxOK Γ ∧ VarsOK Γ (q ≠ .dyn) t.Occ
@@ -101,7 +107,7 @@ theorem HasType.scope {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
   | .app h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2
       (h₂.scope.2.mono fun hq => Phase.rel_ne_dyn _ _ hq)⟩
   | .quant h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2.under1⟩
-  | .cast h₁ h₂ _ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 (h₂.scope.2.mono fun _ => by decide)⟩
+  | .cast h₁ h₂ _ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 (h₂.scope.2.mono fun _ => Phase.coe_ne_dyn _)⟩
   | .star hΓ => ⟨hΓ.scope, VarsOK.false⟩
   | .eq hΓ => ⟨hΓ.scope, VarsOK.false⟩
   | .lam _ h => ⟨h.scope.1.1, VarsOK.or (h.scope.1.2.mono fun _ => trivial) h.scope.2.under1⟩
@@ -109,29 +115,31 @@ theorem HasType.scope {S : Sig} {Γ : Tele} {q : Phase} {t κ : Tm} :
       (VarsOK.alts fun a ha => (hs a ha).scope.2)⟩
   | .dcase h _ _ _ _ hs => ⟨h.scope.1, VarsOK.or (h.scope.2.mono fun hq => Phase.rel_ne_dyn _ _ hq)
       (VarsOK.alts fun a ha => (hs a ha).scope.2)⟩
-  | .resp hω hτ => ⟨hω.scope.1, VarsOK.or (hω.scope.2.mono fun _ => trivial)
+  | .resp hq hω hτ => ⟨(hω.scope hq.ne_dyn).1, VarsOK.or ((hω.scope hq.ne_dyn).2.mono fun _ => trivial)
       (VarsOK.or ((CtxOK.append hτ.scope.1).2.mono fun _ => trivial)
         (hτ.scope.2.mono fun _ => by decide).under)⟩
-  | .left h _ _ => ⟨h.scope.1, h.scope.2.mono fun _ => by decide⟩
-  | .right h _ _ => ⟨h.scope.1, h.scope.2.mono fun _ => by decide⟩
-  | .dom h => ⟨h.scope.1, h.scope.2⟩
-  | .cod h => ⟨h.scope.1, h.scope.2⟩
-  | .ax hΓ _ => ⟨hΓ.scope, VarsOK.false⟩
-  | .app_ty _ h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
-  | .app_prf h₁ h₂ h₃ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 (VarsOK.or h₂.scope.2 h₃.scope.2)⟩
-  | .quant_ty _ _ _ h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
-  | .quant_prf _ _ h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
-  | .dcase_cong h hc h₁ h₂ => ⟨h.scope.1, VarsOK.or h.scope.2
+  | .left _ h _ _ _ _ => ⟨h.scope.1, h.scope.2⟩
+  | .right _ h _ _ _ _ => ⟨h.scope.1, h.scope.2⟩
+  | .dom _ h => ⟨h.scope.1, h.scope.2⟩
+  | .cod _ h => ⟨h.scope.1, h.scope.2⟩
+  | .ax _ hΓ _ => ⟨hΓ.scope, VarsOK.false⟩
+  | .app_ty _ _ h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
+  | .app_prf _ h₁ h₂ h₃ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2
+      (VarsOK.or (h₂.scope.2.mono fun _ => by decide) (h₃.scope.2.mono fun _ => by decide))⟩
+  | .quant_ty _ _ _ _ h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
+  | .quant_prf _ _ _ h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
+  | .dcase_cong hq h hc h₁ h₂ => ⟨h.scope.1, VarsOK.or h.scope.2
       (VarsOK.or (h₁.scope.2.mono fun _ => by decide).caseAlts
         (VarsOK.or (h₂.scope.2.mono fun _ => by decide).caseAlts
-          ((show VarsOK _ True _ from fun i hi => hc.scope i ((Vec.occ_iff i _).1 hi)).mono
+          ((show VarsOK _ True _ from fun i hi => hc.scope hq.ne_dyn i ((Vec.occ_iff i _).1 hi)).mono
             fun _ => trivial)))⟩
-  | .cast_prf h₁ h₂ _ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
-  | .inst_ty _ h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
-  | .inst_prf h₁ h₂ h₃ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 (VarsOK.or h₂.scope.2 h₃.scope.2)⟩
-  | .coh h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
-  | .step h _ _ => ⟨h.scope.1, h.scope.2.mono fun _ => by decide⟩
-  | .kind h => ⟨h.scope.1, h.scope.2⟩
+  | .cast_prf _ h₁ h₂ _ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
+  | .inst_ty _ _ h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
+  | .inst_prf _ _ h₁ h₂ h₃ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2
+      (VarsOK.or (h₂.scope.2.mono fun _ => by decide) (h₃.scope.2.mono fun _ => by decide))⟩
+  | .coh _ h₁ h₂ => ⟨h₁.scope.1, VarsOK.or h₁.scope.2 h₂.scope.2⟩
+  | .step _ h _ _ _ => ⟨h.scope.1, h.scope.2.mono fun _ => by decide⟩
+  | .kind _ h => ⟨h.scope.1, h.scope.2⟩
 
 theorem VecTy.scope {S : Sig} {Γ : Tele} {δ : Vec} {Δ : Tele} :
     VecTy S Γ δ Δ → CtxOK Γ ∧ VarsOK Γ Δ.Static δ.Occ
@@ -139,15 +147,15 @@ theorem VecTy.scope {S : Sig} {Γ : Tele} {δ : Vec} {Δ : Tele} :
   | .snoc hv ht => ⟨hv.scope.1, VarsOK.or (hv.scope.2.mono fun h => h.1)
       (ht.scope.2.mono fun h => h.2)⟩
 
-theorem TelcoTy.scope {S : Sig} {Γ : Tele} {ω : Telco} {Δ : Tele} :
-    TelcoTy S Γ ω Δ → CtxOK Γ ∧ VarsOK Γ True ω.Occ
-  | .nil hΓ => ⟨hΓ.scope, VarsOK.false⟩
-  | .ty hω _ hγ hτ hυ => ⟨hω.scope.1, VarsOK.or hω.scope.2
+theorem TelcoTy.scope {S : Sig} {Γ : Tele} {q : Phase} {ω : Telco} {Δ : Tele} :
+    TelcoTy S Γ q ω Δ → q ≠ .dyn → CtxOK Γ ∧ VarsOK Γ True ω.Occ
+  | .nil hΓ, _ => ⟨hΓ.scope, VarsOK.false⟩
+  | .ty hω _ hγ hτ hυ, hq => ⟨(hω.scope hq).1, VarsOK.or (hω.scope hq).2
       (VarsOK.or (hτ.scope.2.mono fun _ => by decide)
-        (VarsOK.or (hυ.scope.2.mono fun _ => by decide) (hγ.scope.2.mono fun _ => by decide)))⟩
-  | .prf hω h₁ h₂ => ⟨hω.scope.1, VarsOK.or hω.scope.2
+        (VarsOK.or (hυ.scope.2.mono fun _ => by decide) (hγ.scope.2.mono fun _ => hq)))⟩
+  | .prf hω _ h₁ h₂, hq => ⟨(hω.scope hq).1, VarsOK.or (hω.scope hq).2
       (VarsOK.or (h₁.scope.2.mono fun _ => by decide) (h₂.scope.2.mono fun _ => by decide))⟩
-  | .dyn hω => ⟨hω.scope.1, hω.scope.2⟩
+  | .dyn hω, hq => ⟨(hω.scope hq).1, (hω.scope hq).2⟩
 
 theorem AltTy.scope {S : Sig} {Γ : Tele} {q : Phase} {a : Alt} {υ τ : Tm} :
     AltTy S Γ q a υ τ → CtxOK Γ ∧ VarsOK Γ (q ≠ .dyn) a.Occ
@@ -159,13 +167,13 @@ theorem DAltTy.scope {S : Sig} {Γ : Tele} {q : Phase} {a : Alt} {s υ τ : Tm} 
   | .dalt _ _ hb _ _ => ⟨(CtxOK.append hb.scope.1).1,
       VarsOK.or ((CtxOK.append hb.scope.1).2.mono fun _ => trivial) hb.scope.2.under⟩
 
-theorem CongAlts.scope {S : Sig} {Γ : Tele} {ηs : List Tm} {as as' : List Alt} :
-    CongAlts S Γ ηs as as' → VarsOK Γ True (fun i => ∃ η ∈ ηs, η.Occ i)
-  | .nil => fun _ ⟨_, h, _⟩ => nomatch h
-  | .cons _ _ _ hη hc => fun i ⟨η, hm, hi⟩ => by
+theorem CongAlts.scope {S : Sig} {Γ : Tele} {q : Phase} {ηs : List Tm} {as as' : List Alt} :
+    CongAlts S Γ q ηs as as' → q ≠ .dyn → VarsOK Γ True (fun i => ∃ η ∈ ηs, η.Occ i)
+  | .nil, _ => fun _ ⟨_, h, _⟩ => nomatch h
+  | .cons _ _ _ hη hc, hq => fun i ⟨η, hm, hi⟩ => by
     cases hm with
-    | head => exact (hη.scope.2.mono fun _ => by decide) i hi
-    | tail _ hm => exact hc.scope i ⟨η, hm, hi⟩
+    | head => exact (hη.scope.2.mono fun _ => hq) i hi
+    | tail _ hm => exact hc.scope hq i ⟨η, hm, hi⟩
 
 end
 

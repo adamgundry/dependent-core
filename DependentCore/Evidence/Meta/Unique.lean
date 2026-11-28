@@ -71,6 +71,9 @@ theorem Tm.apps_rigid_head (h : Head) (l : List (Phase × Tm)) :
     (Tm.apps (.rigid h) l).headArgs.1 = .rigid h := by
   simp [Tm.headArgs_apps, Tm.headArgs]
 
+theorem Phase.not_isTy_of_isPrf {p : Phase} (h : p.IsPrf) : ¬ p.IsTy := by
+  cases p <;> simp_all [Phase.IsTy, Phase.IsPrf]
+
 /-! ## Values do not reduce -/
 
 theorem Step.head_rigid {S : Sig} {Γ : Tele} {h : Head} :
@@ -165,7 +168,7 @@ theorem Step.inv_app {S : Sig} {Γ : Tele} {f s t₂ : Tm} {p : Phase} (h : Step
   | cx_app h => exact .inl ⟨_, h, rfl⟩
   | beta => exact .inr (.inl ⟨_, _, rfl, rfl⟩)
   | tpush _ hv _ => exact .inr (.inr ⟨_, _, rfl, hv⟩)
-  | cpush hv _ => exact .inr (.inr ⟨_, _, rfl, hv⟩)
+  | cpush _ hv _ => exact .inr (.inr ⟨_, _, rfl, hv⟩)
   | push hv _ => exact .inr (.inr ⟨_, _, rfl, hv⟩)
 
 /-! ## The main result -/
@@ -196,7 +199,7 @@ theorem HasType.unique {S : Sig} (hS : WfSig S) {Γ : Tele} {q : Phase} {t κ : 
   | .cast _ h₂ _, _, _, h' => by
     cases h' with
     | cast _ h₂' _ => exact (Tm.eqTy_inj (HasType.unique hS h₂ h₂')).2.2.2
-    | cast_prf _ h₂' _ => exact (Tm.eqTy_inj (HasType.unique hS h₂ h₂')).2.2.2
+    | cast_prf _ _ h₂' _ => exact (Tm.eqTy_inj (HasType.unique hS h₂ h₂')).2.2.2
   | .star _, _, _, h' => by cases h'; rfl
   | .eq _, _, _, h' => by cases h'; rfl
   | .lam _ h, _, _, h' => by
@@ -212,12 +215,12 @@ theorem HasType.unique {S : Sig} (hS : WfSig S) {Γ : Tele} {q : Phase} {t κ : 
     | dcase _ _ _ _ _ hs' =>
       obtain ⟨a, ha⟩ := Alts.exists_mem hne
       exact DAltTy.unique hS (hs a ha) (hs' a ha)
-  | .resp _ hτ, _, _, h' => by
+  | .resp _ _ hτ, _, _, h' => by
     cases h' with
-    | resp _ hτ' => rw [HasType.unique hS hτ hτ']
-  | .left h hτ hυ, _, _, h' => by
+    | resp _ _ hτ' => rw [HasType.unique hS hτ hτ']
+  | .left _ h hτ hυ _ _, _, _, h' => by
     cases h' with
-    | left h'' hτ' hυ' =>
+    | left _ h'' hτ' hυ' _ _ =>
       have i₀ := HasType.unique hS h h''
       have i₁ := @HasType.unique _ hS _ _ _ _ hτ
       have i₂ := @HasType.unique _ hS _ _ _ _ hυ
@@ -225,12 +228,12 @@ theorem HasType.unique {S : Sig} (hS : WfSig S) {Γ : Tele} {q : Phase} {t κ : 
       simp only [Tm.app.injEq] at e₁ e₂
       obtain ⟨rfl, -, -⟩ := e₁; obtain ⟨rfl, -, -⟩ := e₂
       rw [i₁ hτ', i₂ hυ']
-    | dom h'' =>
+    | dom _ h'' =>
       obtain ⟨-, -, e₁, -⟩ := Tm.eqTy_inj (HasType.unique hS h h'')
       simp at e₁
-  | .right h hτ hυ, _, _, h' => by
+  | .right _ h hτ hυ _ _, _, _, h' => by
     cases h' with
-    | right h'' hτ' hυ' =>
+    | right _ h'' hτ' hυ' _ _ =>
       have i₀ := HasType.unique hS h h''
       have i₁ := @HasType.unique _ hS _ _ _ _ hτ
       have i₂ := @HasType.unique _ hS _ _ _ _ hυ
@@ -238,48 +241,48 @@ theorem HasType.unique {S : Sig} (hS : WfSig S) {Γ : Tele} {q : Phase} {t κ : 
       simp only [Tm.app.injEq] at e₁ e₂
       obtain ⟨-, -, rfl⟩ := e₁; obtain ⟨-, -, rfl⟩ := e₂
       rw [i₁ hτ', i₂ hυ']
-    | cod h'' =>
+    | cod _ h'' =>
       obtain ⟨-, -, e₁, -⟩ := Tm.eqTy_inj (HasType.unique hS h h'')
       simp [Tm.arr] at e₁
-  | .dom h, _, _, h' => by
+  | .dom _ h, _, _, h' => by
     cases h' with
-    | left h'' _ _ =>
+    | left _ h'' _ _ _ _ =>
       obtain ⟨-, -, e₁, -⟩ := Tm.eqTy_inj (HasType.unique hS h h'')
       simp at e₁
-    | dom h'' =>
+    | dom _ h'' =>
       obtain ⟨-, -, e₁, e₂⟩ := Tm.eqTy_inj (HasType.unique hS h h'')
       simp only [Tm.quant.injEq] at e₁ e₂
       rw [e₁.2.1, e₂.2.1]
-  | .cod h, _, _, h' => by
+  | .cod _ h, _, _, h' => by
     cases h' with
-    | right h'' _ _ =>
+    | right _ h'' _ _ _ _ =>
       obtain ⟨-, -, e₁, -⟩ := Tm.eqTy_inj (HasType.unique hS h h'')
       simp [Tm.arr] at e₁
-    | cod h'' =>
+    | cod _ h'' =>
       obtain ⟨-, -, e₁, e₂⟩ := Tm.eqTy_inj (HasType.unique hS h h'')
       simp only [Tm.arr, Tm.quant.injEq] at e₁ e₂
       rw [Tm.shift_inj e₁.2.2, Tm.shift_inj e₂.2.2]
-  | .ax _ hm, _, _, h' => by
+  | .ax _ _ hm, _, _, h' => by
     cases h' with
-    | ax _ hm' => exact hS.ax_unique hm hm'
-  | .app_ty _ h₁ h₂, _, _, h' => by
+    | ax _ _ hm' => exact hS.ax_unique hm hm'
+  | .app_ty _ _ h₁ h₂, _, _, h' => by
     cases h' with
-    | app_ty _ h₁' h₂' =>
+    | app_ty _ _ h₁' h₂' =>
       have i₁ := HasType.unique hS h₁ h₁'
       have i₂ := HasType.unique hS h₂ h₂'
       obtain ⟨e₁, e₂, rfl, rfl⟩ := Tm.eqTy_inj i₁
       obtain ⟨-, -, rfl, rfl⟩ := Tm.eqTy_inj i₂
       simp only [Tm.quant.injEq] at e₁ e₂
       rw [e₁.2.2, e₂.2.2]
-  | .app_prf h₁ _ _, _, _, h' => by
+  | .app_prf _ h₁ _ _, _, _, h' => by
     cases h' with
-    | app_prf h₁' _ _ =>
+    | app_prf _ h₁' _ _ =>
       obtain ⟨e₁, e₂, rfl, rfl⟩ := Tm.eqTy_inj (HasType.unique hS h₁ h₁')
       simp only [Tm.quant.injEq] at e₁ e₂
       rw [e₁.2.2, e₂.2.2]
-  | .quant_ty hp _ _ hη hγ, _, _, h' => by
+  | .quant_ty _ hp _ _ hη hγ, _, _, h' => by
     cases h' with
-    | quant_ty _ _ _ hη' hγ' =>
+    | quant_ty _ _ _ _ hη' hγ' =>
       have i₁ := HasType.unique hS hη hη'
       have i₂ := HasType.unique hS hγ hγ'
       obtain ⟨-, -, rfl, rfl⟩ := Tm.eqTy_inj i₁
@@ -290,10 +293,10 @@ theorem HasType.unique {S : Sig} (hS : WfSig S) {Γ : Tele} {q : Phase} {t κ : 
         Tm.ren_inj_of_inv (fun | 1 => .var 0 | i + 3 => .var (i + 1) | _ => .star)
           (fun i => by cases i <;> rfl) e₂]
     | quant_prf => exact absurd hp (by simp [Phase.IsTy])
-  | .quant_prf _ _ hη hγ, _, _, h' => by
+  | .quant_prf _ _ _ hη hγ, _, _, h' => by
     cases h' with
-    | quant_ty hp _ _ _ _ => exact absurd hp (by simp [Phase.IsTy])
-    | quant_prf _ _ hη' hγ' =>
+    | quant_ty _ hp _ _ _ _ => exact absurd hp (by simp [Phase.IsTy])
+    | quant_prf _ _ _ hη' hγ' =>
       have i₁ := HasType.unique hS hη hη'
       have i₂ := HasType.unique hS hγ hγ'
       obtain ⟨-, -, rfl, rfl⟩ := Tm.eqTy_inj i₁
@@ -303,50 +306,50 @@ theorem HasType.unique {S : Sig} (hS : WfSig S) {Γ : Tele} {q : Phase} {t κ : 
           (fun i => by cases i <;> rfl) e₁,
         Tm.ren_inj_of_inv (fun | 0 => .var 0 | i + 2 => .var (i + 1) | _ => .star)
           (fun i => by cases i <;> rfl) e₂]
-  | .dcase_cong hγ _ h₁ h₂, _, _, h' => by
+  | .dcase_cong _ hγ _ h₁ h₂, _, _, h' => by
     cases h' with
-    | dcase_cong hγ' _ h₁' h₂' =>
+    | dcase_cong _ hγ' _ h₁' h₂' =>
       have i₀ := HasType.unique hS hγ hγ'
       have i₁ := @HasType.unique _ hS _ _ _ _ h₁
       have i₂ := @HasType.unique _ hS _ _ _ _ h₂
       obtain ⟨-, -, rfl, rfl⟩ := Tm.eqTy_inj i₀
       rw [i₁ h₁', i₂ h₂']
-  | .cast_prf _ h₂ _, _, _, h' => by
+  | .cast_prf _ _ h₂ _, _, _, h' => by
     cases h' with
     | cast _ h₂' _ => exact (Tm.eqTy_inj (HasType.unique hS h₂ h₂')).2.2.2
-    | cast_prf _ h₂' _ => exact (Tm.eqTy_inj (HasType.unique hS h₂ h₂')).2.2.2
-  | .inst_ty _ h₁ h₂, _, _, h' => by
+    | cast_prf _ _ h₂' _ => exact (Tm.eqTy_inj (HasType.unique hS h₂ h₂')).2.2.2
+  | .inst_ty _ _ h₁ h₂, _, _, h' => by
     cases h' with
-    | inst_ty _ h₁' h₂' =>
+    | inst_ty _ _ h₁' h₂' =>
       have i₁ := HasType.unique hS h₁ h₁'
       have i₂ := HasType.unique hS h₂ h₂'
       obtain ⟨-, -, e₁, e₂⟩ := Tm.eqTy_inj i₁
       obtain ⟨-, -, rfl, rfl⟩ := Tm.eqTy_inj i₂
       simp only [Tm.quant.injEq] at e₁ e₂
       rw [e₁.2.2, e₂.2.2]
-  | .inst_prf h₁ _ _, _, _, h' => by
+  | .inst_prf _ _ h₁ _ _, _, _, h' => by
     cases h' with
-    | inst_prf h₁' _ _ =>
+    | inst_prf _ _ h₁' _ _ =>
       obtain ⟨-, -, e₁, e₂⟩ := Tm.eqTy_inj (HasType.unique hS h₁ h₁')
       simp only [Tm.quant.injEq] at e₁ e₂
       rw [e₁.2.2, e₂.2.2]
-  | .coh h₁ h₂, _, _, h' => by
+  | .coh _ h₁ h₂, _, _, h' => by
     cases h' with
-    | coh h₁' h₂' =>
+    | coh _ h₁' h₂' =>
       have i₁ := HasType.unique hS h₁ h₁'
       have i₂ := HasType.unique hS h₂ h₂'
       obtain ⟨rfl, rfl, rfl, rfl⟩ := Tm.eqTy_inj i₁
       obtain ⟨-, -, -, rfl⟩ := Tm.eqTy_inj i₂
       rfl
-  | .step h₁ _ hk, _, _, h' => by
+  | .step _ h₁ _ hk _, _, _, h' => by
     cases h' with
-    | step h₁' _ hk' =>
+    | step _ h₁' _ hk' _ =>
       have i₁ := HasType.unique hS h₁ h₁'
       have i₂ := KStep.det hS hk hk'
       rw [i₁, i₂]
-  | .kind h, _, _, h' => by
+  | .kind _ h, _, _, h' => by
     cases h' with
-    | kind h'' =>
+    | kind _ h'' =>
       obtain ⟨rfl, rfl, -, -⟩ := Tm.eqTy_inj (HasType.unique hS h h'')
       rfl
 termination_by structural h => h
@@ -449,13 +452,14 @@ theorem Step.det {S : Sig} (hS : WfSig S) {Γ : Tele} {t t₁ : Tm} : Step S Γ 
       obtain ⟨-, -, e₁, e₂⟩ := Tm.eqTy_inj (HasType.unique hS hγ hγ')
       simp only [Tm.quant.injEq] at e₁ e₂
       rw [e₁.2.1, e₂.2.1]
-    | cpush => exact absurd hp (by simp [Phase.IsTy])
+    | cpush hp' => exact absurd hp (Phase.not_isTy_of_isPrf hp')
     | push => exact absurd hp (by simp [Phase.IsTy])
-  | .cpush hv hγ, _, h' => by
+  | .cpush hp hv hγ, _, h' => by
     cases h' with
     | cx_app h'' => exact absurd h'' hv.not_step_cast
-    | tpush hp => exact absurd hp (by simp [Phase.IsTy])
-    | cpush _ hγ' =>
+    | tpush hp' => exact absurd hp' (Phase.not_isTy_of_isPrf hp)
+    | push => exact absurd hp (by simp [Phase.IsPrf])
+    | cpush _ _ hγ' =>
       obtain ⟨-, -, e₁, e₂⟩ := Tm.eqTy_inj (HasType.unique hS hγ hγ')
       simp only [Tm.quant.injEq] at e₁ e₂
       rw [e₁.2.1, e₂.2.1]
@@ -463,6 +467,7 @@ theorem Step.det {S : Sig} (hS : WfSig S) {Γ : Tele} {t t₁ : Tm} : Step S Γ 
     cases h' with
     | cx_app h'' => exact absurd h'' hv.not_step_cast
     | tpush hp => exact absurd hp (by simp [Phase.IsTy])
+    | cpush hp => exact absurd hp (by simp [Phase.IsPrf])
     | push _ hγ' =>
       obtain ⟨-, -, e₁, e₂⟩ := Tm.eqTy_inj (HasType.unique hS hγ hγ')
       simp only [Tm.quant.injEq] at e₁ e₂

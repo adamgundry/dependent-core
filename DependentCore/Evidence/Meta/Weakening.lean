@@ -54,7 +54,22 @@ theorem WfCtx.weaken_nil {S : Sig} {Θ Γ : Tele} (h : WfCtx S Θ) (hΓ : WfCtx 
 
 theorem PhaseIn.all_eq {q : Phase} (h : PhaseIn .all q) : q = .all := by cases h; rfl
 
-theorem PhaseIn.prf_eq {q : Phase} (h : PhaseIn .prf q) : q = .prf := by cases h; rfl
+theorem Phase.IsPrf.of_phaseIn {p q : Phase} (hp : p.IsPrf) (h : PhaseIn p q) : q.IsPrf := by
+  cases h <;> simp_all [Phase.IsPrf]
+
+/-- Only proof phases may be used at proof phases. -/
+theorem Phase.IsPrf.of_phaseIn' {p q : Phase} (hq : q.IsPrf) (h : PhaseIn p q) : p.IsPrf := by
+  cases h <;> simp_all [Phase.IsPrf]
+
+theorem Phase.coe_mono {p q : Phase} (h : PhaseIn p q) : PhaseIn p.coe q.coe := by
+  cases h <;> first | exact .refl _ | exact .prf_irr | (cases p <;> exact .refl _)
+
+theorem Phase.IsPrf.phaseIn_irr {q : Phase} (hq : q.IsPrf) : PhaseIn q .irr := by
+  cases q <;> simp_all [Phase.IsPrf] <;> constructor
+
+theorem Phase.not_isPrf_of_phaseIn {p q : Phase} (hp : ¬ p.IsPrf) (h : PhaseIn p q) :
+    ¬ q.IsPrf := by
+  cases h <;> simp_all [Phase.IsPrf]
 
 theorem PhaseIn.dyn_eq {q : Phase} (h : PhaseIn .dyn q) : q = .dyn := by cases h; rfl
 
@@ -78,31 +93,47 @@ theorem HasType.phaseIn {S : Sig} {Γ : Tele} {p q : Phase} {t κ : Tm} :
   | .fn hm hv hp, h => .fn hm (hv.phaseIn _ (Tele.phLE_rel h _)) (hp.trans h)
   | .app h₁ h₂, h => .app (h₁.phaseIn h) (h₂.phaseIn (Phase.rel_mono _ _ _ h))
   | d@(.quant _ _), h => by cases h; exact d
-  | .cast h₁ h₂ hq, h => .cast (h₁.phaseIn h) h₂ (by cases h <;> simp_all)
+  | .cast h₁ h₂ hq, h => .cast (h₁.phaseIn h) (h₂.phaseIn (Phase.coe_mono h)) (Phase.not_isPrf_of_phaseIn hq h)
   | d@(.star _), h => by cases h; exact d
   | d@(.eq _), h => by cases h; exact d
-  | d@(.lam hq _), h => by cases h <;> first | exact d | simp [Phase.IsNonTy] at hq
-  | .case h₁ hq hne hD hex hs, h => .case (h₁.phaseIn h) (by cases h <;> simp_all) hne hD hex
-      fun a ha => (hs a ha).phaseIn h
+  | .lam hq hb, h => .lam (by cases h <;> simp_all [Phase.IsNonTy]) (hb.phaseIn h)
+  | .case h₁ hq hne hD hex hs, h => .case (h₁.phaseIn h) (Phase.not_isPrf_of_phaseIn hq h) hne hD
+      hex fun a ha => (hs a ha).phaseIn h
   | .dcase h₁ hq hne hD hex hs, h => .dcase (h₁.phaseIn (Phase.rel_mono _ _ _ h))
-      (by cases h <;> simp_all) hne hD hex fun a ha => (hs a ha).phaseIn h
-  | d@(.resp _ _), h => by cases h; exact d
-  | d@(.left _ _ _), h => by cases h; exact d
-  | d@(.right _ _ _), h => by cases h; exact d
-  | d@(.dom _), h => by cases h; exact d
-  | d@(.cod _), h => by cases h; exact d
-  | d@(.ax _ _), h => by cases h; exact d
-  | d@(.app_ty _ _ _), h => by cases h; exact d
-  | d@(.app_prf _ _ _), h => by cases h; exact d
-  | d@(.quant_ty _ _ _ _ _), h => by cases h; exact d
-  | d@(.quant_prf _ _ _ _), h => by cases h; exact d
-  | d@(.dcase_cong _ _ _ _), h => by cases h; exact d
-  | d@(.cast_prf _ _ _), h => by cases h; exact d
-  | d@(.inst_ty _ _ _), h => by cases h; exact d
-  | d@(.inst_prf _ _ _), h => by cases h; exact d
-  | d@(.coh _ _), h => by cases h; exact d
-  | d@(.step _ _ _), h => by cases h; exact d
-  | d@(.kind _), h => by cases h; exact d
+      (Phase.not_isPrf_of_phaseIn hq h) hne hD hex fun a ha => (hs a ha).phaseIn h
+  | .resp hq hω hτ, h => .resp (hq.of_phaseIn h) (hω.phaseIn h) hτ
+  | .left hq h₁ hτ hυ r₁ r₂, h => .left (hq.of_phaseIn h) (h₁.phaseIn h) hτ hυ r₁ r₂
+  | .right hq h₁ hτ hυ r₁ r₂, h => .right (hq.of_phaseIn h) (h₁.phaseIn h) hτ hυ r₁ r₂
+  | .dom hq h₁, h => .dom (hq.of_phaseIn h) (h₁.phaseIn h)
+  | .cod hq h₁, h => .cod (hq.of_phaseIn h) (h₁.phaseIn h)
+  | .ax hq hΓ hm, h => .ax (hq.of_phaseIn h) hΓ hm
+  | .app_ty hq hp h₁ h₂, h => .app_ty (hq.of_phaseIn h) hp (h₁.phaseIn h) (h₂.phaseIn h)
+  | .app_prf hq h₁ h₂ h₃, h => .app_prf (hq.of_phaseIn h) (h₁.phaseIn h) h₂ h₃
+  | .quant_ty hq hp h₁ h₂ hη hγ, h =>
+    .quant_ty (hq.of_phaseIn h) hp h₁ h₂ (hη.phaseIn h) (hγ.phaseIn h)
+  | .quant_prf hq h₁ h₂ hη hγ, h =>
+    .quant_prf (hq.of_phaseIn h) h₁ h₂ (hη.phaseIn h) (hγ.phaseIn h)
+  | .dcase_cong hq hγ hc h₁ h₂, h =>
+    .dcase_cong (hq.of_phaseIn h) (hγ.phaseIn h) (hc.phaseIn h) h₁ h₂
+  | .cast_prf hq h₁ h₂ hφ, h => .cast_prf (hq.of_phaseIn h) (h₁.phaseIn h) (h₂.phaseIn h) hφ
+  | .inst_ty hq hp h₁ h₂, h => .inst_ty (hq.of_phaseIn h) hp (h₁.phaseIn h) (h₂.phaseIn h)
+  | .inst_prf hq hp h₁ h₂ h₃, h => .inst_prf (hq.of_phaseIn h) hp (h₁.phaseIn h) h₂ h₃
+  | .coh hq h₁ h₂, h => .coh (hq.of_phaseIn h) (h₁.phaseIn h) (h₂.phaseIn h)
+  | .step hq h₁ h₂ hk hc, h =>
+    .step (hq.of_phaseIn h) h₁ h₂ hk fun t γ he => (hc t γ he).phaseIn h
+  | .kind hq h₁, h => .kind (hq.of_phaseIn h) (h₁.phaseIn h)
+
+theorem TelcoTy.phaseIn {S : Sig} {Γ : Tele} {p q : Phase} {ω : Telco} {Δ : Tele} :
+    TelcoTy S Γ p ω Δ → PhaseIn p q → TelcoTy S Γ q ω Δ
+  | .nil hΓ, _ => .nil hΓ
+  | .ty hω hp hγ hτ hυ, h => .ty (hω.phaseIn h) hp (hγ.phaseIn h) hτ hυ
+  | .prf hω hp h₁ h₂, h => .prf (hω.phaseIn h) hp h₁ h₂
+  | .dyn hω, h => .dyn (hω.phaseIn h)
+
+theorem CongAlts.phaseIn {S : Sig} {Γ : Tele} {p q : Phase} {ηs : List Tm} {as as' : List Alt} :
+    CongAlts S Γ p ηs as as' → PhaseIn p q → CongAlts S Γ q ηs as as'
+  | .nil, _ => .nil
+  | .cons hm hb hb' hη hc, h => .cons hm hb hb' (hη.phaseIn h) (hc.phaseIn h)
 
 theorem AltTy.phaseIn {S : Sig} {Γ : Tele} {p q : Phase} {a : Alt} {υ τ : Tm} :
     AltTy S Γ p a υ τ → PhaseIn p q → AltTy S Γ q a υ τ

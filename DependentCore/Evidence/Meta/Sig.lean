@@ -17,6 +17,7 @@ theorem WfCtx.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {�
   | .empty h0 => .empty hS
   | .ty h0 h1 => .ty (HasType.sigW hS hsub h0) h1
   | .prf h0 h1 => .prf (HasType.sigW hS hsub h0) h1
+  | .irr h0 h1 => .irr (HasType.sigW hS hsub h0) h1
 theorem HasType.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ : Tele} {q : Phase} {t κ : Tm} : HasType S' Γ q t κ → HasType S Γ q t κ
   | .var h0 h1 h2 => .var (WfCtx.sigW hS hsub h0) h1 h2
   | .tycon h0 h1 => .tycon (WfCtx.sigW hS hsub h0) (hsub _ h1)
@@ -30,23 +31,24 @@ theorem HasType.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) 
   | .lam h0 h1 => .lam h0 (HasType.sigW hS hsub h1)
   | .case h0 h1 h2 h3 h4 h5 => .case (HasType.sigW hS hsub h0) h1 h2 (hsub _ h3) h4 (fun a ha => AltTy.sigW hS hsub (h5 a ha))
   | .dcase h0 h1 h2 h3 h4 h5 => .dcase (HasType.sigW hS hsub h0) h1 h2 (hsub _ h3) h4 (fun a ha => DAltTy.sigW hS hsub (h5 a ha))
-  | .resp h0 h1 => .resp (TelcoTy.sigW hS hsub h0) (HasType.sigW hS hsub h1)
-  | .left h0 h1 h2 => .left (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
-  | .right h0 h1 h2 => .right (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
-  | .dom h0 => .dom (HasType.sigW hS hsub h0)
-  | .cod h0 => .cod (HasType.sigW hS hsub h0)
-  | .ax h0 h1 => .ax (WfCtx.sigW hS hsub h0) (hsub _ h1)
-  | .app_ty h0 h1 h2 => .app_ty h0 (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
-  | .app_prf h0 h1 h2 => .app_prf (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
-  | .quant_ty h0 h1 h2 h3 h4 => .quant_ty h0 (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2) (HasType.sigW hS hsub h3) (HasType.sigW hS hsub h4)
-  | .quant_prf h0 h1 h2 h3 => .quant_prf (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2) (HasType.sigW hS hsub h3)
-  | .dcase_cong h0 h1 h2 h3 => .dcase_cong (HasType.sigW hS hsub h0) (CongAlts.sigW hS hsub h1) (HasType.sigW hS hsub h2) (HasType.sigW hS hsub h3)
-  | .cast_prf h0 h1 h2 => .cast_prf (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) h2
-  | .inst_ty h0 h1 h2 => .inst_ty h0 (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
-  | .inst_prf h0 h1 h2 => .inst_prf (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
-  | .coh h0 h1 => .coh (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1)
-  | .step h0 h1 h2 => .step (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (KStep.sigW hS hsub h2)
-  | .kind h0 => .kind (HasType.sigW hS hsub h0)
+  | .resp hq h0 h1 => .resp hq (TelcoTy.sigW hS hsub h0) (HasType.sigW hS hsub h1)
+  | .left hq h0 h1 h2 r1 r2 => .left hq (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2) r1 r2
+  | .right hq h0 h1 h2 r1 r2 => .right hq (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2) r1 r2
+  | .dom hq h0 => .dom hq (HasType.sigW hS hsub h0)
+  | .cod hq h0 => .cod hq (HasType.sigW hS hsub h0)
+  | .ax hq h0 h1 => .ax hq (WfCtx.sigW hS hsub h0) (hsub _ h1)
+  | .app_ty hq h0 h1 h2 => .app_ty hq h0 (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
+  | .app_prf hq h0 h1 h2 => .app_prf hq (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
+  | .quant_ty hq h0 h1 h2 h3 h4 => .quant_ty hq h0 (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2) (HasType.sigW hS hsub h3) (HasType.sigW hS hsub h4)
+  | .quant_prf hq h0 h1 h2 h3 => .quant_prf hq (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2) (HasType.sigW hS hsub h3)
+  | .dcase_cong hq h0 h1 h2 h3 => .dcase_cong hq (HasType.sigW hS hsub h0) (CongAlts.sigW hS hsub h1) (HasType.sigW hS hsub h2) (HasType.sigW hS hsub h3)
+  | .cast_prf hq h0 h1 h2 => .cast_prf hq (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) h2
+  | .inst_ty hq h0 h1 h2 => .inst_ty hq h0 (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
+  | .inst_prf hq hp h0 h1 h2 => .inst_prf hq hp (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
+  | .coh hq h0 h1 => .coh hq (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1)
+  | .step hq h0 h1 h2 h3 => .step hq (HasType.sigW hS hsub h0) (HasType.sigW hS hsub h1) (KStep.sigW hS hsub h2)
+      (fun t γ e => HasType.sigW hS hsub (h3 t γ e))
+  | .kind hq h0 => .kind hq (HasType.sigW hS hsub h0)
 theorem AltTy.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ : Tele} {q : Phase} {a : Alt} {υ τ : Tm} : AltTy S' Γ q a υ τ → AltTy S Γ q a υ τ
   | .alt h0 h1 h2 h3 h4 => .alt (hsub _ h0) h1 (HasType.sigW hS hsub h2) (HasType.sigW hS hsub h3) h4
 theorem DAltTy.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ : Tele} {q : Phase} {a : Alt} {s υ τ : Tm} : DAltTy S' Γ q a s υ τ → DAltTy S Γ q a s υ τ
@@ -54,12 +56,12 @@ theorem DAltTy.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {
 theorem VecTy.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ : Tele} {δ : Vec} {Δ : Tele} : VecTy S' Γ δ Δ → VecTy S Γ δ Δ
   | .nil h0 => .nil (WfCtx.sigW hS hsub h0)
   | .snoc h0 h1 => .snoc (VecTy.sigW hS hsub h0) (HasType.sigW hS hsub h1)
-theorem TelcoTy.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ : Tele} {ω : Telco} {Δ : Tele} : TelcoTy S' Γ ω Δ → TelcoTy S Γ ω Δ
+theorem TelcoTy.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ : Tele} {q : Phase} {ω : Telco} {Δ : Tele} : TelcoTy S' Γ q ω Δ → TelcoTy S Γ q ω Δ
   | .nil h0 => .nil (WfCtx.sigW hS hsub h0)
   | .ty h0 h1 h2 h3 h4 => .ty (TelcoTy.sigW hS hsub h0) h1 (HasType.sigW hS hsub h2) (HasType.sigW hS hsub h3) (HasType.sigW hS hsub h4)
-  | .prf h0 h1 h2 => .prf (TelcoTy.sigW hS hsub h0) (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
+  | .prf h0 hp h1 h2 => .prf (TelcoTy.sigW hS hsub h0) hp (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
   | .dyn h0 => .dyn (TelcoTy.sigW hS hsub h0)
-theorem CongAlts.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ : Tele} {ηs : List Tm} {as as' : List Alt} : CongAlts S' Γ ηs as as' → CongAlts S Γ ηs as as'
+theorem CongAlts.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ : Tele} {q : Phase} {ηs : List Tm} {as as' : List Alt} : CongAlts S' Γ q ηs as as' → CongAlts S Γ q ηs as as'
   | .nil => .nil
   | .cons h0 h1 h2 h3 h4 => .cons h0 (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2) (HasType.sigW hS hsub h3) (CongAlts.sigW hS hsub h4)
 theorem Step.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ : Tele} {t t' : Tm} : Step S' Γ t t' → Step S Γ t t'
@@ -72,7 +74,7 @@ theorem Step.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ
   | .defn h0 h1 => .defn (hsub _ h0) h1
   | .beta => .beta
   | .tpush h0 h1 h2 => .tpush h0 h1 (HasType.sigW hS hsub h2)
-  | .cpush h0 h1 => .cpush h0 (HasType.sigW hS hsub h1)
+  | .cpush hp h0 h1 => .cpush hp h0 (HasType.sigW hS hsub h1)
   | .push h0 h1 => .push h0 (HasType.sigW hS hsub h1)
   | .coe h0 h1 h2 => .coe h0 (HasType.sigW hS hsub h1) (HasType.sigW hS hsub h2)
 theorem KStep.sigW {S S' : Sig} (hS : WfSig S) (hsub : ∀ e ∈ S', e ∈ S) {Γ : Tele} {t t' : Tm} : KStep S' Γ t t' → KStep S Γ t t'
@@ -85,11 +87,11 @@ end
 /-- The conditions checked when an entry is added to a signature `S`. -/
 def SigEnt.Ok (S : Sig) : SigEnt → Prop
   | .tycon _ params _ => params.AllAt .all ∧ WfCtx S params
-  | .con p K D params fields => p ≠ .prf ∧ params.AllAt .all ∧
+  | .con p K D params fields => ¬ p.IsPrf ∧ params.AllAt .all ∧
       (∃ Ks, .tycon D params Ks ∈ S ∧ K ∈ Ks) ∧
       HasType S (params.append fields) .all
         (Tm.apps (.rigid (.tycon D)) (params.vars fields.length)) .star
-  | .fn p _ Δ κ => p ≠ .prf ∧ HasType S Δ .all κ .star
+  | .fn p _ Δ κ => ¬ p.IsPrf ∧ HasType S Δ .all κ .star
   | .fndef p F Δ κ t => .fn p F Δ κ ∈ S ∧ HasType S Δ p t κ
   | .ax _ φ => IsProp φ ∧ HasType S .nil .all φ .star
 

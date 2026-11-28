@@ -1,14 +1,14 @@
-import DependentCore.Evidence.Meta.Progress
+import DependentCore.Evidence.Meta.Consistency
 import DependentCore.Evidence.Thesis
 
 /-!
-# Coercions are inconsistent
+# The thesis's coercions are inconsistent
 
 The thesis claims (Theorem "Consistency") that, for a good signature, closed
-coercions only relate value types with the same head.  This fails, for the
-repaired rules and for those of the thesis alike: general recursion at the
-type level lets a proposition `φ` be equivalent to `φ ⇒ A ~ B`, and the rules
-`quant_prf` and `inst_prf` then prove `A ~ B` by Curry's paradox.
+coercions only relate value types with the same head.  This fails for the rules
+of the thesis: general recursion at the type level lets a proposition `φ` be
+equivalent to `φ ⇒ A ~ B`, and the rules `quant_prf` and `inst_prf` then prove
+`A ~ B` by Curry's paradox.
 
 Concretely, take type constructors `A` and `B`, and static functions with
 mutually recursive definitions
@@ -41,17 +41,19 @@ Under the binder, the proof of `A ~ B` instantiates a quantified equation
 derived from `c`, and the `inst` cases of the Basic Lemma need that equation
 at index `l + 1`, which is not available.
 
+In the repaired rules (`DependentCore.Evidence.Typing`), the assumptions bound
+by `quant_prf` are unavailable as evidence (they are bound at phase `irr`), so
+step 2 is not possible, and the repaired rules are consistent
+(`DependentCore.Evidence.Meta.Consistency`).
+
 This file proves:
 
-* `Paradox.not_consistent`: `Consistent S` fails for this signature, which is
-  valid (`Paradox.S_ok`), complete (`Paradox.S_complete`) and has no axioms
-  (`Paradox.S_no_axioms`);
-* `Paradox.not_progress`: the failure breaks progress, since the closed runtime
-  expression `case (a ▷ γ) of { b → a }`, where `γ : A ~ B` is the coercion
-  above, is well-typed (`Paradox.stuck_ty`) but stuck;
-* `ThesisParadox.absurd_closed`: the same signature is valid under the rules
-  of the thesis (`DependentCore.Evidence.Thesis`), which also derive a closed
-  coercion `A ~ B`.
+* `ThesisParadox.absurd_closed`: the signature is valid under the rules of the
+  thesis (`DependentCore.Evidence.Thesis`), which derive a closed coercion
+  `A ~ B`;
+* `Paradox.consistent`: the same signature is valid (`Paradox.S_ok`), complete
+  (`Paradox.S_complete`) and has no axioms (`Paradox.S_no_axioms`) under the
+  repaired rules, and is consistent for them.
 -/
 
 namespace DependentCore.Evidence
@@ -121,17 +123,17 @@ end Typing
 theorem S₅_ok : WfSig S₅ := by
   have h₀ : WfSig S₀ := .tycon .empty (by simp [Sig.Fresh]) trivial (.empty .empty)
   have h₁ : WfSig S₁ :=
-    .con (Ks := ["a"]) h₀ (by simp [Sig.Fresh, SigEnt.decl, S₀]) (by simp) trivial
-      (by simp [S₀]) (by simp)
+    .con (Ks := ["a"]) h₀ (by simp [Sig.Fresh, SigEnt.decl, S₀]) (by decide) trivial
+      (by simp [S₀]) (by decide)
       (.tycon (D := "A") (params := .nil) (Ks := ["a"]) (.empty h₀) (by simp [S₀]))
   have h₂ : WfSig S₂ := .tycon h₁ (by simp [Sig.Fresh, SigEnt.decl, S₁, S₀]) trivial (.empty h₁)
   have h₃ : WfSig S₃ :=
-    .con (Ks := ["b"]) h₂ (by simp [Sig.Fresh, SigEnt.decl, S₂, S₁, S₀]) (by simp) trivial
-      (by simp [S₂]) (by simp)
+    .con (Ks := ["b"]) h₂ (by simp [Sig.Fresh, SigEnt.decl, S₂, S₁, S₀]) (by decide) trivial
+      (by simp [S₂]) (by decide)
       (.tycon (D := "B") (params := .nil) (Ks := ["b"]) (.empty h₂) (by simp [S₂]))
   have h₄ : WfSig S₄ :=
-    .fn (by simp [Sig.Fresh, SigEnt.decl, S₃, S₂, S₁, S₀]) (by simp) h₃ (.star (.empty h₃))
-  exact .fn (by simp [Sig.Fresh, SigEnt.decl, S₄, S₃, S₂, S₁, S₀]) (by simp) h₄
+    .fn (by simp [Sig.Fresh, SigEnt.decl, S₃, S₂, S₁, S₀]) (by decide) h₃ (.star (.empty h₃))
+  exact .fn (by simp [Sig.Fresh, SigEnt.decl, S₄, S₃, S₂, S₁, S₀]) (by decide) h₄
     (.star (.empty h₄))
 
 theorem S₆_ok : WfSig S₆ :=
@@ -154,189 +156,10 @@ theorem S_complete : Complete S := by
 theorem S_no_axioms : ∀ C φ', SigEnt.ax C φ' ∉ S := by
   simp [S, S₆, S₅, S₄, S₃, S₂, S₁, S₀]
 
-/-! ## The paradox -/
-
 theorem sub : ∀ e ∈ S₅, e ∈ S := fun _ h => by simp [S, S₆, h]
 
-section Derivation
-
-variable {Γ : Tele} (hΓ : WfCtx S Γ)
-
-include hΓ
-
-/-- `F() ~ (prf c : φ . A)`. -/
-theorem stepF : HasType S Γ .prf (.step FF) (Tm.eqTy .star .star FF bodyF) :=
-  .step (FF_ty sub hΓ) (bodyF_ty sub hΓ)
-    (.on (.defn (p := .all) (Δ := .nil) (κ := .star) (t := bodyF) (by simp [S, S₆]) rfl))
-
-/-- `G() ~ (prf c : φ . B)`. -/
-theorem stepG : HasType S Γ .prf (.step GG) (Tm.eqTy .star .star GG bodyG) :=
-  .step (GG_ty sub hΓ) (bodyG_ty sub hΓ)
-    (.on (.defn (p := .all) (Δ := .nil) (κ := .star) (t := bodyG) (by simp [S]) rfl))
-
-/-- From a proof of `φ`, a coercion `(prf c : φ . A) ~ (prf c : φ . B)`. -/
-def quantEq (c : Tm) : Tm :=
-  Tm.trans .star bodyF .star GG .star bodyG
-    (Tm.trans .star bodyF .star FF .star GG
-      (Tm.sym .star .star FF bodyF (.step FF)) c)
-    (.step GG)
-
-theorem quantEq_ty {c : Tm} (hc : HasType S Γ .prf c φ) :
-    HasType S Γ .prf (quantEq c) (Tm.eqTy .star .star bodyF bodyG) := by
-  have hs := HasType.star hΓ
-  have h₁ := HasType.sym' (stepF hΓ) hs hs (FF_ty sub hΓ) (bodyF_ty sub hΓ)
-  have h₂ := HasType.trans' h₁ hc hs hs hs (bodyF_ty sub hΓ) (FF_ty sub hΓ) (GG_ty sub hΓ)
-  exact HasType.trans' h₂ (stepG hΓ) hs hs hs (bodyF_ty sub hΓ) (GG_ty sub hΓ) (bodyG_ty sub hΓ)
-
-/-- From a proof `c` of `φ`, a coercion `A ~ B`: instantiate both sides of
-`quantEq c` with `c`. -/
-def absurd (c : Tm) : Tm := .instPrf (quantEq c) c c
-
-theorem absurd_ty {c : Tm} (hc : HasType S Γ .prf c φ) :
-    HasType S Γ .prf (absurd c) (Tm.eqTy .star .star A B) :=
-  .inst_prf (quantEq_ty hΓ hc) hc hc
-
-/-- Discharging the assumption: `(prf c : φ . A) ~ (prf c : φ . B)`. -/
-def quantCong : Tm :=
-  .congQuant .prf (Tm.refl φ) (.lam .prf φ (.lam .prf φ (absurd (.var 1))))
-
-theorem quantCong_ty :
-    HasType S Γ .prf quantCong (Tm.eqTy .star .star bodyF bodyG) := by
-  have h₁ := ctx_φ sub hΓ
-  have h₂ := ctx_φ sub h₁
-  have hc : HasType S (.snoc (.snoc Γ .prf φ) .prf φ) .prf (.var 1) φ :=
-    .var h₂ (.there .here) (.refl _)
-  have hb := absurd_ty h₂ hc
-  exact .quant_prf (A_ty sub h₁) (B_ty sub h₁) (HasType.refl' (φ_ty sub hΓ))
-    (.lam trivial (.lam trivial hb))
-
-/-- A closed proof of `φ = F() ~ G()`. -/
-def proofφ : Tm :=
-  Tm.trans .star FF .star bodyG .star GG
-    (Tm.trans .star FF .star bodyF .star bodyG (.step FF) quantCong)
-    (Tm.sym .star .star GG bodyG (.step GG))
-
-theorem proofφ_ty : HasType S Γ .prf proofφ φ := by
-  have hs := HasType.star hΓ
-  have h₁ := HasType.trans' (stepF hΓ) (quantCong_ty hΓ) hs hs hs (FF_ty sub hΓ)
-    (bodyF_ty sub hΓ) (bodyG_ty sub hΓ)
-  have h₂ := HasType.sym' (stepG hΓ) hs hs (GG_ty sub hΓ) (bodyG_ty sub hΓ)
-  exact HasType.trans' h₁ h₂ hs hs hs (FF_ty sub hΓ) (bodyG_ty sub hΓ) (GG_ty sub hΓ)
-
-end Derivation
-
-/-- A closed coercion `A ~ B` between distinct type constructors. -/
-theorem absurd_closed : HasType S .nil .prf (absurd proofφ) (Tm.eqTy .star .star A B) :=
-  absurd_ty (.empty S_ok) (proofφ_ty (.empty S_ok))
-
-theorem not_sameHead : ¬ SameHead A B := by
-  rintro (⟨_, _, _, _, _, h, _⟩ | ⟨h, l, l', e, e'⟩)
-  · cases h
-  · have e₁ : Tm.apps (.rigid (.tycon "A")) [] = Tm.apps (.rigid h) l := e
-    have e₂ : Tm.apps (.rigid (.tycon "B")) [] = Tm.apps (.rigid h) l' := e'
-    have := (Tm.apps_rigid_inj e₁).1.trans (Tm.apps_rigid_inj e₂).1.symm
-    simp at this
-
-/-- **Consistency fails**: there is a valid, complete, axiom-free signature
-with a closed coercion between value types with different heads. -/
-theorem not_consistent : ¬ Consistent S := fun h =>
-  not_sameHead (h _ A B absurd_closed (.rigid _ []) (.rigid _ []))
-
-/-! ## Progress fails -/
-
-/-- The coercion `γ : A ~ B`. -/
-def γ : Tm := absurd proofφ
-
-/-- `case (a ▷ γ) of { b → a }`: a runtime expression of type `A`. -/
-def stuck : Tm := .case .case (.cast a γ) (.cons (.mk "b" .nil a) .nil)
-
-theorem a_ty : HasType S .nil .dyn a A :=
-  .con (p := .pi) (D := "A") (params := .nil) (fields := .nil) (.empty S_ok)
-    (by simp [S, S₆, S₅, S₄, S₃, S₂, S₁]) .pi_dyn
-
-theorem stuck_ty : HasType S .nil .dyn stuck A := by
-  refine .case (D := "B") (υs := []) (params := .nil) (Ks := ["b"])
-    (.cast a_ty absurd_closed (by simp)) (by simp) (by simp)
-    (by simp [S, S₆, S₅, S₄, S₃, S₂]) ?_ ?_
-  · intro K hK
-    simp only [List.mem_singleton] at hK
-    subst hK
-    exact ⟨_, _, rfl⟩
-  intro alt halt
-  simp only [Alts.toList, List.mem_singleton] at halt
-  subst halt
-  exact .alt (p := .pi) (K := "b") (D := "B") (params := .nil) (fields := .nil) (υs := .nil)
-    (by simp [S, S₆, S₅, S₄, S₃]) rfl a_ty (A_ty sub (.empty S_ok)) .pi_dyn
-
-theorem rigid_no_step {h : Head} {t' : Tm} : ¬ Step S .nil (.rigid h) t' := by
-  intro hs
-  generalize e : Tm.rigid h = x at hs
-  cases hs <;> cases e
-
-theorem apps_ne_cast {h : Head} {l : List (Phase × Tm)} {v η : Tm} :
-    Tm.apps (.rigid h) l ≠ .cast v η := by
-  intro e
-  have := congrArg (fun t => t.headArgs.1) e
-  simp [Tm.headArgs_apps, Tm.headArgs] at this
-
-theorem apps_ne_case {h : Head} {l : List (Phase × Tm)} {d : CaseKind} {s : Tm} {as : Alts} :
-    Tm.apps (.rigid h) l ≠ .case d s as := by
-  intro e
-  have := congrArg (fun t => t.headArgs.1) e
-  simp [Tm.headArgs_apps, Tm.headArgs] at this
-
-/-- The scrutinee `a ▷ γ` cannot take a step: `kpush` does not apply, since
-`γ` does not relate two instances of `A`. -/
-theorem scrutinee_no_kstep {t' : Tm} : ¬ KStep S .nil (.cast a γ) t' := by
-  intro hs
-  generalize e : Tm.cast a γ = x at hs
-  cases hs with
-  | kpush hγ hK _ _ _ =>
-    simp only [Tm.cast.injEq] at e
-    obtain ⟨e₁, rfl⟩ := e
-    obtain ⟨hK', hl⟩ := Tm.apps_rigid_inj (l := []) e₁
-    simp only [Head.con.injEq] at hK'
-    subst hK'
-    have hl' := hl.symm
-    simp only [List.append_eq_nil_iff, List.map_eq_nil_iff] at hl'
-    obtain ⟨rfl, rfl⟩ := hl'
-    simp [S, S₆, S₅, S₄, S₃, S₂, S₁, S₀] at hK
-    obtain ⟨-, rfl, rfl, rfl⟩ := hK
-    have := HasType.unique S_ok absurd_closed hγ
-    obtain ⟨-, -, -, h⟩ := Tm.eqTy_inj this
-    have := (Tm.apps_rigid_inj (l := []) h).1
-    simp at this
-  | on hs =>
-    subst e
-    generalize e : Tm.cast a γ = x at hs
-    cases hs with
-    | cx_cast hs =>
-      simp only [Tm.cast.injEq] at e
-      obtain ⟨rfl, rfl⟩ := e
-      exact rigid_no_step hs
-    | coe => simp only [Tm.cast.injEq] at e; cases e.1
-    | _ => cases e
-
-/-- **Progress fails**: `stuck` is a closed, well-typed runtime expression
-that is neither a value nor a coerced value, and cannot take a step. -/
-theorem not_progress : ¬ Progresses S stuck := by
-  rintro (hv | ⟨v, η, e, -⟩ | ⟨t', hs⟩)
-  · generalize e : stuck = x at hv
-    cases hv with
-    | con => exact apps_ne_case e.symm
-    | _ => cases e
-  · cases e
-  · generalize e : stuck = x at hs
-    cases hs with
-    | cx_case hk =>
-      simp only [stuck, Tm.case.injEq] at e
-      obtain ⟨-, rfl, -⟩ := e
-      exact scrutinee_no_kstep hk
-    | case =>
-      simp only [stuck, Tm.case.injEq] at e
-      exact apps_ne_cast e.2.1.symm
-    | dcase => simp [stuck] at e
-    | _ => cases e
+/-- Under the repaired rules, the signature is consistent. -/
+theorem consistent : Consistent S := consistent_of_no_axioms S_ok S_no_axioms
 
 end Paradox
 
@@ -454,8 +277,8 @@ theorem ω_ty : Thesis.TelcoTy S Γ ω Δ₂ :=
     (stepG hΓ) (GG_ty sub hΓ) (bodyG_ty sub hΓ)
 
 theorem ctx₂ : Thesis.WfCtx S (Γ.append Δ₂) := by
-  have h₁ : Thesis.WfCtx S (.snoc Γ .all .star) := .ty (.star hΓ) (by simp)
-  exact .ty (.star h₁) (by simp)
+  have h₁ : Thesis.WfCtx S (.snoc Γ .all .star) := .ty (.star hΓ) (by simp) (by simp)
+  exact .ty (.star h₁) (by simp) (by simp)
 
 /-- `(F() ~ G()) ~ ((prf c : φ . A) ~ (prf c : φ . B))`, by `resp` over `x ~ y`. -/
 def unfoldφ : Tm := .resp ω Δ₂ (Tm.eqTy .star .star (.var 1) (.var 0))

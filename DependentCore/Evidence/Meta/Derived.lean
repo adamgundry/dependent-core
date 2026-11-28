@@ -92,9 +92,10 @@ theorem HasType.eqTy {S : Sig} {Γ : Tele} {κ₁ κ₂ τ₁ τ₂ : Tm}
 
 /-! ## Derivable coercions -/
 
-theorem HasType.refl' {S : Sig} {Γ : Tele} {τ κ : Tm} (h : HasType S Γ .all τ κ) :
-    HasType S Γ .prf (Tm.refl τ) (Tm.eqTy κ κ τ τ) := by
-  have := HasType.resp (ω := .nil) (Δ := .nil) (.nil h.wfCtx) h
+theorem HasType.refl' {S : Sig} {Γ : Tele} {q : Phase} {τ κ : Tm} (h : HasType S Γ .all τ κ)
+    (hq : q.IsPrf := by first | exact trivial | assumption) :
+    HasType S Γ q (Tm.refl τ) (Tm.eqTy κ κ τ τ) := by
+  have := HasType.resp (q := q) (ω := .nil) (Δ := .nil) hq (.nil h.wfCtx) h
   simpa [Telco.lefts, Telco.rights, Vec.toSubst, Tm.subst_var] using this
 
 theorem WfCtx.symTele {S : Sig} {Γ : Tele} (hΓ : WfCtx S Γ) :
@@ -118,45 +119,47 @@ theorem HasType.symBody {S : Sig} {Γ : Tele} {κ₁ τ₁ : Tm} (hκ₁ : HasTy
   · exact HasType.eqTy hκ ha hτ hb
   · exact HasType.eqTy ha hκ hb hτ
 
-theorem HasType.sym' {S : Sig} {Γ : Tele} {κ₁ κ₂ τ₁ τ₂ γ : Tm}
-    (hγ : HasType S Γ .prf γ (Tm.eqTy κ₁ κ₂ τ₁ τ₂))
+theorem HasType.sym' {S : Sig} {Γ : Tele} {q : Phase} {κ₁ κ₂ τ₁ τ₂ γ : Tm}
+    (hγ : HasType S Γ q γ (Tm.eqTy κ₁ κ₂ τ₁ τ₂))
     (hκ₁ : HasType S Γ .all κ₁ .star) (hκ₂ : HasType S Γ .all κ₂ .star)
-    (hτ₁ : HasType S Γ .all τ₁ κ₁) (hτ₂ : HasType S Γ .all τ₂ κ₂) :
-    HasType S Γ .prf (Tm.sym κ₁ κ₂ τ₁ τ₂ γ) (Tm.eqTy κ₂ κ₁ τ₂ τ₁) := by
-  have hω : TelcoTy S Γ (.snocTy (.snocTy .nil κ₁ κ₂ (.kind γ)) τ₁ τ₂ γ) Tm.symTele :=
-    .ty (.ty (.nil hκ₁.wfCtx) trivial (by simpa using HasType.kind hγ)
+    (hτ₁ : HasType S Γ .all τ₁ κ₁) (hτ₂ : HasType S Γ .all τ₂ κ₂)
+    (hq : q.IsPrf := by first | exact trivial | assumption) :
+    HasType S Γ q (Tm.sym κ₁ κ₂ τ₁ τ₂ γ) (Tm.eqTy κ₂ κ₁ τ₂ τ₁) := by
+  have hω : TelcoTy S Γ q (.snocTy (.snocTy .nil κ₁ κ₂ (.kind γ)) τ₁ τ₂ γ) Tm.symTele :=
+    .ty (.ty (.nil hκ₁.wfCtx) trivial (by simpa using HasType.kind hq hγ)
       (by simpa using hκ₁) (by simpa using hκ₂)) trivial
       (by simpa [Telco.lefts, Telco.rights, Vec.toSubst] using hγ)
       (by simpa [Telco.lefts, Vec.toSubst] using hτ₁)
       (by simpa [Telco.rights, Vec.toSubst] using hτ₂)
-  have hr := HasType.resp hω (hκ₁.symBody hτ₁ true)
+  have hr := HasType.resp hq hω (hκ₁.symBody hτ₁ true)
   have e : ∀ (a b : Tm), (κ₁.shift 2).subst (Vec.snoc (Vec.snoc .nil a) b).toSubst = κ₁ :=
     fun a b => Tm.shift_subst_toSubst κ₁ (.snoc (.snoc .nil a) b)
   have e' : ∀ (a b : Tm), (τ₁.shift 2).subst (Vec.snoc (Vec.snoc .nil a) b).toSubst = τ₁ :=
     fun a b => Tm.shift_subst_toSubst τ₁ (.snoc (.snoc .nil a) b)
   simp only [if_true, Telco.lefts, Telco.rights, Tm.eqTy_subst, Tm.star_subst, e, e'] at hr
-  exact .cast_prf (HasType.refl' hτ₁) hr (.eq _ _ _ _)
+  exact .cast_prf hq (HasType.refl' hτ₁ hq) hr (.eq _ _ _ _)
 
-theorem HasType.trans' {S : Sig} {Γ : Tele} {κ₁ κ₂ κ₃ τ₁ τ₂ τ₃ γ₁ γ₂ : Tm}
-    (hγ₁ : HasType S Γ .prf γ₁ (Tm.eqTy κ₁ κ₂ τ₁ τ₂))
-    (hγ₂ : HasType S Γ .prf γ₂ (Tm.eqTy κ₂ κ₃ τ₂ τ₃))
+theorem HasType.trans' {S : Sig} {Γ : Tele} {q : Phase} {κ₁ κ₂ κ₃ τ₁ τ₂ τ₃ γ₁ γ₂ : Tm}
+    (hγ₁ : HasType S Γ q γ₁ (Tm.eqTy κ₁ κ₂ τ₁ τ₂))
+    (hγ₂ : HasType S Γ q γ₂ (Tm.eqTy κ₂ κ₃ τ₂ τ₃))
     (hκ₁ : HasType S Γ .all κ₁ .star) (hκ₂ : HasType S Γ .all κ₂ .star)
     (hκ₃ : HasType S Γ .all κ₃ .star)
-    (hτ₁ : HasType S Γ .all τ₁ κ₁) (hτ₂ : HasType S Γ .all τ₂ κ₂) (hτ₃ : HasType S Γ .all τ₃ κ₃) :
-    HasType S Γ .prf (Tm.trans κ₁ τ₁ κ₂ τ₂ κ₃ τ₃ γ₁ γ₂) (Tm.eqTy κ₁ κ₃ τ₁ τ₃) := by
-  have hω : TelcoTy S Γ (.snocTy (.snocTy .nil κ₂ κ₃ (.kind γ₂)) τ₂ τ₃ γ₂) Tm.symTele :=
-    .ty (.ty (.nil hκ₁.wfCtx) trivial (by simpa using HasType.kind hγ₂)
+    (hτ₁ : HasType S Γ .all τ₁ κ₁) (hτ₂ : HasType S Γ .all τ₂ κ₂) (hτ₃ : HasType S Γ .all τ₃ κ₃)
+    (hq : q.IsPrf := by first | exact trivial | assumption) :
+    HasType S Γ q (Tm.trans κ₁ τ₁ κ₂ τ₂ κ₃ τ₃ γ₁ γ₂) (Tm.eqTy κ₁ κ₃ τ₁ τ₃) := by
+  have hω : TelcoTy S Γ q (.snocTy (.snocTy .nil κ₂ κ₃ (.kind γ₂)) τ₂ τ₃ γ₂) Tm.symTele :=
+    .ty (.ty (.nil hκ₁.wfCtx) trivial (by simpa using HasType.kind hq hγ₂)
       (by simpa using hκ₂) (by simpa using hκ₃)) trivial
       (by simpa [Telco.lefts, Telco.rights, Vec.toSubst] using hγ₂)
       (by simpa [Telco.lefts, Vec.toSubst] using hτ₂)
       (by simpa [Telco.rights, Vec.toSubst] using hτ₃)
-  have hr := HasType.resp hω (hκ₁.symBody hτ₁ false)
+  have hr := HasType.resp hq hω (hκ₁.symBody hτ₁ false)
   have e : ∀ (a b : Tm), (κ₁.shift 2).subst (Vec.snoc (Vec.snoc .nil a) b).toSubst = κ₁ :=
     fun a b => Tm.shift_subst_toSubst κ₁ (.snoc (.snoc .nil a) b)
   have e' : ∀ (a b : Tm), (τ₁.shift 2).subst (Vec.snoc (Vec.snoc .nil a) b).toSubst = τ₁ :=
     fun a b => Tm.shift_subst_toSubst τ₁ (.snoc (.snoc .nil a) b)
   simp only [Bool.false_eq_true, if_false, Telco.lefts, Telco.rights, Tm.eqTy_subst,
     Tm.star_subst, e, e'] at hr
-  exact .cast_prf hγ₁ hr (.eq _ _ _ _)
+  exact .cast_prf hq hγ₁ hr (.eq _ _ _ _)
 
 end DependentCore.Evidence

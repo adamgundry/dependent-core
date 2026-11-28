@@ -7,13 +7,16 @@ Theorem "Progress": a closed well-typed expression (at a non-proof phase) is a
 value, a coerced value, or can take a step.
 
 The thesis derives progress from the consistency of closed coercions (Theorem
-"Consistency"), which it proves using a step-indexed compatibility relation on
-types.  Here consistency is an explicit hypothesis (`Consistent`), as is the
+"Consistency").  Here consistency is a hypothesis (`Consistent`), as is the
 requirement that every declared function has a definition (`Complete`; the
-thesis's notion of a "good" signature includes both).  Consistency cannot
-be proved for all good signatures: `DependentCore.Evidence.Inconsistency`
-gives a valid, complete, axiom-free signature for which it fails, together
-with a stuck closed term.
+thesis's notion of a "good" signature includes both).  Consistency holds for
+valid signatures without axioms (`DependentCore.Evidence.Meta.Consistency`,
+which also proves type safety without the hypothesis); it fails for the rules of
+the thesis (`DependentCore.Evidence.Inconsistency`).
+
+Progress is stated for the runtime phases `Π` and `dyn`, as in the thesis
+(which states it for `dyn`).  Types (phase `∀`) can get stuck, as the casts
+they contain are irrelevant proofs, which need not be consistent.
 -/
 
 namespace DependentCore.Evidence
@@ -171,10 +174,22 @@ theorem con_spine_dt {S : Sig} {Γ : Tele} {q : Phase} {K D : Name} {l l' : List
 
 /-! ## Scrutinees -/
 
+/-- The runtime phases `Π` and `dyn`, at which expressions are evaluated. -/
+def Phase.IsRun (q : Phase) : Prop := q = .pi ∨ q = .dyn
+
+theorem Phase.IsRun.coe {q : Phase} (hq : q.IsRun) : q.coe = .prf := by
+  rcases hq with rfl | rfl <;> rfl
+
+theorem Phase.IsRun.not_isPrf {q : Phase} (hq : q.IsRun) : ¬ q.IsPrf := by
+  rcases hq with rfl | rfl <;> decide
+
+theorem Phase.IsRun.pi_rel {q : Phase} (hq : q.IsRun) : (Phase.pi.rel q).IsRun := by
+  rcases hq with rfl | rfl <;> exact .inl rfl
+
 /-- A closed scrutinee of a datatype is an applied data constructor or can take a
 step (possibly pushing a coercion into the arguments of a data constructor). -/
 theorem scrutinee_progress {S : Sig} (hcons : Consistent S) {q : Phase} {t : Tm} {D : Name}
-    {υs : List Tm} (hq : q ≠ .prf) (ht : HasType S .nil q t (dtApp D υs)) (hp : Progresses S t) :
+    {υs : List Tm} (hq : q.IsRun) (ht : HasType S .nil q t (dtApp D υs)) (hp : Progresses S t) :
     (∃ p K params fields tys args, t = Tm.apps (.rigid (.con K)) (tys ++ args) ∧
       .con p K D params fields ∈ S ∧ tys.length = params.length ∧ args.length = fields.length) ∨
     ∃ t', KStep S .nil t t' := by
@@ -185,6 +200,7 @@ theorem scrutinee_progress {S : Sig} (hcons : Consistent S) {q : Phase} {t : Tm}
     exact .inl ⟨p, K, params, fields, tys, args, rfl, hm, h₁, h₂⟩
   · cases ht with
     | cast hv' hγ _ =>
+      rw [hq.coe] at hγ
       rcases hcons _ _ _ hγ (hv.type hv') (.rigid _ _) with
         ⟨p, κ, τ, κ', τ', -, e⟩ | ⟨h, l, l', rfl, e⟩
       · exact absurd e (dtApp_ne_quant _ _ _ _ _)
@@ -198,8 +214,8 @@ theorem scrutinee_progress {S : Sig} (hcons : Consistent S) {q : Phase} {t : Tm}
         have hυ := (dtApp_params_ty hdυ hD hall).length
         rw [Vec.length_ofList] at hυ
         rw [htys]
-        exact .inr ⟨_, .kpush hγ hm (by simp; omega) hυ h₂⟩
-    | cast_prf => exact absurd rfl hq
+        exact .inr ⟨_, .kpush (hγ.phaseIn .prf_irr) hm (by simp; omega) hυ h₂⟩
+    | cast_prf hq' => exact absurd hq' hq.not_isPrf
   · exact .inr ⟨t', .on hst⟩
 
 /-- Coercion of the branches of a dependent case expression always exists. -/
@@ -214,7 +230,7 @@ theorem DAltTy.dcast_exists {S : Sig} {Γ : Tele} {q : Phase} {s υ τ γ s' : T
 /-! ## Progress -/
 
 theorem progress {S : Sig} (hcons : Consistent S) (hcomp : Complete S) {q : Phase} {t κ : Tm} :
-    HasType S .nil q t κ → q ≠ .prf → Progresses S t
+    HasType S .nil q t κ → q.IsRun → Progresses S t
   | .var _ hl _, _ => nomatch hl
   | .tycon _ _, _ => .inl (.con _ [])
   | .con _ _ _, _ => .inl (.con _ [])
@@ -233,33 +249,38 @@ theorem progress {S : Sig} (hcons : Consistent S) (hcomp : Complete S) {q : Phas
         exact .inr (.inr ⟨_, .beta⟩)
     · cases h₁ with
       | cast hv' hγ _ =>
+        rw [hq.coe] at hγ
+        have hγi := hγ.phaseIn .prf_irr
         rcases hcons _ _ _ hγ (hv.type hv') (.quant _ _ _) with
           ⟨p', κ, τ, κ', τ', rfl, e⟩ | ⟨h, l, l', -, e⟩
         · simp only [Tm.quant.injEq] at e
           obtain ⟨rfl, rfl, rfl⟩ := e
           refine .inr (.inr ?_)
           cases p with
-          | all => exact ⟨_, .tpush trivial hv hγ⟩
-          | pi => exact ⟨_, .tpush trivial hv hγ⟩
-          | prf => exact ⟨_, .cpush hv hγ⟩
-          | dyn => exact ⟨_, .push hv hγ⟩
+          | all => exact ⟨_, .tpush trivial hv hγi⟩
+          | pi => exact ⟨_, .tpush trivial hv hγi⟩
+          | prf => exact ⟨_, .cpush trivial hv hγi⟩
+          | dyn => exact ⟨_, .push hv hγi⟩
+          | irr => exact ⟨_, .cpush trivial hv hγi⟩
         · exact absurd e.symm (Tm.apps_rigid_ne_quant _ _ _ _ _)
-      | cast_prf => exact absurd rfl hq
+      | cast_prf hq' => exact absurd hq' hq.not_isPrf
     · exact .inr (.inr ⟨_, .cx_app hf⟩)
   | .quant _ _, _ => .inl (.quant _ _ _)
   | .cast h₁ h₂ _, hq => by
     rcases progress hcons hcomp h₁ hq with hv | ⟨v, γ', rfl, hv⟩ | ⟨t', ht'⟩
     · exact .inr (.inl ⟨_, _, rfl, hv⟩)
     · cases h₁ with
-      | cast _ hγ' _ => exact .inr (.inr ⟨_, .coe hv hγ' h₂⟩)
-      | cast_prf => exact absurd rfl hq
+      | cast _ hγ' _ =>
+        exact .inr (.inr ⟨_, .coe hv (hγ'.phaseIn (Phase.coe_isPrf q).phaseIn_irr)
+          (h₂.phaseIn (Phase.coe_isPrf q).phaseIn_irr)⟩)
+      | cast_prf hq' => exact absurd hq' hq.not_isPrf
     · exact .inr (.inr ⟨_, .cx_cast ht'⟩)
   | .star _, _ => .inl (.con _ [])
   | .eq _, _ => .inl (.con _ [])
   | .lam _ _, _ => .inl (.lam _ _ _)
-  | .case h₀ hq hne hD hex hs, _ => by
+  | .case h₀ hq hne hD hex hs, hq' => by
     have hS := h₀.wfSig
-    rcases scrutinee_progress hcons hq h₀ (progress hcons hcomp h₀ hq) with
+    rcases scrutinee_progress hcons hq' h₀ (progress hcons hcomp h₀ hq') with
       ⟨p, K, params, fields, tys, args, rfl, hm, h₁, h₂⟩ | ⟨t', ht'⟩
     · obtain ⟨-, -, ⟨Ks', hD', hK⟩, -⟩ := hS.entry hm
       obtain ⟨-, rfl⟩ := hS.tycon_unique hD hD'
@@ -269,9 +290,9 @@ theorem progress {S : Sig} (hcons : Consistent S) (hcomp : Complete S) {q : Phas
       obtain ⟨-, -, -, rfl⟩ := hS.con_unique hm hm'
       exact .inr (.inr ⟨_, .case hf (by simp [h₂])⟩)
     · exact .inr (.inr ⟨_, .cx_case ht'⟩)
-  | .dcase (q := q) h₀ hq hne hD hex hs, _ => by
+  | .dcase (q := q) h₀ hq hne hD hex hs, hq' => by
     have hS := h₀.wfSig
-    have hq₀ : Phase.pi.rel q ≠ .prf := Phase.rel_ne_prf _ _ (by decide)
+    have hq₀ := hq'.pi_rel
     rcases scrutinee_progress hcons hq₀ h₀ (progress hcons hcomp h₀ hq₀) with
       ⟨p, K, params, fields, tys, args, rfl, hm, h₁, h₂⟩ | ⟨s', hs'⟩
     · obtain ⟨-, -, ⟨Ks', hD', hK⟩, -⟩ := hS.entry hm
@@ -283,27 +304,27 @@ theorem progress {S : Sig} (hcons : Consistent S) (hcomp : Complete S) {q : Phas
       exact .inr (.inr ⟨_, .dcase hf (by simp [daltTele_length, h₂])⟩)
     · obtain ⟨as', has'⟩ := DAltTy.dcast_exists (γ := .step _) (s' := s') hs
       exact .inr (.inr ⟨_, .cx_dcase hs' has'⟩)
-  | .resp _ _, hq => absurd rfl hq
-  | .left _ _ _, hq => absurd rfl hq
-  | .right _ _ _, hq => absurd rfl hq
-  | .dom _, hq => absurd rfl hq
-  | .cod _, hq => absurd rfl hq
-  | .ax _ _, hq => absurd rfl hq
-  | .app_ty _ _ _, hq => absurd rfl hq
-  | .app_prf _ _ _, hq => absurd rfl hq
-  | .quant_ty _ _ _ _ _, hq => absurd rfl hq
-  | .quant_prf _ _ _ _, hq => absurd rfl hq
-  | .dcase_cong _ _ _ _, hq => absurd rfl hq
-  | .cast_prf _ _ _, hq => absurd rfl hq
-  | .inst_ty _ _ _, hq => absurd rfl hq
-  | .inst_prf _ _ _, hq => absurd rfl hq
-  | .coh _ _, hq => absurd rfl hq
-  | .step _ _ _, hq => absurd rfl hq
-  | .kind _, hq => absurd rfl hq
+  | .resp hq _ _, hq' => absurd hq hq'.not_isPrf
+  | .left hq _ _ _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .right hq _ _ _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .dom hq _, hq' => absurd hq hq'.not_isPrf
+  | .cod hq _, hq' => absurd hq hq'.not_isPrf
+  | .ax hq _ _, hq' => absurd hq hq'.not_isPrf
+  | .app_ty hq _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .app_prf hq _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .quant_ty hq _ _ _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .quant_prf hq _ _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .dcase_cong hq _ _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .cast_prf hq _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .inst_ty hq _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .inst_prf hq _ _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .coh hq _ _, hq' => absurd hq hq'.not_isPrf
+  | .step hq _ _ _ _, hq' => absurd hq hq'.not_isPrf
+  | .kind hq _, hq' => absurd hq hq'.not_isPrf
 
 /-- **Type safety.**  A closed well-typed runtime expression never gets stuck. -/
 theorem type_safety {S : Sig} (hcons : Consistent S) (hcomp : Complete S) {e e' τ : Tm}
     (h : HasType S .nil .dyn e τ) (hs : Steps S .nil e e') : Progresses S e' :=
-  progress hcons hcomp (subject_reduction_steps h hs) (by decide)
+  progress hcons hcomp (subject_reduction_steps h hs) (.inr rfl)
 
 end DependentCore.Evidence

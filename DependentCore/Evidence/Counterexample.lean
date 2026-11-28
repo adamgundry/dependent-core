@@ -38,7 +38,7 @@ theorem S₁_ok : Thesis.WfSig S₁ :=
 theorem S_ok : Thesis.WfSig S :=
   .con S₁_ok (by simp [Sig.Fresh, SigEnt.decl, S₁, S₀]) (by simp) trivial
     (nat_kind (by simp [S₁, S₀])
-      (.ty (nat_kind (by simp [S₁, S₀]) (.empty S₁_ok)) (by simp)))
+      (.ty (nat_kind (by simp [S₁, S₀]) (.empty S₁_ok)) (by simp) (by simp)))
 
 theorem nil_ok : Thesis.WfCtx S .nil := .empty S_ok
 
@@ -51,12 +51,12 @@ def body : Tm := .cast zero (.resp (.snocNon .nil (.var 0) (.var 0)) (.snoc .nil
 /-- `case Suc a of { Suc (dyn x : Nat) → body }` -/
 def t : Tm := .case .case (.app suc .dyn (.var 0)) (.cons (.mk "Suc" (.snoc .nil .dyn Nat') body) .nil)
 
-theorem Γ_ok : Thesis.WfCtx S Γ := .ty (nat_kind (by simp [S, S₁, S₀]) nil_ok) (by simp)
+theorem Γ_ok : Thesis.WfCtx S Γ := .ty (nat_kind (by simp [S, S₁, S₀]) nil_ok) (by simp) (by simp)
 
 theorem t_ty : Thesis.HasType S Γ .all t Nat' := by
   have hNat : ∀ {Γ'}, Thesis.WfCtx S Γ' → Thesis.HasType S Γ' .all Nat' .star :=
     nat_kind (by simp [S, S₁, S₀])
-  have hΓx : Thesis.WfCtx S (.snoc Γ .dyn Nat') := .ty (hNat Γ_ok) (by simp)
+  have hΓx : Thesis.WfCtx S (.snoc Γ .dyn Nat') := .ty (hNat Γ_ok) (by simp) (by simp)
   have hZero : Thesis.HasType S (.snoc Γ .dyn Nat') .all zero Nat' :=
     .con (p := .pi) (D := "Nat") (params := .nil) (fields := .nil) hΓx (by simp [S, S₁]) .pi_all
   have hSuc : Thesis.HasType S Γ .all suc (.quant .dyn Nat' Nat') :=
@@ -66,7 +66,7 @@ theorem t_ty : Thesis.HasType S Γ .all t Nat' := by
       (.resp (.snocNon .nil (.var 0) (.var 0)) (.snoc .nil .dyn Nat') Nat')
       (Tm.eqTy .star .star Nat' Nat') :=
     .resp (.dyn (.nil hΓx) (.var hΓx .here (.refl _)) (.var hΓx .here (.refl _)))
-      (hNat (.ty (hNat hΓx) (by simp)))
+      (hNat (.ty (hNat hΓx) (by simp) (by simp)))
   refine .case (.app hSuc (.var Γ_ok .here (.refl _))) (by simp) (by simp) ?_
   intro a ha
   simp only [Alts.toList, List.mem_cons, List.not_mem_nil, or_false] at ha

@@ -35,10 +35,15 @@ theorem DCastAlts.find? {γ s' : Tm} {K : Name} : ∀ {as as' : Alts}, DCastAlts
       · rename_i hK; exact ⟨_, _, by rw [if_pos hK]⟩
       · rename_i hK; simp only [hK, if_false]; exact DCastAlts.find? hs ⟨Δ, b, h⟩
 
-theorem Phase.isTy_rel_ne_prf (p q : Phase) (hp : p.IsTy) : p.rel q ≠ .prf :=
-  Phase.rel_ne_prf p q (by cases p <;> simp_all [Phase.IsTy])
+theorem Phase.isTy_rel_not_isPrf : ∀ (p q : Phase), p.IsTy → ¬ (p.rel q).IsPrf := by decide
 
-theorem Phase.dyn_rel_ne_prf (q : Phase) : Phase.dyn.rel q ≠ .prf := by cases q <;> simp [Phase.rel]
+theorem Phase.dyn_rel_not_isPrf : ∀ q : Phase, ¬ (Phase.dyn.rel q).IsPrf := by decide
+
+theorem Phase.isPrf_rel_in : ∀ p q : Phase, p.IsPrf → q.IsPrf → PhaseIn q (p.rel q) := by
+  decide
+
+theorem Phase.prf_coe_rel_in : ∀ (p q : Phase), ¬ p.IsPrf → q.IsPrf → PhaseIn q (p.rel q).coe := by
+  decide
 
 mutual
 
@@ -47,7 +52,7 @@ theorem Step.preserve {S : Sig} {Γ : Tele} {t t' : Tm} :
   | .cx_cast h, _, _, ht => by
     cases ht with
     | cast h₁ h₂ hq => exact .cast (Step.preserve h h₁) h₂ hq
-    | cast_prf h₁ h₂ hφ => exact .cast_prf (Step.preserve h h₁) h₂ hφ
+    | cast_prf hq h₁ h₂ hφ => exact .cast_prf hq (Step.preserve h h₁) h₂ hφ
   | .cx_app h, _, _, ht => by
     obtain ⟨A, B, h₁, h₂, rfl⟩ := ht.app_inv
     exact .app (Step.preserve h h₁) h₂
@@ -60,14 +65,13 @@ theorem Step.preserve {S : Sig} {Γ : Tele} {t t' : Tm} :
       have h₀' := KStep.preserve h h₀
       refine .dcase h₀' hq (hd.ne_nil hne) hD (fun K hK => hd.find? (hex K hK)) fun a' ha' => ?_
       obtain ⟨a, ha, had⟩ := hd.mem ha'
-      exact (hs a ha).dcast h (h₀.phaseIn (Phase.pi_rel_in_all q))
-        (h₀'.phaseIn (Phase.pi_rel_in_all q)) had
+      exact (hs a ha).dcast hq h h₀ (h₀'.phaseIn (Phase.pi_rel_in_all q)) had
   | .case hf hl, _, _, ht => by
     cases ht with
     | case h₀ _ _ _ _ hs => exact case_reduct_ty h₀ (hs _ (Alts.find?_mem _ _ hf)) hl
   | .dcase hf hl, _, _, ht => by
     cases ht with
-    | dcase h₀ _ _ _ _ hs => exact dcase_reduct_ty h₀ (hs _ (Alts.find?_mem _ _ hf)) hl
+    | dcase h₀ hq _ _ _ hs => exact dcase_reduct_ty hq h₀ (hs _ (Alts.find?_mem _ _ hf)) hl
   | .defn hm _, _, _, ht => by
     cases ht with
     | fn hm' hv hp =>
@@ -88,46 +92,56 @@ theorem Step.preserve {S : Sig} {Γ : Tele} {t t' : Tm} :
     obtain ⟨-, -, hκ₁, -⟩ := hq₁.quant_inv
     obtain ⟨-, -, hκ₂, -⟩ := hq₂.quant_inv
     have hstar : HasType S Γ .all .star .star := .star hγ.wfCtx
-    have hγ0 := HasType.sym' (HasType.dom hγ) hstar hstar hκ₁ hκ₂
+    have hτA := hτ.phaseIn (Phase.isTy_rel_in_all p q hp)
+    have hp' : ¬ p.IsPrf := by cases p <;> simp_all [Phase.IsTy, Phase.IsPrf]
     cases hf with
     | cast hv' hγ' hq =>
       obtain ⟨-, -, rfl, e₂⟩ := Tm.eqTy_inj (HasType.unique hS hγ' hγ)
       simp only [Tm.quant.injEq] at e₂
       obtain ⟨-, rfl, rfl⟩ := e₂
-      have hτA := hτ.phaseIn (Phase.isTy_rel_in_all p q hp)
-      have happ := HasType.app hv' (HasType.cast hτ hγ0 (Phase.isTy_rel_ne_prf p q hp))
-      exact .cast happ (.inst_ty hp hγ (.coh (HasType.refl' hτA) hγ0)) hq
-    | cast_prf hv' hγ' hφ =>
+      have hqc := Phase.coe_isPrf q
+      have hγ0 := HasType.sym' (HasType.dom hqc hγ') hstar hstar hκ₁ hκ₂ hqc
+      have happ := HasType.app hv' (HasType.cast hτ (hγ0.phaseIn (Phase.coe_rel_in p q hp' hq))
+        (Phase.isTy_rel_not_isPrf p q hp))
+      exact .cast happ (.inst_ty hqc hp hγ' (.coh hqc (HasType.refl' hτA hqc) hγ0)) hq
+    | cast_prf hq hv' hγ' hφ =>
       obtain ⟨-, -, rfl, e₂⟩ := Tm.eqTy_inj (HasType.unique hS hγ' hγ)
       simp only [Tm.quant.injEq] at e₂
       obtain ⟨-, rfl, rfl⟩ := e₂
-      have hτA := hτ.phaseIn (Phase.isTy_rel_in_all p .prf hp)
-      have happ := HasType.app hv' (HasType.cast hτ hγ0 (Phase.isTy_rel_ne_prf p .prf hp))
-      exact .cast_prf happ (.inst_ty hp hγ (.coh (HasType.refl' hτA) hγ0))
+      have hγ0 := HasType.sym' (HasType.dom hq hγ') hstar hstar hκ₁ hκ₂ hq
+      have happ := HasType.app hv' (HasType.cast hτ (hγ0.phaseIn (Phase.prf_coe_rel_in p q hp' hq))
+        (Phase.isTy_rel_not_isPrf p q hp))
+      exact .cast_prf hq happ (.inst_ty hq hp hγ' (.coh hq (HasType.refl' hτA hq) hγ0))
         (hφ.quant_inv.subst _)
-  | .cpush _ hγ, q, _, ht => by
+  | .cpush (p := p) hp _ hγ, q, _, ht => by
     obtain ⟨A, B, hf, hη, rfl⟩ := ht.app_inv
     have hS := hγ.wfSig
     obtain ⟨-, -, -, -, hq₁, hq₂⟩ := hγ.sanity.eqTy_inv
     obtain ⟨-, -, hφ₁, hτ₁⟩ := hq₁.quant_inv
     obtain ⟨-, -, hφ₂, -⟩ := hq₂.quant_inv
-    have hpφ₁ := (WfCtx.snoc_inv hτ₁.wfCtx).2 rfl
+    have hpφ₁ := (WfCtx.snoc_inv hτ₁.wfCtx).2 hp
     have hstar : HasType S Γ .all .star .star := .star hγ.wfCtx
-    have hγ0 := HasType.sym' (HasType.dom hγ) hstar hstar hφ₁ hφ₂
-    have hη' : HasType S Γ .prf _ _ := hη
+    have hirr := (Phase.rel_isPrf_of_isPrf p q hp).phaseIn_irr
     cases hf with
     | cast hv' hγ' hq =>
       obtain ⟨-, -, rfl, e₂⟩ := Tm.eqTy_inj (HasType.unique hS hγ' hγ)
       simp only [Tm.quant.injEq] at e₂
       obtain ⟨-, rfl, rfl⟩ := e₂
-      have hη₁ := HasType.cast_prf hη' hγ0 hpφ₁
-      exact .cast (HasType.app hv' hη₁) (.inst_prf hγ hη₁ hη') hq
-    | cast_prf hv' hγ' hφ =>
+      have hqc := Phase.coe_isPrf q
+      have hγ0 := HasType.sym' (HasType.dom hqc hγ') hstar hstar hφ₁ hφ₂ hqc
+      have hη₁ := HasType.cast_prf (Phase.rel_isPrf_of_isPrf p q hp) hη
+        (hγ0.phaseIn (Phase.coe_rel_in_prf p q hp hq)) hpφ₁
+      exact .cast (HasType.app hv' hη₁)
+        (.inst_prf hqc hp hγ' (hη₁.phaseIn hirr) (hη.phaseIn hirr)) hq
+    | cast_prf hq hv' hγ' hφ =>
       obtain ⟨-, -, rfl, e₂⟩ := Tm.eqTy_inj (HasType.unique hS hγ' hγ)
       simp only [Tm.quant.injEq] at e₂
       obtain ⟨-, rfl, rfl⟩ := e₂
-      have hη₁ := HasType.cast_prf hη' hγ0 hpφ₁
-      exact .cast_prf (HasType.app hv' hη₁) (.inst_prf hγ hη₁ hη') (hφ.quant_inv.subst _)
+      have hγ0 := HasType.sym' (HasType.dom hq hγ') hstar hstar hφ₁ hφ₂ hq
+      have hη₁ := HasType.cast_prf (Phase.rel_isPrf_of_isPrf p q hp) hη
+        (hγ0.phaseIn (Phase.isPrf_rel_in p q hp hq)) hpφ₁
+      exact .cast_prf hq (HasType.app hv' hη₁)
+        (.inst_prf hq hp hγ' (hη₁.phaseIn hirr) (hη.phaseIn hirr)) (hφ.quant_inv.subst _)
   | .push (γ := γ) (κ₁ := κ₁) (κ₂ := κ₂) (τ₁ := τ₁) (τ₂ := τ₂) _ hγ, q, _, ht => by
     obtain ⟨A, B, hf, ht₀, rfl⟩ := ht.app_inv
     have hS := hγ.wfSig
@@ -135,33 +149,41 @@ theorem Step.preserve {S : Sig} {Γ : Tele} {t t' : Tm} :
     obtain ⟨-, -, hκ₁, hτ₁⟩ := hq₁.quant_inv
     obtain ⟨-, -, hκ₂, hτ₂⟩ := hq₂.quant_inv
     have hstar : HasType S Γ .all .star .star := .star hγ.wfCtx
-    have hγ0 := HasType.sym' (HasType.dom hγ) hstar hstar hκ₁ hκ₂
     -- runtime variables do not occur in the codomains
     have n₁ := hτ₁.not_occ_dyn0
     have n₂ := hτ₂.not_occ_dyn0
-    have hcod : HasType S Γ .prf (.right γ) (Tm.eqTy .star .star (τ₁.subst1 .star) (τ₂.subst1 .star)) := by
-      apply HasType.cod
+    have hcod : ∀ {q' a b}, q'.IsPrf →
+        HasType S Γ q' γ (Tm.eqTy a b (.quant .dyn κ₁ τ₁) (.quant .dyn κ₂ τ₂)) →
+        HasType S Γ q' (.right γ) (Tm.eqTy .star .star (τ₁.subst1 .star) (τ₂.subst1 .star)) := by
+      intro q' a b hq' h
+      apply HasType.cod hq'
       rw [Tm.arr, Tm.arr, ← Tm.eq_shift_of_not_occ0 n₁, ← Tm.eq_shift_of_not_occ0 n₂]
-      exact hγ
+      exact h
+    have hd : ¬ Phase.dyn.IsPrf := by decide
     cases hf with
     | cast hv' hγ' hq =>
       obtain ⟨-, -, rfl, e₂⟩ := Tm.eqTy_inj (HasType.unique hS hγ' hγ)
       simp only [Tm.quant.injEq] at e₂
       obtain ⟨-, rfl, rfl⟩ := e₂
-      have happ := HasType.app hv' (HasType.cast ht₀ hγ0 (Phase.dyn_rel_ne_prf q))
+      have hqc := Phase.coe_isPrf q
+      have hγ0 := HasType.sym' (HasType.dom hqc hγ') hstar hstar hκ₁ hκ₂ hqc
+      have happ := HasType.app hv' (HasType.cast ht₀ (hγ0.phaseIn (Phase.coe_rel_in .dyn q hd hq))
+        (Phase.dyn_rel_not_isPrf q))
       rw [Tm.subst1_irrel n₁ _ .star] at happ
       rw [Tm.subst1_irrel n₂ _ .star]
-      exact .cast happ hcod hq
-    | cast_prf hv' hγ' hφ =>
+      exact .cast happ (hcod hqc hγ') hq
+    | cast_prf hq hv' hγ' hφ =>
       obtain ⟨-, -, rfl, e₂⟩ := Tm.eqTy_inj (HasType.unique hS hγ' hγ)
       simp only [Tm.quant.injEq] at e₂
       obtain ⟨-, rfl, rfl⟩ := e₂
-      have happ := HasType.app hv' (HasType.cast ht₀ hγ0 (Phase.dyn_rel_ne_prf .prf))
+      have hγ0 := HasType.sym' (HasType.dom hq hγ') hstar hstar hκ₁ hκ₂ hq
+      have happ := HasType.app hv' (HasType.cast ht₀ (hγ0.phaseIn (Phase.prf_coe_rel_in .dyn q hd hq))
+        (Phase.dyn_rel_not_isPrf q))
       rw [Tm.subst1_irrel n₁ _ .star] at happ
       have hφ' := hφ.quant_inv.subst (Vec.snoc .nil .star).toSubst
       rw [Tm.subst1_irrel n₂ _ .star]
-      exact .cast_prf happ hcod hφ'
-  | .coe _ h₁ h₂, _, _, ht => by
+      exact .cast_prf hq happ (hcod hq hγ') hφ'
+  | .coe _ h₁ h₂, q, _, ht => by
     have hS := h₁.wfSig
     cases ht with
     | cast hin hγ' hq =>
@@ -171,35 +193,34 @@ theorem Step.preserve {S : Sig} {Γ : Tele} {t t' : Tm} :
         obtain ⟨-, rfl, -, rfl⟩ := Tm.eqTy_inj (HasType.unique hS h₂ hγ')
         obtain ⟨-, -, -, -, hK, hK'⟩ := hγ₀.sanity.eqTy_inv
         obtain ⟨-, -, -, -, -, hR⟩ := hγ'.sanity.eqTy_inv
-        exact .cast hv' (HasType.trans' h₁ h₂ (.star hv'.wfCtx) (.star hv'.wfCtx)
-          (.star hv'.wfCtx) hK hK' hR) hq
-      | cast_prf => exact absurd rfl hq
-    | cast_prf hin hγ' hφ =>
+        exact .cast hv' (HasType.trans' hγ₀ hγ' (.star hv'.wfCtx) (.star hv'.wfCtx)
+          (.star hv'.wfCtx) hK hK' hR (Phase.coe_isPrf q)) hq
+      | cast_prf hq' => exact absurd hq' hq
+    | cast_prf hq hin hγ' hφ =>
       cases hin with
-      | cast _ _ hq => exact absurd rfl hq
-      | cast_prf hv' hγ₀ _ =>
+      | cast _ _ hq' => exact absurd hq hq'
+      | cast_prf _ hv' hγ₀ _ =>
         obtain ⟨rfl, rfl, rfl, rfl⟩ := Tm.eqTy_inj (HasType.unique hS h₁ hγ₀)
         obtain ⟨-, rfl, -, rfl⟩ := Tm.eqTy_inj (HasType.unique hS h₂ hγ')
         obtain ⟨-, -, -, -, hK, hK'⟩ := hγ₀.sanity.eqTy_inv
         obtain ⟨-, -, -, -, -, hR⟩ := hγ'.sanity.eqTy_inv
-        exact .cast_prf hv' (HasType.trans' h₁ h₂ (.star hv'.wfCtx) (.star hv'.wfCtx)
-          (.star hv'.wfCtx) hK hK' hR) hφ
+        exact .cast_prf hq hv' (HasType.trans' hγ₀ hγ' (.star hv'.wfCtx) (.star hv'.wfCtx)
+          (.star hv'.wfCtx) hK hK' hR hq) hφ
 
 theorem KStep.preserve {S : Sig} {Γ : Tele} {t t' : Tm} :
     KStep S Γ t t' → ∀ {q : Phase} {κ : Tm}, HasType S Γ q t κ → HasType S Γ q t' κ
   | .kpush hγ hm hτ hυ ha, _, _, ht => by
     have hS := hγ.wfSig
     cases ht with
-    | cast hscr hγ' _ =>
+    | cast hscr hγ' hq =>
       obtain ⟨-, -, rfl, rfl⟩ := Tm.eqTy_inj (HasType.unique hS hγ' hγ)
-      exact kpush_ty hscr hγ hm hτ hυ ha
-    | cast_prf hscr _ _ =>
+      exact kpush_ty hscr hq hγ' hm hτ hυ ha
+    | cast_prf hq hscr _ _ =>
       -- data constructors are not proofs
       obtain ⟨F, hF⟩ := HasType.apps_head _ _ rfl hscr
       obtain ⟨p, D, params, fields, hm', -, hp⟩ := hF.con_inv
       obtain ⟨hne, -⟩ := hS.entry hm'
-      cases hp
-      exact absurd rfl hne
+      exact absurd (hq.of_phaseIn' hp) hne
   | .on h, _, _, ht => Step.preserve h ht
 
 end

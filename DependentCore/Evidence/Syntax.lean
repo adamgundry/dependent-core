@@ -30,6 +30,11 @@ inductive Phase where
   | prf
   /-- `dyn`: runtime phase (function space) -/
   | dyn
+  /-- `irr`: irrelevant proofs.  Not in the thesis: proofs whose content
+  cannot matter for the consistency of coercions, such as those inside types.
+  A coercion assumption bound at `irr` is unavailable as evidence: it may only
+  be used inside such proofs. -/
+  | irr
   deriving DecidableEq, Repr, Inhabited
 
 namespace Phase
@@ -37,28 +42,47 @@ namespace Phase
 /-- Type phases `typhase ::= ∀ | Π`. -/
 def IsTy : Phase → Prop
   | all | pi => True
-  | prf | dyn => False
+  | prf | dyn | irr => False
 
-/-- Non-type phases `nontyphase ::= prf | dyn`. -/
+/-- Non-type phases `nontyphase ::= prf | dyn` (and `irr`). -/
 def IsNonTy : Phase → Prop
   | all | pi => False
-  | prf | dyn => True
+  | prf | dyn | irr => True
+
+/-- Proof phases: `prf` (relevant proofs) and `irr` (irrelevant proofs). -/
+def IsPrf : Phase → Prop
+  | prf | irr => True
+  | all | pi | dyn => False
 
 /-- Relativisation `φ ⊘ ψ`, pronounced "`φ` for `ψ`" (written `phase oo altphase`
 in ott).  `rel φ ψ` is the phase at which an argument of a `φ`-quantifier is
 checked when the application is checked at phase `ψ`.  This is the table in
-Subsection "Promoted data constructors" (rows `φ`, columns `ψ`). -/
+Subsection "Promoted data constructors" (rows `φ`, columns `ψ`), except that
+proof arguments of types are irrelevant (`irr`); the thesis's table is
+`DependentCore.Evidence.Thesis.prel`. -/
 def rel : Phase → Phase → Phase
+  | prf, all => irr
+  | prf, irr => irr
   | prf, _   => prf
+  | irr, _   => irr
   | all, _   => all
   | pi,  prf => all
   | pi,  all => all
   | pi,  pi  => pi
   | pi,  dyn => pi
+  | pi,  irr => all
   | dyn, prf => all
   | dyn, all => all
   | dyn, pi  => pi
   | dyn, dyn => dyn
+  | dyn, irr => all
+
+/-- The phase of the coercion in a cast `ρ ▷ γ` checked at phase `ψ`: casts in
+types (`∀`) are irrelevant, while casts in runtime and shared expressions are
+relevant, since they may block evaluation. -/
+def coe : Phase → Phase
+  | all => irr
+  | _ => prf
 
 end Phase
 
@@ -313,6 +337,13 @@ coercion variables and axioms may have. -/
 inductive IsProp : Tm → Prop where
   | eq (κ₁ κ₂ τ₁ τ₂ : Tm) : IsProp (Tm.eqTy κ₁ κ₂ τ₁ τ₂)
   | quant (p : Phase) (κ φ : Tm) : IsProp φ → IsProp (.quant p κ φ)
+
+/-- Rigid spines `H δ`: a rigid constructor applied to arguments, with no casts
+in the spine.  The injectivity coercions `left` and `right` of the repaired
+rules apply only to applications whose head is rigid. -/
+inductive RigidSpine : Tm → Prop where
+  | rigid (h : Head) : RigidSpine (.rigid h)
+  | app {f : Tm} (p : Phase) (s : Tm) : RigidSpine f → RigidSpine (.app f p s)
 
 /-- Values `v` (Section "Operational semantics"). -/
 inductive IsVal : Tm → Prop where

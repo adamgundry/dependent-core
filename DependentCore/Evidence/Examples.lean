@@ -27,9 +27,9 @@ theorem ev_extra_var {i : Nat} {φ : Tm} (hΓ : WfCtx S Γ) (h : Lookup Γ i .pr
   .var hΓ h (.refl _)
 
 theorem ev_extra_app_nonprf {p : Phase} {γ κ φ τ : Tm}
-    (hγ : HasType S Γ .prf γ (.quant p κ φ)) (hτ : HasType S Γ .all τ κ) (hp : p ≠ .prf) :
+    (hγ : HasType S Γ .prf γ (.quant p κ φ)) (hτ : HasType S Γ .all τ κ) (hp : ¬ p.IsPrf) :
     HasType S Γ .prf (.app γ p τ) (φ.subst1 τ) := by
-  have : p.rel .prf = .all := by cases p <;> simp_all [Phase.rel]
+  have : p.rel .prf = .all := by cases p <;> simp_all [Phase.rel, Phase.IsPrf]
   exact .app hγ (this ▸ hτ)
 
 theorem ev_extra_app_prf {γ η φ φ' : Tm}
@@ -66,15 +66,15 @@ theorem nat_kind {S' : Sig} {Γ : Tele} (h : .tycon "Nat" .nil ["Zero", "Suc"] �
   .tycon hΓ h
 
 theorem S₁_ok : WfSig S₁ :=
-  .con (Ks := ["Zero", "Suc"]) S₀_ok (by simp [Sig.Fresh, SigEnt.decl, S₀]) (by simp) trivial
-    (by simp [S₀]) (by simp)
+  .con (Ks := ["Zero", "Suc"]) S₀_ok (by simp [Sig.Fresh, SigEnt.decl, S₀]) (by first | decide | simp) trivial
+    (by simp [S₀]) (by first | decide | simp)
     (nat_kind (by simp [S₀]) (.empty S₀_ok))
 
 theorem S_ok : WfSig S :=
-  .con (Ks := ["Zero", "Suc"]) S₁_ok (by simp [Sig.Fresh, SigEnt.decl, S₁, S₀]) (by simp) trivial
+  .con (Ks := ["Zero", "Suc"]) S₁_ok (by simp [Sig.Fresh, SigEnt.decl, S₁, S₀]) (by first | decide | simp) trivial
     (by simp [S₁, S₀])
-    (by simp) (nat_kind (by simp [S₁, S₀])
-      (.ty (nat_kind (by simp [S₁, S₀]) (.empty S₁_ok)) (by simp)))
+    (by first | decide | simp) (nat_kind (by simp [S₁, S₀])
+      (.ty (nat_kind (by simp [S₁, S₀]) (.empty S₁_ok)) (by first | decide | simp)))
 
 theorem nat_mem : SigEnt.tycon "Nat" .nil ["Zero", "Suc"] ∈ S := by simp [S, S₁, S₀]
 
@@ -100,7 +100,7 @@ theorem suc_zero_all : HasType S .nil .all (.app suc .dyn zero) Nat' :=
 
 /-- Reflexivity `⟨Nat⟩ = resp nil nil Nat : Nat ~ Nat`. -/
 theorem refl_nat : HasType S .nil .prf (Tm.refl Nat') (Tm.eqTy .star .star Nat' Nat') :=
-  .resp (.nil nil_ok) (nat_kind nat_mem nil_ok)
+  .resp Phase.isPrf_prf (.nil nil_ok) (nat_kind nat_mem nil_ok)
 
 /-- `case Suc Zero of { Zero → Zero ; Suc (dyn x : Nat) → x }` reduces to `Zero`. -/
 theorem case_step :
@@ -117,7 +117,7 @@ theorem case_ty :
       (.case .case (.app suc .dyn zero)
         (.cons (.mk "Zero" .nil zero) (.cons (.mk "Suc" (.snoc .nil .dyn Nat') (.var 0)) .nil)))
       Nat' := by
-  refine .case (D := "Nat") (υs := []) suc_zero_dyn (by simp) (by simp) nat_mem ?_ ?_
+  refine .case (D := "Nat") (υs := []) suc_zero_dyn (by first | decide | simp) (by first | decide | simp) nat_mem ?_ ?_
   · intro K hK
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hK
     rcases hK with rfl | rfl <;> exact ⟨_, _, rfl⟩
@@ -128,7 +128,7 @@ theorem case_ty :
       (zero_ty nil_ok .pi_dyn) (nat_kind nat_mem nil_ok) .pi_dyn
   · refine .alt (p := .pi) (params := .nil) (fields := .snoc .nil .dyn Nat') (υs := .nil)
       (by simp [S]) rfl ?_ (nat_kind nat_mem nil_ok) .pi_dyn
-    exact .var (.ty (nat_kind nat_mem nil_ok) (by simp)) .here (.refl _)
+    exact .var (.ty (nat_kind nat_mem nil_ok) (by first | decide | simp)) .here (.refl _)
 
 /-- The equation `Zero ~ Zero` is a well-formed proposition. -/
 theorem eq_zero_ty : HasType S .nil .all (Tm.eqTy Nat' Nat' zero zero) .star :=
@@ -143,7 +143,7 @@ theorem dcase_ty :
       (.case .dcase zero (.cons (.mk "Zero" (daltTele "Zero" "Nat" .nil .nil zero) zero)
         (.cons (.mk "Suc" (daltTele "Suc" "Nat" (.snoc .nil .dyn Nat') .nil zero) zero) .nil)))
       Nat' := by
-  refine .dcase (D := "Nat") (υs := []) (zero_ty nil_ok (.refl _)) (by simp) (by simp) nat_mem
+  refine .dcase (D := "Nat") (υs := []) (zero_ty nil_ok (.refl _)) (by first | decide | simp) (by first | decide | simp) nat_mem
     ?_ ?_
   · intro K hK
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hK
@@ -158,7 +158,7 @@ theorem dcase_ty :
     exact zero_ty hctx .pi_dyn
   · refine .dalt (p := .pi) (params := .nil) (fields := .snoc .nil .dyn Nat') (υs := .nil)
       (by simp [S]) rfl ?_ (nat_kind nat_mem nil_ok) (.refl _)
-    have h₁ : WfCtx S (.snoc .nil .pi Nat') := .ty (nat_kind nat_mem nil_ok) (by simp)
+    have h₁ : WfCtx S (.snoc .nil .pi Nat') := .ty (nat_kind nat_mem nil_ok) (by first | decide | simp)
     have hx : HasType S (.snoc .nil .pi Nat') .all (.var 0) Nat' := .var h₁ .here .pi_all
     have hsx : HasType S (.snoc .nil .pi Nat') .all (.app suc .dyn (.var 0)) Nat' :=
       .app (suc_ty h₁ .pi_all) hx

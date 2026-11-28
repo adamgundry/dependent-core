@@ -5,10 +5,11 @@ import DependentCore.Evidence.Typing
 
 A faithful transcription of the typing rules and operational semantics of
 Chapter 6 (`thesis/evidence.lhs`, `thesis/inch.ott`), kept for reference.
-Subject reduction does not hold for these rules: see
-`DependentCore.Evidence.Counterexample`.  The repaired system, for which subject
-reduction is proved, is in `DependentCore.Evidence.Typing`; it differs from this
-one as described there.
+Subject reduction does not hold for these rules (see
+`DependentCore.Evidence.Counterexample`), nor does consistency (see
+`DependentCore.Evidence.Inconsistency`).  The repaired system, for which subject
+reduction and consistency are proved, is in `DependentCore.Evidence.Typing`; it
+differs from this one as described there.
 
 Differences from the thesis that are already present here (see the
 conventions in `Typing.lean`): kinds of unkinded equations are made explicit,
@@ -16,10 +17,31 @@ the access policy omits `prf ↪ ∀`, metavariables are omitted, the derivable
 coercions are definitions, `coe` has typing premises, case expressions have at
 least one branch, the reduction rules check vector lengths, and the case
 congruence coercion records its branches.  (Type constructor declarations
-also list their constructors, which these rules ignore.)
+also list their constructors, which these rules ignore.)  The phase `irr` of
+the repaired rules does not occur in the thesis: these rules do not allow
+binding variables at `irr`, and relativisation (`prel`) is the thesis's table.
 -/
 
 namespace DependentCore.Evidence.Thesis
+
+/-- Relativisation `φ ⊘ ψ` as in the thesis (the repaired rules use
+`Phase.rel`, which makes proof arguments irrelevant).  The phase `irr` does not
+occur in the thesis (these rules do not allow binding variables at `irr`). -/
+def prel : Phase → Phase → Phase
+  | .prf, _   => .prf
+  | .irr, _   => .irr
+  | .all, _   => .all
+  | .pi,  .pi  => .pi
+  | .pi,  .dyn => .pi
+  | .pi,  _    => .all
+  | .dyn, .pi  => .pi
+  | .dyn, .dyn => .dyn
+  | .dyn, _    => .all
+
+/-- Relativisation of a telescope with `prel`. -/
+def Tele.prel : Tele → Phase → Tele
+  | .nil, _ => .nil
+  | .snoc Δ p κ, q => .snoc (Tele.prel Δ q) (Thesis.prel p q) κ
 
 /-! ## Telescoped coercion extension (as in the thesis)
 
@@ -38,7 +60,7 @@ def tcext (ω : Telco) (Γ : Tele) : Vec → Tele → Telco
       let κl := κ.subst (ω.append ω').lefts.toSubst
       let κr := κ.subst (ω.append ω').rights.toSubst
       .snocTy ω' τ (.cast τ γ) (Tm.sym κr κl (.cast τ γ) τ (.coh (Tm.refl τ) γ))
-    | .prf | .dyn => .snocNon ω' τ (.cast τ γ)
+    | .prf | .dyn | .irr => .snocNon ω' τ (.cast τ γ)
   | _, _ => .nil
 
 /-- The result `K ῡ (rights ω)` of rule `kpush`, where
@@ -83,7 +105,7 @@ inductive WfSig : Sig → Prop where
 inductive WfCtx : Sig → Tele → Prop where
   | empty {S : Sig} : WfSig S → WfCtx S .nil
   | ty {S : Sig} {Γ : Tele} {p : Phase} {κ : Tm} :
-      HasType S Γ .all κ .star → p ≠ .prf →
+      HasType S Γ .all κ .star → p ≠ .prf → p ≠ .irr →
       WfCtx S (.snoc Γ p κ)
   | prf {S : Sig} {Γ : Tele} {φ : Tm} :
       HasType S Γ .all φ .star → IsProp φ →
@@ -102,10 +124,10 @@ inductive HasType : Sig → Tele → Phase → Tm → Tm → Prop where
       WfCtx S Γ → .con p K D params fields ∈ S → PhaseIn p q →
       HasType S Γ q (.rigid (.con K)) (conType D params fields)
   | fn {S : Sig} {Γ : Tele} {p q : Phase} {F : Name} {Δ : Tele} {κ : Tm} {δ : Vec} :
-      .fn p F Δ κ ∈ S → VecTy S Γ δ (Δ.rel q) → PhaseIn p q →
+      .fn p F Δ κ ∈ S → VecTy S Γ δ (Tele.prel Δ q) → PhaseIn p q →
       HasType S Γ q (.fn F δ) (κ.subst δ.toSubst)
   | app {S : Sig} {Γ : Tele} {p q : Phase} {f s κ₁ κ₂ : Tm} :
-      HasType S Γ q f (.quant p κ₁ κ₂) → HasType S Γ (p.rel q) s κ₁ →
+      HasType S Γ q f (.quant p κ₁ κ₂) → HasType S Γ (prel p q) s κ₁ →
       HasType S Γ q (.app f p s) (κ₂.subst1 s)
   | quant {S : Sig} {Γ : Tele} {p : Phase} {κ τ : Tm} :
       HasType S Γ .all κ .star → HasType S (.snoc Γ p κ) .all τ .star →
@@ -125,7 +147,7 @@ inductive HasType : Sig → Tele → Phase → Tm → Tm → Prop where
       (∀ a ∈ as.toList, AltTy S Γ q a υ τ) →
       HasType S Γ q (.case .case t as) τ
   | dcase {S : Sig} {Γ : Tele} {q : Phase} {s υ τ : Tm} {as : Alts} :
-      HasType S Γ (Phase.pi.rel q) s υ → q ≠ .prf → as ≠ .nil →
+      HasType S Γ (prel .pi q) s υ → q ≠ .prf → as ≠ .nil →
       (∀ a ∈ as.toList, DAltTy S Γ q a s υ τ) →
       HasType S Γ q (.case .dcase s as) τ
   -- Coercions
@@ -225,7 +247,7 @@ inductive DAltTy : Sig → Tele → Phase → Alt → Tm → Tm → Tm → Prop 
       {υs : Vec} {s t τ : Tm} :
       .con p K D params fields ∈ S → υs.length = params.length →
       HasType S (Γ.append (daltTele K D fields υs s)) q t (τ.shift (fields.length + 1)) →
-      HasType S Γ .all τ .star → PhaseIn p (Phase.pi.rel q) →
+      HasType S Γ .all τ .star → PhaseIn p (prel .pi q) →
       DAltTy S Γ q (.mk K (daltTele K D fields υs s) t) s (dtApp D υs.toList) τ
 
 /-- `Γ ⊢ δ : Δ`: `δ` is a vector in the telescope `Δ` (figure "Vectors and telescoped coercions"). -/
@@ -262,7 +284,7 @@ inductive CongAlts : Sig → Tele → List Tm → List Alt → List Alt → Prop
   | nil {S : Sig} {Γ : Tele} : CongAlts S Γ [] [] []
   | cons {S : Sig} {Γ : Tele} {K : Name} {Δ Δ' M : Tele} {ρ ρ' : Nat → Nat}
       {η b b' κ κ' : Tm} {ηs : List Tm} {as as' : List Alt} :
-      Δ.merge Δ' = some (M, ρ, ρ') →
+      Δ.merge .prf Δ' = some (M, ρ, ρ') →
       HasType S (Γ.append M) .all (b.ren ρ) κ →
       HasType S (Γ.append M) .all (b'.ren ρ') κ' →
       HasType S Γ .prf η (M.discharge (Tm.eqTy κ κ' (b.ren ρ) (b'.ren ρ'))) →

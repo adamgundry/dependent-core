@@ -43,17 +43,19 @@ theorem VecTy.length {S : Sig} {Γ : Tele} {δ : Vec} {Δ : Tele} :
   | .nil _ => rfl
   | .snoc h _ => by simp [Vec.length, h.length]
 
-theorem TelcoTy.length {S : Sig} {Γ : Tele} {ω : Telco} {Δ : Tele} :
-    TelcoTy S Γ ω Δ → ω.length = Δ.length
+theorem TelcoTy.length {S : Sig} {Γ : Tele} {q : Phase} {ω : Telco} {Δ : Tele} :
+    TelcoTy S Γ q ω Δ → ω.length = Δ.length
   | .nil _ => rfl
   | .ty h _ _ _ _ => by simp [Telco.length, h.length]
-  | .prf h _ _ => by simp [Telco.length, h.length]
+  | .prf h _ _ _ => by simp [Telco.length, h.length]
   | .dyn h => by simp [Telco.length, h.length]
 
-theorem TelcoTy.lefts_length {S : Sig} {Γ : Tele} {ω : Telco} {Δ : Tele} (h : TelcoTy S Γ ω Δ) :
+theorem TelcoTy.lefts_length {S : Sig} {Γ : Tele} {q : Phase} {ω : Telco} {Δ : Tele}
+    (h : TelcoTy S Γ q ω Δ) :
     ω.lefts.length = Δ.length := by rw [Telco.length_lefts, h.length]
 
-theorem TelcoTy.rights_length {S : Sig} {Γ : Tele} {ω : Telco} {Δ : Tele} (h : TelcoTy S Γ ω Δ) :
+theorem TelcoTy.rights_length {S : Sig} {Γ : Tele} {q : Phase} {ω : Telco} {Δ : Tele}
+    (h : TelcoTy S Γ q ω Δ) :
     ω.rights.length = Δ.length := by rw [Telco.length_rights, h.length]
 
 theorem WfSig.fields_closed {S : Sig} (hS : WfSig S) {p : Phase} {K D : Name} {params fields : Tele}
@@ -110,6 +112,10 @@ theorem WfCtx.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀) 
     obtain ⟨e₁, hp', hκ'⟩ := Tele.snoc_inj e
     subst hp' hκ'
     exact .prf (h.substGen hσ hΔ Γ' e₁ (Phase.Reach.all r)) (hφ.subst _)
+  | .irr h hφ, .snoc Γ' _ _, e => by
+    obtain ⟨e₁, hp', hκ'⟩ := Tele.snoc_inj e
+    subst hp' hκ'
+    exact .irr (h.substGen hσ hΔ Γ' e₁ (Phase.Reach.all r)) (hφ.subst _)
 
 theorem HasType.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀)
     {Γ : Tele} {q : Phase} {t κ : Tm} :
@@ -149,7 +155,7 @@ theorem HasType.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀
   | .quant h₁ h₂, Γ', e, hr => by
     exact .quant (h₁.substGen hσ hΔ Γ' e hr) (h₂.substGen hσ hΔ (.snoc Γ' _ _) (by rw [e]; rfl) hr)
   | .cast h₁ h₂ hq, Γ', e, hr => by
-    exact .cast (h₁.substGen hσ hΔ Γ' e hr) (h₂.substGen hσ hΔ Γ' e (Phase.Reach.prf r)) hq
+    exact .cast (h₁.substGen hσ hΔ Γ' e hr) (h₂.substGen hσ hΔ Γ' e (Phase.Reach.coe r _ hr hq)) hq
   | .star hΓ, Γ', e, _ => by exact .star (WfCtx.substGen hσ hΔ hΓ Γ' e)
   | .eq hΓ, Γ', e, _ => by exact .eq (WfCtx.substGen hσ hΔ hΓ Γ' e)
   | .lam hq h, Γ', e, hr => by
@@ -168,80 +174,85 @@ theorem HasType.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀
     obtain ⟨a₀, ha₀, rfl⟩ := Alts.mem_subst _ ha
     have := (hs a₀ ha₀).substGen hσ hΔ Γ' e hr
     rwa [dtApp_subst] at this
-  | .resp (Δ := Δ) hω hτ, Γ', e, _ => by
-    have ihω := hω.substGen hσ hΔ Γ' e
+  | .resp (Δ := Δ) hq hω hτ, Γ', e, hr => by
+    have ihω := hω.substGen hσ hΔ Γ' e hr
     have ihτ := hτ.substGen hσ hΔ (Γ'.append Δ) (by rw [e, Tele.append_assoc]) (Phase.Reach.all r)
     rw [ctx_append_subst, upSubN_append] at ihτ
-    have e₁ := Tm.toSubst_subst
     simp only [Tm.eqTy_subst, Tm.subst]
     rw [Tm.toSubst_subst, Tm.toSubst_subst, Tm.toSubst_subst, Tm.toSubst_subst,
       hω.lefts_length, hω.rights_length, ← Telco.lefts_subst, ← Telco.rights_subst]
-    have := HasType.resp ihω (by simpa using ihτ)
+    have := HasType.resp hq ihω (by simpa using ihτ)
     simpa using this
-  | .left h hτ hυ, Γ', e, _ => by
-    exact .left (h.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
+  | .left hq h hτ hυ r₁ r₂, Γ', e, hr => by
+    exact .left hq (h.substGen hσ hΔ Γ' e hr)
       (hτ.substGen hσ hΔ Γ' e (Phase.Reach.all r)) (hυ.substGen hσ hΔ Γ' e (Phase.Reach.all r))
-  | .right h hτ hυ, Γ', e, _ => by
-    exact .right (h.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
+      (r₁.subst _) (r₂.subst _)
+  | .right hq h hτ hυ r₁ r₂, Γ', e, hr => by
+    exact .right hq (h.substGen hσ hΔ Γ' e hr)
       (hτ.substGen hσ hΔ Γ' e (Phase.Reach.all r)) (hυ.substGen hσ hΔ Γ' e (Phase.Reach.all r))
-  | .dom h, Γ', e, _ => by
-    exact .dom (h.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-  | .cod h, Γ', e, _ => by
-    have ih := h.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
+      (r₁.subst _) (r₂.subst _)
+  | .dom hq h, Γ', e, hr => by
+    exact .dom hq (h.substGen hσ hΔ Γ' e hr)
+  | .cod hq h, Γ', e, hr => by
+    have ih := h.substGen hσ hΔ Γ' e hr
     simp only [Tm.eqTy_subst, Tm.arr_subst] at ih
-    exact .cod ih
-  | .ax hΓ hm, Γ', e, _ => by
+    exact .cod hq ih
+  | .ax hq hΓ hm, Γ', e, _ => by
     rw [hΔ.wfSig.ax_closed hm _]
-    exact .ax (WfCtx.substGen hσ hΔ hΓ Γ' e) hm
-  | .app_ty hp h₁ h₂, Γ', e, _ => by
+    exact .ax hq (WfCtx.substGen hσ hΔ hΓ Γ' e) hm
+  | .app_ty hq hp h₁ h₂, Γ', e, hr => by
     simp only [Tm.eqTy_subst]; rw [Tm.subst1_subst, Tm.subst1_subst]
-    exact .app_ty hp (h₁.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-  | .app_prf h₁ h₂ h₃, Γ', e, _ => by
+    exact .app_ty hq hp (h₁.substGen hσ hΔ Γ' e hr) (h₂.substGen hσ hΔ Γ' e hr)
+  | .app_prf hq h₁ h₂ h₃, Γ', e, hr => by
     simp only [Tm.eqTy_subst]; rw [Tm.subst1_subst, Tm.subst1_subst]
-    exact .app_prf (h₁.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.prf r)) (h₃.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-  | .quant_ty hp h₁ h₂ hη hγ, Γ', e, _ => by
-    have ihγ := hγ.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
+    exact .app_prf hq (h₁.substGen hσ hΔ Γ' e hr)
+      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.irr r)) (h₃.substGen hσ hΔ Γ' e (Phase.Reach.irr r))
+  | .quant_ty hq hp h₁ h₂ hη hγ, Γ', e, hr => by
+    have ihγ := hγ.substGen hσ hΔ Γ' e hr
     rw [Tele.discharge_subst, congQuantTele_subst, Tele.length_congQuantTele] at ihγ
     simp only [Tm.eqTy_subst, Tm.star_subst] at ihγ
     rw [Tm.ren_subst_comm renOK_quant₁, Tm.ren_subst_comm renOK_quant₂] at ihγ
-    exact .quant_ty hp (h₁.substGen hσ hΔ (.snoc Γ' _ _) (by rw [e]; rfl) (Phase.Reach.all r))
+    exact .quant_ty hq hp (h₁.substGen hσ hΔ (.snoc Γ' _ _) (by rw [e]; rfl) (Phase.Reach.all r))
       (h₂.substGen hσ hΔ (.snoc Γ' _ _) (by rw [e]; rfl) (Phase.Reach.all r))
-      (hη.substGen hσ hΔ Γ' e (Phase.Reach.prf r)) ihγ
-  | .quant_prf h₁ h₂ hη hγ, Γ', e, _ => by
-    have ihγ := hγ.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
+      (hη.substGen hσ hΔ Γ' e hr) ihγ
+  | .quant_prf hq h₁ h₂ hη hγ, Γ', e, hr => by
+    have ihγ := hγ.substGen hσ hΔ Γ' e hr
     rw [Tele.discharge_subst] at ihγ
     simp only [Tele.subst, Tele.length, Tm.eqTy_subst, Tm.star_subst] at ihγ
     rw [Tm.ren_subst_comm renOK_quantPrf₁, Tm.ren_subst_comm renOK_quantPrf₂,
       Tm.shift_subst_upSubN] at ihγ
-    exact .quant_prf (h₁.substGen hσ hΔ (.snoc Γ' _ _) (by rw [e]; rfl) (Phase.Reach.all r))
+    exact .quant_prf hq (h₁.substGen hσ hΔ (.snoc Γ' _ _) (by rw [e]; rfl) (Phase.Reach.all r))
       (h₂.substGen hσ hΔ (.snoc Γ' _ _) (by rw [e]; rfl) (Phase.Reach.all r))
-      (hη.substGen hσ hΔ Γ' e (Phase.Reach.prf r)) ihγ
-  | .dcase_cong hγ hc h₁ h₂, Γ', e, _ => by
-    have ihc := hc.substGen hσ hΔ Γ' e
+      (hη.substGen hσ hΔ Γ' e hr) ihγ
+  | .dcase_cong hq hγ hc h₁ h₂, Γ', e, hr => by
+    have ihc := hc.substGen hσ hΔ Γ' e hr
     rw [← Vec.toList_subst, ← Alts.toList_subst, ← Alts.toList_subst] at ihc
-    exact .dcase_cong (hγ.substGen hσ hΔ Γ' e (Phase.Reach.prf r)) ihc
+    exact .dcase_cong hq (hγ.substGen hσ hΔ Γ' e hr) ihc
       (h₁.substGen hσ hΔ Γ' e (Phase.Reach.all r)) (h₂.substGen hσ hΔ Γ' e (Phase.Reach.all r))
-  | .cast_prf h₁ h₂ hφ, Γ', e, _ => by
-    exact .cast_prf (h₁.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.prf r)) (hφ.subst _)
-  | .inst_ty hp h₁ h₂, Γ', e, _ => by
+  | .cast_prf hq h₁ h₂ hφ, Γ', e, hr => by
+    exact .cast_prf hq (h₁.substGen hσ hΔ Γ' e hr) (h₂.substGen hσ hΔ Γ' e hr) (hφ.subst _)
+  | .inst_ty hq hp h₁ h₂, Γ', e, hr => by
     simp only [Tm.eqTy_subst, Tm.star_subst]; rw [Tm.subst1_subst, Tm.subst1_subst]
-    exact .inst_ty hp (h₁.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-  | .inst_prf h₁ h₂ h₃, Γ', e, _ => by
+    exact .inst_ty hq hp (h₁.substGen hσ hΔ Γ' e hr) (h₂.substGen hσ hΔ Γ' e hr)
+  | .inst_prf hq hp h₁ h₂ h₃, Γ', e, hr => by
     simp only [Tm.eqTy_subst, Tm.star_subst]; rw [Tm.subst1_subst, Tm.subst1_subst]
-    exact .inst_prf (h₁.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.prf r)) (h₃.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-  | .coh h₁ h₂, Γ', e, _ => by
-    exact .coh (h₁.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-  | .step h₁ h₂ hk, Γ', e, _ => by
-    exact .step (h₁.substGen hσ hΔ Γ' e (Phase.Reach.all r))
-      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.all r)) (hk.substGen hσ hΔ Γ' e)
-  | .kind h, Γ', e, _ => by
-    exact .kind (h.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
+    exact .inst_prf hq hp (h₁.substGen hσ hΔ Γ' e hr)
+      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.irr r)) (h₃.substGen hσ hΔ Γ' e (Phase.Reach.irr r))
+  | .coh hq h₁ h₂, Γ', e, hr => by
+    exact .coh hq (h₁.substGen hσ hΔ Γ' e hr) (h₂.substGen hσ hΔ Γ' e hr)
+  | .step (τ := τ) (φ := φ) hq h₁ h₂ hk hc, Γ', e, hr => by
+    have ihc := fun t γ (he : τ = .cast t γ) => (hc t γ he).substGen hσ hΔ Γ' e hr
+    refine .step (φ := φ.subst (upSubN Γ'.length σ)) hq (h₁.substGen hσ hΔ Γ' e (Phase.Reach.all r))
+      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.all r)) (hk.substGen hσ hΔ Γ' e) fun t γ he => ?_
+    cases τ with
+    | cast t₀ γ₀ =>
+      simp only [Tm.subst, Tm.cast.injEq] at he
+      obtain ⟨-, rfl⟩ := he
+      exact ihc t₀ γ₀ rfl
+    | var i => exact absurd hk (fun h => by cases h with | on h => cases h)
+    | _ => simp [Tm.subst] at he
+  | .kind hq h, Γ', e, hr => by
+    exact .kind hq (h.substGen hσ hΔ Γ' e hr)
 
 theorem AltTy.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀)
     {Γ : Tele} {q : Phase} {a : Alt} {υ τ : Tm} :
@@ -285,39 +296,39 @@ theorem VecTy.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀)
     exact .snoc (hv.substGen hσ hΔ Γ' e hr.1) ih
 
 theorem TelcoTy.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀)
-    {Γ : Tele} {ω : Telco} {Δ : Tele} :
-    TelcoTy S Γ ω Δ → ∀ Γ', Γ = Γ₀.append Γ' →
-    TelcoTy S (Δ₀.append (Γ'.subst σ)) (ω.subst (upSubN Γ'.length σ))
+    {Γ : Tele} {q : Phase} {ω : Telco} {Δ : Tele} :
+    TelcoTy S Γ q ω Δ → ∀ Γ', Γ = Γ₀.append Γ' → Phase.Reach r q →
+    TelcoTy S (Δ₀.append (Γ'.subst σ)) q (ω.subst (upSubN Γ'.length σ))
       (Δ.subst (upSubN Γ'.length σ))
-  | .nil hΓ, Γ', e => by exact .nil (WfCtx.substGen hσ hΔ hΓ Γ' e)
-  | .ty hω hp hγ hτ hυ, Γ', e => by
-    have ihγ := hγ.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
+  | .nil hΓ, Γ', e, _ => by exact .nil (WfCtx.substGen hσ hΔ hΓ Γ' e)
+  | .ty hω hp hγ hτ hυ, Γ', e, hr => by
+    have ihγ := hγ.substGen hσ hΔ Γ' e hr
     have ihτ := hτ.substGen hσ hΔ Γ' e (Phase.Reach.all r)
     have ihυ := hυ.substGen hσ hΔ Γ' e (Phase.Reach.all r)
     simp only [Tm.eqTy_subst] at ihγ
     rw [Tm.toSubst_subst, hω.lefts_length, ← Telco.lefts_subst] at ihγ ihτ
     rw [Tm.toSubst_subst, hω.rights_length, ← Telco.rights_subst] at ihγ ihυ
-    exact .ty (hω.substGen hσ hΔ Γ' e) hp ihγ ihτ ihυ
-  | .prf hω h₁ h₂, Γ', e => by
-    have ih₁ := h₁.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
-    have ih₂ := h₂.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
+    exact .ty (hω.substGen hσ hΔ Γ' e hr) hp ihγ ihτ ihυ
+  | .prf hω hp h₁ h₂, Γ', e, hr => by
+    have ih₁ := h₁.substGen hσ hΔ Γ' e (Phase.Reach.irr r)
+    have ih₂ := h₂.substGen hσ hΔ Γ' e (Phase.Reach.irr r)
     rw [Tm.toSubst_subst, hω.lefts_length, ← Telco.lefts_subst] at ih₁
     rw [Tm.toSubst_subst, hω.rights_length, ← Telco.rights_subst] at ih₂
-    exact .prf (hω.substGen hσ hΔ Γ' e) ih₁ ih₂
-  | .dyn hω, Γ', e => by
-    exact .dyn (hω.substGen hσ hΔ Γ' e)
+    exact .prf (hω.substGen hσ hΔ Γ' e hr) hp ih₁ ih₂
+  | .dyn hω, Γ', e, hr => by
+    exact .dyn (hω.substGen hσ hΔ Γ' e hr)
 
 theorem CongAlts.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀)
-    {Γ : Tele} {ηs : List Tm} {as as' : List Alt} :
-    CongAlts S Γ ηs as as' → ∀ Γ', Γ = Γ₀.append Γ' →
-    CongAlts S (Δ₀.append (Γ'.subst σ)) (ηs.map (Tm.subst (upSubN Γ'.length σ)))
+    {Γ : Tele} {q : Phase} {ηs : List Tm} {as as' : List Alt} :
+    CongAlts S Γ q ηs as as' → ∀ Γ', Γ = Γ₀.append Γ' → Phase.Reach r q →
+    CongAlts S (Δ₀.append (Γ'.subst σ)) q (ηs.map (Tm.subst (upSubN Γ'.length σ)))
       (as.map (Alt.subst (upSubN Γ'.length σ))) (as'.map (Alt.subst (upSubN Γ'.length σ)))
-  | .nil, _, _ => .nil
-  | .cons (Δ := Δ) (Δ' := Δ') (M := M) hm hb hb' hη hc, Γ', e => by
-    obtain ⟨hl, hρ, hρ', hs⟩ := Tele.merge_spec Δ Δ' hm
+  | .nil, _, _, _ => .nil
+  | .cons (Δ := Δ) (Δ' := Δ') (M := M) hm hb hb' hη hc, Γ', e, hr => by
+    obtain ⟨hl, hρ, hρ', hs⟩ := Tele.merge_spec _ Δ Δ' hm
     have ihb := hb.substGen hσ hΔ (Γ'.append M) (by rw [e, Tele.append_assoc]) (Phase.Reach.all r)
     have ihb' := hb'.substGen hσ hΔ (Γ'.append M) (by rw [e, Tele.append_assoc]) (Phase.Reach.all r)
-    have ihη := hη.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
+    have ihη := hη.substGen hσ hΔ Γ' e hr
     rw [ctx_append_subst, upSubN_append, Tm.ren_subst_comm hρ] at ihb
     rw [ctx_append_subst, upSubN_append, Tm.ren_subst_comm hρ'] at ihb'
     rw [Tele.discharge_subst] at ihη
@@ -325,7 +336,7 @@ theorem CongAlts.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ�
     rw [Tm.ren_subst_comm hρ, Tm.ren_subst_comm hρ'] at ihη
     simp only [List.map_cons, Alt.subst]
     rw [hl] at ihb ihη ⊢
-    exact .cons (hs _) ihb ihb' ihη (hc.substGen hσ hΔ Γ' e)
+    exact .cons (hs _) ihb ihb' ihη (hc.substGen hσ hΔ Γ' e hr)
 
 theorem Step.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀) {Γ : Tele} {t t' : Tm} :
     Step S Γ t t' → ∀ Γ', Γ = Γ₀.append Γ' →
@@ -372,28 +383,28 @@ theorem Step.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀) {
   | .beta, Γ', e => by
     simp only [Tm.subst]; rw [Tm.subst1_subst]; exact .beta
   | .tpush hp hv hγ, Γ', e => by
-    have ih := hγ.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
+    have ih := hγ.substGen hσ hΔ Γ' e (Phase.Reach.irr r)
     simp only [Tm.subst, Tm.sym_subst, Tm.refl_subst, Tm.star_subst] at ih ⊢
     exact .tpush hp (hv.subst _) ih
-  | .cpush hv hγ, Γ', e => by
-    have ih := hγ.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
+  | .cpush hp hv hγ, Γ', e => by
+    have ih := hγ.substGen hσ hΔ Γ' e (Phase.Reach.irr r)
     simp only [Tm.subst, Tm.sym_subst, Tm.star_subst] at ih ⊢
-    exact .cpush (hv.subst _) ih
+    exact .cpush hp (hv.subst _) ih
   | .push hv hγ, Γ', e => by
-    have ih := hγ.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
+    have ih := hγ.substGen hσ hΔ Γ' e (Phase.Reach.irr r)
     simp only [Tm.subst, Tm.sym_subst, Tm.star_subst] at ih ⊢
     exact .push (hv.subst _) ih
   | .coe hv h₁ h₂, Γ', e => by
     simp only [Tm.subst, Tm.trans_subst]
-    exact .coe (hv.subst _) (h₁.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
-      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.prf r))
+    exact .coe (hv.subst _) (h₁.substGen hσ hΔ Γ' e (Phase.Reach.irr r))
+      (h₂.substGen hσ hΔ Γ' e (Phase.Reach.irr r))
 
 theorem KStep.substGen (hσ : SubstOK S r Δ₀ σ Γ₀) (hΔ : WfCtx S Δ₀) {Γ : Tele} {t t' : Tm} :
     KStep S Γ t t' → ∀ Γ', Γ = Γ₀.append Γ' →
     KStep S (Δ₀.append (Γ'.subst σ)) (t.subst (upSubN Γ'.length σ)) (t'.subst (upSubN Γ'.length σ))
   | .kpush (args := args) hγ hm hτ hυ ha, Γ', e => by
     have hS := hΔ.wfSig
-    have ih := hγ.substGen hσ hΔ Γ' e (Phase.Reach.prf r)
+    have ih := hγ.substGen hσ hΔ Γ' e (Phase.Reach.irr r)
     simp only [Tm.eqTy_subst, Tm.star_subst, dtApp_subst] at ih
     rw [kpushResult_subst _ _ _ _ _ _ _ _ (hS.conTele_closed hm) hτ hυ ha]
     simp only [Tm.subst, Tm.apps_subst, List.map_append, List.map_map]
