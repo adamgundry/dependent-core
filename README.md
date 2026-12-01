@@ -1,21 +1,27 @@
 # dependent-core
 
-A Lean 4 formalisation of the "evidence" language from Chapter 6 of Adam
-Gundry's PhD thesis, *Type Inference, Haskell and Dependent Types* (2013).  The
-evidence language extends System FC (the core language of GHC) with Π-types,
-using a single typing judgment annotated by a *phase* (`∀`, `Π`, `prf`,
-`dyn`) to distinguish types, shared terms, coercion proofs and runtime terms.
+Lean 4 formalisations of two dependently typed core languages:
 
-The formalisation contains:
+* the "evidence" language from Chapter 6 of Adam Gundry's PhD thesis, *Type
+  Inference, Haskell and Dependent Types* (2013).  It extends System FC (the
+  core language of GHC) with Π-types, using a single typing judgment annotated
+  by a *phase* (`∀`, `Π`, `prf`, `dyn`) to distinguish types, shared terms,
+  coercion proofs and runtime terms;
+* GHC's Core language, System FC with kind equalities, roles and join points,
+  as specified in `docs/core-spec` of the GHC repository (`CoreSyn.ott`,
+  `CoreLint.ott`, `OpSem.ott`).
+
+For each language the formalisation contains:
 
 * the syntax, typing rules and operational semantics exactly as stated in the
-  thesis;
+  source;
 * a machine-checked counterexample showing that subject reduction fails for
   those rules;
 * a machine-checked counterexample showing that consistency of coercions fails
   for those rules;
 * a repaired version of the rules, with full proofs of subject reduction,
-  consistency (for signatures without axioms), progress and type safety.
+  consistency (for signatures without axioms, and for Core without unsafe
+  coercions), progress and type safety.
 
 ## Building
 
@@ -27,7 +33,8 @@ lake build
 ```
 
 The build has no `sorry`s, and the development is constructive: no result
-depends on `Classical.choice`.  Subject reduction, consistency and type safety
+depends on `Classical.choice`.  (For Core, the indexed map `List.imap`
+replaces the library's `List.mapIdx`, whose lemmas are proved classically.)  Subject reduction, consistency and type safety
 depend only on `propext` and `Quot.sound` (the latter via function
 extensionality).
 
@@ -87,6 +94,42 @@ Metatheory of the repaired rules:
 | `Simulation.lean` | Reduction of types is simulated by joinability of their erasures. |
 | `Model.lean` | The model: propositions as statements about joinability of erased types, and its properties. |
 | `Consistency.lean` | Soundness of the model, `consistent` and `type_safety_of_no_axioms`. |
+
+### `DependentCore/FC/`
+
+GHC Core.  Types, coercions and expressions share one syntax, with de Bruijn
+indices for type, coercion and term variables and for join point labels.
+
+| File | Contents |
+|------|----------|
+| `Syntax.lean` | Syntax: roles, type constructors, types, coercions and expressions, bindings and alternatives, and signatures (the specification's abstract functions, such as `tyConKind` and `coaxrProves`, are fields of a signature). |
+| `Subst.lean`, `SubstLemmas.lean` | Renaming and substitution, and the σ-calculus equations. |
+| `Defs.lean` | Contexts (with availability flags for labels and coercion variables), the functions on signatures, and the derived forms used by the rules. |
+| `Spec.lean` | The typing rules (`CoreLint.ott`) and operational semantics (`OpSem.ott`) as written. |
+| `Counterexample.lean` | In every signature, a well-typed `S_Push` redex whose reduct is ill-typed under the rules of the specification. |
+| `Inconsistency.lean` | A signature without axioms or unsafe coercions in which the rules of the specification derive a closed coercion `Int ~N Bool`. |
+| `Typing.lean` | The repaired typing rules.  Its header documents the conventions and every difference from the specification. |
+| `Step.lean` | The repaired operational semantics, with lifting for `S_CasePush`.  Its header documents the differences from the specification. |
+
+### `DependentCore/FC/Meta/`
+
+Metatheory of the repaired rules:
+
+| File | Contents |
+|------|----------|
+| `Basic.lean`, `Closed.lean` | Facts about shifting, substitution, context lookup and closed terms. |
+| `Wf.lean` | Valid signatures (`WfSig`), and closedness of the declared types. |
+| `SubstTy.lean`, `SubstPre.lean`, `SubstExp.lean` | A single substitution lemma for kinding, coercion typing and expression typing, over all extensions of the context. |
+| `Weakening.lean` | Weakening, and relabelling of expressions typed with no labels available. |
+| `Kinds.lean`, `Regularity.lean`, `Sanity.lean` | Kind inversion, context validity, regularity of kinding and coercion typing, and well-kindedness of the types of expressions. |
+| `Inversion.lean`, `DataCon.lean`, `Match.lean` | Inversion of applications, typing of data constructor applications, and typing of the reduct of `S_MatchData`. |
+| `Unique.lean` | Uniqueness of kinds and coercion types. |
+| `Lift.lean`, `CasePush.lean` | Typing of lifting, and of the reduct of `S_CasePush`. |
+| `Beta.lean`, `Push.lean`, `Join.lean` | Typing of the reducts of β-reduction, the push rules and join points. |
+| `SubjectReduction.lean` | `subject_reduction` and `subject_reduction_steps`. |
+| `Progress.lean` | Canonical forms, `progress` and `type_safety` for closed expressions, assuming `Consistent S` (coercions usable at runtime relate types with the same rigid head). |
+| `Erase.lean` | Erasure of casts and coercion types, and representational equality of erased types. |
+| `Consistency.lean` | Soundness of the erasure model, `consistent` and `type_safety_of_no_axioms`. |
 
 ## Differences from the thesis
 
@@ -153,3 +196,75 @@ contain irrelevant casts, which need not be consistent.
 Some conventions are also needed to state the rules precisely, such as making
 explicit the kinds in equations.  Full details are in the header of
 `DependentCore/Evidence/Typing.lean`.
+
+## GHC Core: differences from the specification
+
+The specification's operational semantics comes with a disclaimer that no
+proofs have been attempted.  Subject reduction fails for the rules as written:
+`S_Push` projects the argument and result coercions of a cast between function
+types with `nth`, but function types are `FunTy`s, which `Co_NthCoTyCon` does
+not decompose (`Counterexample.lean`).  Consistency fails too, even without
+axioms or unsafe coercions (`Inconsistency.lean`): with
+`Any :: ∀ (k : *). k`, a `TyConAppCo` at the phantom role relates `Any Int`
+to `Any Bool`, and `KindCo` extracts `Int ~N Bool`.
+
+The main repairs:
+
+* function types are applications of the arrow type constructor
+  `(->) l₁ l₂ t₁ t₂`, as in GHC;
+* coercion typing has two modes.  Coercions used as evidence are checked as
+  *relevant* and coercions inside types as *irrelevant*.  A coercion
+  variable bound by `ForAllCo` over a coercion is unavailable as evidence, so
+  it can be used only inside types.  This replaces the `almostDevoid` check;
+* `TyConAppCo`, `NthCo` and `ForAllCo` projections are not allowed at the
+  phantom role, and `LRCo` applies only to rigid spines;
+* coercion types have their own kind, and coercions appear in expressions only
+  as arguments;
+* `case` must be exhaustive;
+* join points have their own reduction rules.  Reading `join` as `let` and
+  `jump` as application, as the specification suggests, does not preserve
+  types: a join point's right-hand side may jump to an enclosing join point.
+  Instead, the body of a join point is reduced in place, and a jump to the
+  join point instantiates its right-hand side;
+* the push rules apply to all function values, including partial applications
+  of data constructors.  `S_CasePush` casts existential type arguments by the
+  lifting of their kinds, and composes coercion fields with the lifting of
+  their types.  Lifting is defined for types built from variables,
+  applications, type constructor applications and literals.
+
+Valid signatures (`WfSig`) also require some conditions that the specification
+leaves implicit:
+
+* declared types are closed and well-kinded;
+* data constructors are listed by their type constructors;
+* literals have algebraic types;
+* the arguments that a type constructor's kind depends on have the nominal
+  role.
+
+Unsafe coercions are allowed only by signatures that say so
+(`Sig.unsafeCoerceOk`).  Full details are in the headers of
+`DependentCore/FC/Typing.lean` and `DependentCore/FC/Step.lean`.
+
+## GHC Core: consistency
+
+`Meta/Consistency.lean` proves that in a valid signature with no coercion
+axioms, axiom rules or unsafe coercions, a relevant coercion in a context with
+no available coercion assumptions relates types with the same rigid head.  The
+proof interprets a coercion between `t₁ : κ₁` and `t₂ : κ₂` at role `ρ` as
+follows:
+* the erasures of `κ₁` and `κ₂` are equal (erasure drops casts and replaces
+  coercion types by a constant);
+* at the nominal role, the erasures of `t₁` and `t₂` are equal;
+* at the representational role, they are equal up to phantom arguments of type
+  constructors.
+
+It then shows by induction that every relevant coercion satisfies this
+interpretation.
+
+Coercion variables bound under `ForAllCo` are unavailable, so the induction
+never needs to assume an equation.  Coercion variables occur in types only
+inside casts and coercion types, which erasure removes.  Kinds of related
+types are related for two reasons: the arguments that a kind depends on are
+nominal, and `LRCo` only takes apart rigid spines, whose kinds are determined
+by their erasures.  With progress, this gives type safety for closed programs
+(`type_safety_of_no_axioms`).
